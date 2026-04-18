@@ -11,10 +11,19 @@ spec:
     - Ingress
     - Egress
   ingress:
+    # Traefik ingress
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+    # Open WebUI LLM client
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: open-webui
       ports:
         - protocol: TCP
           port: 8080
