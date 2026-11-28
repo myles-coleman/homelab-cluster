@@ -68,6 +68,11 @@ fixtures() {
   run_fixture netpol    fail tests/fixtures/netpol/fail    "no NetworkPolicy"   || fail=1
   run_fixture secret    pass tests/fixtures/secret/pass    ""                   || fail=1
   run_fixture secret    fail tests/fixtures/secret/fail    "populated data"     || fail=1
+  run_fixture httproute pass tests/fixtures/httproute/pass ""                     || fail=1
+  run_fixture httproute fail-plaintext tests/fixtures/httproute/fail-plaintext \
+    "sectionName websecure"                                                       || fail=1
+  run_fixture httproute fail-backendref tests/fixtures/httproute/fail-backendref \
+    "backendRef must state"                                                       || fail=1
   if [ "$fail" -ne 0 ]; then
     echo "test-conftest: fixtures FAIL"
     return 1
