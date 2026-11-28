@@ -56,8 +56,12 @@ jobs:
   advisory:
     name: conftest-advisory
     runs-on: ubuntu-24.04
+    # pull-requests + issues write are for the sticky comment, nothing else. The
+    # job is still continue-on-error and not a required check.
     permissions:
       contents: read
+      pull-requests: write
+      issues: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -80,8 +84,44 @@ jobs:
           install -m 0755 /tmp/conftest /usr/local/bin/conftest
           conftest --version
 
-      - name: Advisory report
-        # Step-level, not job-level: the job stays green so a red check does not
-        # read as "this PR broke policy", while the findings are printed in full.
+      - name: Advisory report (JUnit)
+        # --junit exits 0 for policy findings and non-zero only for an execution
+        # error, so a finding does not turn the job red.
+        run: ./scripts/test-conftest.sh --junit reports/conftest.xml
+
+      - name: Render summary
+        run: |
+          python3 scripts/conftest-summary.py reports/conftest.xml \
+            --github-summary --markdown reports/conftest-comment.md
+
+      - name: Upload JUnit report
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: conftest-junit
+          path: reports/conftest.xml
+          if-no-files-found: error
+
+      - name: Sticky pull-request comment
+        # Same-repo PRs only; a fork's GITHUB_TOKEN cannot write. The step is
+        # continue-on-error so the advisory job cannot fail on comment trouble.
+        if: github.event_name == 'pull_request'
         continue-on-error: true
-        run: ./scripts/test-conftest.sh --report
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          body="$(cat reports/conftest-comment.md)"
+          existing="$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" \
+            --paginate \
+            --jq '.[] | select(.body | startswith("<!-- conftest-advisory -->")) | .id' \
+            | head -1)"
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${existing}" \
+              -f body="$body" >/dev/null
+            echo "updated comment ${existing}"
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" \
+              -f body="$body" >/dev/null
+            echo "created comment"
+          fi

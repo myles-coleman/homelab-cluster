@@ -8,3 +8,6 @@ manifests/cluster/external-secrets/secret.yaml
 _provider.tf
 .direnv/
 .worktrees
+
+# Local Conftest JUnit output (task conftest --junit)
+reports/

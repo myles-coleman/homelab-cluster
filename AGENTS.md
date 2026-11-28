@@ -341,6 +341,14 @@ report. The CI job `conftest-advisory` is `continue-on-error` and is not in the
 `Secret` objects (Helm placeholders and a config-in-Secret) — that is the point
 of starting advisory.
 
+**The advisory job reports three ways.** It writes JUnit XML
+(`conftest test -o junit`), renders a per-rule Markdown table into the job
+summary, uploads the XML as the `conftest-junit` artifact, and maintains one
+sticky pull-request comment (created once, updated in place by its
+`<!-- conftest-advisory -->` marker). The comment step holds
+`pull-requests: write` and `issues: write` and is `continue-on-error`, because a
+fork PR's token cannot write. `reports/` is gitignored.
+
 **Every rule has a `fixtures/<rule>/{pass,fail}` pair and the fail case is
 asserted to fail for the right reason.** `httproute` has two fail cases
 (plaintext listener, incomplete `backendRef`); the rest have one. There are 11
