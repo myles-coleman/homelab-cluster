@@ -107,6 +107,10 @@ for resource in $resources; do
   # Use mapped sync wave if exists, otherwise use default (10)
   sync_wave="${sync_wave_map[$resource]:-10}"
   
+  # manifest-generate-paths is scoped to this Application's own source path.
+  # Without it, a change under dist/<other-service> can make ArgoCD re-render
+  # every app. The value is relative to spec.source.path, so "." means "just
+  # this app".
   cat > "$BOOTSTRAP_DIR/$resource-app.yaml" << EOF
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -115,6 +119,7 @@ metadata:
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "$sync_wave"
+    argocd.argoproj.io/manifest-generate-paths: .
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
