@@ -324,7 +324,7 @@ as if it covered them.
 
 ### Advisory manifest policy (Conftest)
 
-`tests/policy/` holds four Rego rules run over `manifests/dist/`:
+`tests/policy/` holds five Rego rules run over `manifests/dist/`:
 
 | Rule | Asserts |
 |---|---|
@@ -332,6 +332,7 @@ as if it covered them.
 | `privilege.rego` | no privileged, uid 0, or `allowPrivilegeEscalation` container; named triples are exempt |
 | `netpol.rego` | a namespace with a workload has at least one NetworkPolicy |
 | `secret.rego` | no `Secret` with a populated `data`/`stringData` in `dist/` |
+| `httproute.rego` | every `HTTPRoute` attaches to `traefik-gateway` on `sectionName: websecure` and states its `backendRefs` fields |
 
 **It is advisory, not a gate.** `task conftest` runs the fixtures and then the
 report. The CI job `conftest-advisory` is `continue-on-error` and is not in the
@@ -341,7 +342,9 @@ report. The CI job `conftest-advisory` is `continue-on-error` and is not in the
 of starting advisory.
 
 **Every rule has a `fixtures/<rule>/{pass,fail}` pair and the fail case is
-asserted to fail for the right reason.** A rule without a fail fixture can match
+asserted to fail for the right reason.** `httproute` has two fail cases
+(plaintext listener, incomplete `backendRef`); the rest have one. There are 11
+fixture cases in total. A rule without a fail fixture can match
 nothing and pass vacuously; `tests/policy/lib.rego` exists because the
 `spec.template.spec` / CronJob / Sandbox paths are easy to get wrong. Never
 delete a fail fixture to make the suite green.
