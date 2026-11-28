@@ -7,7 +7,8 @@
 #                that should never be skipped.
 #   --report     run the policies over manifests/dist/ and print findings.
 #                Advisory: the first run is expected to be noisy.
-#   --all        both, in that order (default).
+#   --junit FILE write the same report as JUnit XML for CI.
+#   --all        fixtures, then report (default).
 #
 # `--combine` is required: the rules index `input[i].contents` and the
 # NetworkPolicy rule is a cross-document assertion. Without it, the policies
@@ -92,16 +93,33 @@ report() {
   return 1
 }
 
+junit() {
+  local out="$1" rc
+  mkdir -p "$(dirname "$out")"
+  conftest test --combine --policy "$POLICY" -o junit manifests/dist/*/*.yaml \
+    >"$out" && rc=0 || rc=$?
+  # conftest exits 1 for policy findings and >1 for an execution error. Only the
+  # latter should fail the step; findings go into the XML and the summary.
+  if [ "$rc" -gt 1 ]; then
+    echo "test-conftest: conftest failed with exit $rc" >&2
+    return "$rc"
+  fi
+  echo "test-conftest: wrote $out"
+}
+
 mode="${1:---all}"
 case "$mode" in
   --fixtures) fixtures ;;
   --report) report ;;
+  --junit)
+    [ $# -ge 2 ] || { echo "usage: $0 --junit FILE" >&2; exit 2; }
+    junit "$2" ;;
   --all)
     fixtures
     report || true
     ;;
   *)
-    echo "usage: $0 [--fixtures|--report|--all]" >&2
+    echo "usage: $0 [--fixtures|--report|--junit FILE|--all]" >&2
     exit 2
     ;;
 esac
