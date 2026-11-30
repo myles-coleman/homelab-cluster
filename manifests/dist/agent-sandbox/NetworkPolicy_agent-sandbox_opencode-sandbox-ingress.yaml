@@ -6,8 +6,9 @@ metadata:
 spec:
   ingress:
   - from:
-    - ipBlock:
-        cidr: 10.0.0.146/32
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
     ports:
     - port: 4096
       protocol: TCP

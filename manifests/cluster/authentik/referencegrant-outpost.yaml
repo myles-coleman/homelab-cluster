@@ -24,6 +24,12 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: open-webui
+    # The OpenCode sandbox host (spec 03). Its outpost route lives in
+    # `agent-sandbox`, so without this entry the login round trip cannot resolve
+    # its backend.
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: agent-sandbox
   to:
     - group: ""
       kind: Service
