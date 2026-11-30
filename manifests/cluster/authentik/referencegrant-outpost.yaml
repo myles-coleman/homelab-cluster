@@ -30,6 +30,11 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: agent-sandbox
+    # Longhorn's outpost route lives in `longhorn-system` (the service's
+    # namespace), not in the directory name.
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: longhorn-system
   to:
     - group: ""
       kind: Service
