@@ -28,7 +28,6 @@ resources:
 - argocd-secret-app.yaml
 - authentik-app.yaml
 - cloudflared-app.yaml
-- argocd-mcp-app.yaml
 - searxng-app.yaml
 - open-webui-app.yaml
 - signoz-app.yaml
