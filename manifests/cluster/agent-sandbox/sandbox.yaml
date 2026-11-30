@@ -64,7 +64,14 @@ spec:
       containers:
         - name: opencode
           # Digest-pinned; built by the nixos `build-images.yaml` workflow.
-          image: ghcr.io/myles-coleman/opencode-sandbox@sha256:f3c1b296968ac1f0123624f574eff3cf3d1b83f876a6bd514b861066969d8893
+          # v2.4.3: since v2.3.0 the Tool.execute span carries gen_ai.tool.name,
+          # gen_ai.tool.call.id, session.id and gen_ai.agent.name, which is what
+          # makes tool calls identifiable in SigNoz. Tool arguments are still not
+          # emitted by any release. The nixos flake's opencodeV2 input stays at
+          # 2.0.23 (source builds fail on upstream's node_modules FOD hash,
+          # anomalyco/opencode#49063); this image installs the npm artifact, so
+          # the two pins are deliberately independent.
+          image: ghcr.io/myles-coleman/opencode-sandbox@sha256:33982bc374f79ab2922eeebfe3e9aba5fd88e5fbbac58a3e7d672f21728c9546
           imagePullPolicy: IfNotPresent
           # Enforced (verified in-pod, not merely declared): no privilege gain, no
           # capabilities, and an immutable root filesystem. Writable state lives on

@@ -58,7 +58,7 @@ spec:
           value: /certs/tls.crt
         - name: GIT_SSL_KEY
           value: /certs/tls.key
-        image: ghcr.io/myles-coleman/opencode-sandbox@sha256:f3c1b296968ac1f0123624f574eff3cf3d1b83f876a6bd514b861066969d8893
+        image: ghcr.io/myles-coleman/opencode-sandbox@sha256:33982bc374f79ab2922eeebfe3e9aba5fd88e5fbbac58a3e7d672f21728c9546
         imagePullPolicy: IfNotPresent
         name: opencode
         ports:
