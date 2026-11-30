@@ -13,6 +13,16 @@
 # trustForwardHeader is deliberately not set. It is deprecated in Traefik v3.7,
 # and enabling it would let a client supply its own X-Forwarded-Host, which is
 # how the outpost decides which application is being authorised.
+#
+# `authResponseHeaders` may be extended per application when that application
+# needs a credential the outpost holds — the sandbox does this for OpenCode's own
+# HTTP Basic auth. Such an entry is deliberately NOT propagated to the other
+# copies: Traefik strips every listed header from the client request before
+# setting the auth server's value (forward_auth `req.Header.Del`), so listing one
+# in a namespace whose app accepts a client-supplied Authorization header would
+# silently remove it. A copy therefore stays identical apart from
+# `metadata.namespace` and any entry its own application requires, documented in
+# that copy.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
