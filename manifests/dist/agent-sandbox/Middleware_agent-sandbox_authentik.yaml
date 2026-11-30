@@ -14,6 +14,7 @@ spec:
     - X-Forwarded-Uri
     - X-Forwarded-For
     authResponseHeaders:
+    - authorization
     - X-authentik-username
     - X-authentik-groups
     - X-authentik-email

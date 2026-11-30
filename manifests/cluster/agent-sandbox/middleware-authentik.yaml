@@ -8,11 +8,11 @@
 # as `<route-namespace>-<name>@kubernetescrd`. A cross-namespace Middleware is
 # not supported, and a ReferenceGrant does not help — grants authorise backends.
 #
-# Unlike Open WebUI, OpenCode does not consume the Authentik identity headers. It
-# keeps its own HTTP Basic auth; forwarding that credential upstream (the
-# `authorization` auth-response header) is Unit 2 of the spec and is deliberately
-# NOT added here, so this unit lands fail-closed without changing the shared
-# middleware's behaviour for every other protected host.
+# `authorization` is the one entry this copy adds to the canonical list. Traefik
+# strips a listed header from the client request and sets the auth server's value
+# only if it returned one, so the entry is scoped to this namespace on purpose:
+# it is required here and would be a silent removal anywhere else. See the
+# canonical file for the rule.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -29,6 +29,7 @@ spec:
       - X-Forwarded-Uri
       - X-Forwarded-For
     authResponseHeaders:
+      - authorization
       - X-authentik-username
       - X-authentik-groups
       - X-authentik-email
