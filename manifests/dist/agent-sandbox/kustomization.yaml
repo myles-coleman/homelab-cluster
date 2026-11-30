@@ -7,6 +7,9 @@ resources:
 - CustomResourceDefinition_cluster_sandboxes.agents.x-k8s.io.yaml
 - Deployment_agent-sandbox-system_agent-sandbox-controller.yaml
 - ExternalSecret_agent-sandbox_opencode-sandbox-secrets.yaml
+- HTTPRoute_agent-sandbox_sandbox-outpost.yaml
+- HTTPRoute_agent-sandbox_sandbox.yaml
+- Middleware_agent-sandbox_authentik.yaml
 - Namespace_cluster_agent-sandbox-system.yaml
 - Namespace_cluster_agent-sandbox.yaml
 - NetworkPolicy_agent-sandbox_default-deny.yaml

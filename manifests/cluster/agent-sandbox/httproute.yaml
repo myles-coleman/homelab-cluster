@@ -1,0 +1,51 @@
+# Authenticated operator route to the OpenCode sandbox (spec 03, Unit 1).
+#
+# Replaces the `tailscale serve` path: a tailnet identity plus a shared HTTP Basic
+# password that never expires, with an Authentik forward-auth gate whose session
+# expires and whose authorization is a group binding.
+#
+# Gateway API rather than `traefik.io/v1alpha1 IngressRoute`: the CRD provider is
+# retired in this cluster and stays enabled only for `Middleware` as an
+# ExtensionRef (see the repository AGENTS.md). The `authentik` middleware is the
+# namespace-local copy next to this file, because Traefik resolves ExtensionRef in
+# the route's own namespace.
+#
+# No TLS block and no certResolver: the `websecure` listener terminates TLS with
+# the cluster's wildcard `cowlab-production-tls` certificate, as on every other
+# route.
+#
+# Fail-closed by construction: until the Authentik provider/application in Unit 2
+# exists, this route denies every request. That is the intended intermediate
+# state, and it is why Unit 3 (removing `tailscale serve`) only runs after Unit 2
+# is verified.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sandbox
+  namespace: agent-sandbox
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - sandbox.cowlab.org
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authentik
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: opencode-sandbox
+          port: 4096
+          weight: 1

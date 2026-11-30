@@ -78,11 +78,15 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Operator path only: `tailscale serve` runs on the same (pinned) node, so the
-    # source is the guest's own address. Never a NodePort, never an IngressRoute.
+    # Traefik ingress (spec 03, Unit 1). The authenticated route replaced the
+    # `tailscale serve` path, so the only admitted peer is the ingress controller
+    # that carries the Authentik forward-auth gate. The previous rule admitted the
+    # pinned sandbox node's address (10.0.0.146/32) for `tailscale serve`; it is
+    # deliberately gone, so no unauthenticated path to 4096 remains.
     - from:
-        - ipBlock:
-            cidr: 10.0.0.146/32
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
       ports:
         - protocol: TCP
           port: 4096
