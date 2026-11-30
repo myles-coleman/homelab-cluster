@@ -33,9 +33,11 @@ resources:
 - Deployment_longhorn-system_longhorn-driver-deployer.yaml
 - Deployment_longhorn-system_longhorn-ui.yaml
 - ExternalSecret_longhorn-system_longhorn-backup-secret.yaml
+- HTTPRoute_longhorn-system_longhorn-outpost.yaml
 - HTTPRoute_longhorn-system_longhorn.yaml
 - Job_longhorn-system_longhorn-post-upgrade.yaml
 - Job_longhorn-system_longhorn-uninstall.yaml
+- Middleware_longhorn-system_authentik.yaml
 - Namespace_cluster_longhorn-system.yaml
 - Namespace_cluster_longhorn.yaml
 - PriorityClass_cluster_longhorn-critical.yaml

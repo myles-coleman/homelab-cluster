@@ -3,7 +3,9 @@ kind: Kustomization
 resources:
   - helm-chart.yaml
   - namespace.yaml
+  - middleware-authentik.yaml
   - httproute.yaml
+  - httproute-outpost.yaml
   - aws-secret.yaml
   - recurring-job.yaml
 
