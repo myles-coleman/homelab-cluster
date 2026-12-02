@@ -227,7 +227,7 @@ resource. These do see the `agents.x-k8s.io Sandbox` pod and the
 |------|--------|---------|-------------------|
 | `deny-privileged` | `Deny` | any `privileged: true` container, including init/ephemeral | `kube-system`, `longhorn-system`, `cert-manager` |
 | `deny-host-namespaces` | `Deny` | `hostNetwork`, `hostPID`, `hostIPC` | `kube-system`, `metallb-system`, `sandbox-telemetry`, `node-exporter` |
-| `deny-unpinned-images` | `Audit, Warn` | any image without `@sha256:<64 hex>` | `kube-system`, `argocd`, `longhorn-system`, `ai-artifacts-site` |
+| `deny-unpinned-images` | `Audit, Warn` | any image without `@sha256:<64 hex>` | `kube-system`, `argocd`, `longhorn-system` |
 | `require-nonroot` | `Deny` | explicit `runAsUser: 0`, `runAsNonRoot: false`, `allowPrivilegeEscalation: true` | `kube-system`, `longhorn-system`, `cert-manager` |
 
 `deny-unpinned-images` stays non-blocking on purpose. Three Pod manifests in

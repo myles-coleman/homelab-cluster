@@ -17,15 +17,13 @@ spec:
         scope: Namespaced
   matchConditions:
     # kube-system and argocd are not managed by this repository; longhorn-system
-    # runs engine images that Longhorn itself constructs; ai-artifacts-site is on
-    # scripts/dist-allowlist.txt because its GHCR package needs read:packages.
+    # runs engine images that Longhorn itself constructs.
     - name: not-exempt
       expression: >-
         !(request.namespace in [
           "kube-system",
           "argocd",
-          "longhorn-system",
-          "ai-artifacts-site"
+          "longhorn-system"
         ])
   validations:
     - expression: >-
