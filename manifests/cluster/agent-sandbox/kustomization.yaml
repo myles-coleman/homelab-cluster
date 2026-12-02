@@ -13,6 +13,7 @@ resources:
   - sandbox.yaml
   - service.yaml
   - networkpolicy.yaml
+  - networkpolicy-system.yaml
   # Authenticated operator route (spec 03, Unit 1): Gateway API HTTPRoute plus the
   # namespace-local forward-auth middleware it references.
   - middleware-authentik.yaml
@@ -24,9 +25,14 @@ components:
   - ../_prune-protection
 
 # The vendored upstream manifest creates agent-sandbox-system with no Pod
-# Security labels. Baseline is what its controller pod actually satisfies; the
-# patch lives here rather than in the vendored file so the upstream hash stays
-# meaningful.
+# Security labels and a controller container with no `securityContext` at all.
+# Both patches live here rather than in the vendored file so the upstream hash
+# stays meaningful.
+#
+# The controller's container image runs as uid 65532 (the image config's
+# `User`), so `runAsNonRoot` is a declaration of what already happens, not a
+# behaviour change — `agent-*` workloads are the only ones in this repo that
+# must satisfy `restricted`, and this is what lets the controller join them.
 patches:
   - target:
       kind: Namespace
@@ -40,3 +46,26 @@ patches:
           pod-security.kubernetes.io/enforce: baseline
           pod-security.kubernetes.io/audit: baseline
           pod-security.kubernetes.io/warn: baseline
+  - target:
+      kind: Deployment
+      name: agent-sandbox-controller
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: agent-sandbox-controller
+      spec:
+        template:
+          spec:
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65532
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+              - name: agent-sandbox-controller
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                      - ALL

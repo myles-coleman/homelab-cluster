@@ -1,0 +1,44 @@
+# Policies for `agent-sandbox-system`, the namespace that hosts the sandbox
+# controller. Its ServiceAccount can create, delete, get, list, patch, update and
+# watch pods, services and PVCs in **every** namespace (see the vendored
+# ClusterRole), and it sat on the flat pod network with no policy at all — so a
+# compromised controller was a cluster-wide pod-create primitive that anything
+# could reach.
+#
+# Ingress is denied outright. The controller has no inbound callers: its 8080
+# metrics endpoint is not scraped (the SigNoz prometheus receiver is scoped to
+# `node-exporter`), and kubelet probes on 8081 are node-local.
+#
+# Egress is the API server and nothing else. kube-proxy DNATs the `kubernetes`
+# Service ClusterIP to a control-plane node before the policy is evaluated, so
+# the selectable peer is the node network on 6443, not the 10.43.0.1 ClusterIP.
+# Same reasoning as `_netpols/_standalone`. The controller does not resolve names
+# (client-go reads KUBERNETES_SERVICE_HOST from the environment), so no DNS
+# allowance is needed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: agent-sandbox-system
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kube-api-server
+  namespace: agent-sandbox-system
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.128/25
+      ports:
+        - protocol: TCP
+          port: 6443
