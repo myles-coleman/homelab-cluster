@@ -313,7 +313,7 @@ namespace carries `pod-security.kubernetes.io/{enforce,audit,warn}`. The level i
 derived by `scripts/audit-pss.py` from **both** live pods and rendered templates:
 `baseline` when both are clean, `privileged` when either has a host-level
 requirement, and `restricted` is kept only where the workloads actually satisfy
-it (the four `agent-*` namespaces).
+it (the five `agent-*` namespaces).
 
 Run `task pss` after changing a workload. It fails when a namespace has no
 label, when a baseline-clean namespace is labelled `privileged`, or when a
