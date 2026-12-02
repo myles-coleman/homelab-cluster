@@ -3,7 +3,7 @@
 # Runs on a trusted arm64 node and is the only component holding the GitHub App
 # key. It needs a real git binary and CA roots to clone over HTTPS; everything
 # else is the same non-root, no-shell posture as the validator.
-FROM golang:1.26-bookworm@sha256:dc40a13b61304647ed7e5d581d246b86413dfc29d63c6d018310feb93cd98fc0 AS build
+FROM golang:1.26-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52 AS build
 
 WORKDIR /src
 COPY go.mod go.sum ./
