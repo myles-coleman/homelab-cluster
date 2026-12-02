@@ -14,6 +14,13 @@
 # scripts/tools.env: a different helm re-serialises the output, so the pull
 # request would stop matching what a local `task helm` produces.
 #
+# After each render it compares the image references with the committed chart and
+# reports the ones this change introduced that are not digest-pinned. A chart
+# bump can add a subchart image with no matching values.yaml key, and Renovate
+# cannot pin what it cannot see; naming those here beats a generic dist-verify
+# failure later. It warns rather than fails, so the pull request still shows the
+# diff and dist-verify remains the gate. See issue #216.
+#
 # Usage:
 #   ./scripts/render-helm-charts.sh                # services whose chart inputs changed
 #   ./scripts/render-helm-charts.sh <service> ...  # render these explicitly
@@ -49,6 +56,7 @@ fi
 
 # Which services to render.
 services=()
+warned=0
 if [ "$#" -gt 0 ]; then
   services=("$@")
 else
@@ -106,6 +114,32 @@ for svc in "${services[@]}"; do
     helmfile template --skip-deps > "/tmp/render-helm-charts.${svc}.yaml"
     mv "/tmp/render-helm-charts.${svc}.yaml" "${out}"
   )
+
+  # A chart bump can add a subchart image that has no matching values.yaml key.
+  # Renovate cannot pin an image it cannot see, so the bump arrives with an
+  # unpinned reference and dist-verify fails later with a generic list. Report
+  # the *new* ones here, where the bump is the obvious cause. Warn rather than
+  # fail: the render is committed so the pull request shows the diff, and
+  # dist-verify remains the gate.
+  old_chart="$(mktemp)"
+  if git -C "${ROOT}" show "HEAD:manifests/cluster/${svc}/${out}" > "${old_chart}" 2>/dev/null; then
+    rc=0
+    "${ROOT}/scripts/report-new-unpinned-images.sh" "${svc}" "${old_chart}" "${dir}/${out}" || rc=$?
+    case "${rc}" in
+      0) ;;
+      1) warned=1 ;;
+      *) die "${svc}: unpinned-image pre-check failed (exit ${rc})" ;;
+    esac
+  else
+    echo "render-helm-charts: ${svc}: no committed ${out} to compare against, skipping the pre-check"
+  fi
+  rm -f "${old_chart}"
 done
+
+if [ "${warned}" -ne 0 ]; then
+  echo "render-helm-charts: unpinned references arrived with this bump; see above." >&2
+  echo "render-helm-charts: the render is committed so the pull request shows the diff," >&2
+  echo "render-helm-charts: and dist-verify fails until each reference is pinned." >&2
+fi
 
 echo "render-helm-charts: done (${#services[@]} service(s))"

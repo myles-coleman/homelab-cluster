@@ -60,6 +60,16 @@ tasks:
     cmds:
       - ./scripts/pin-digests.sh --scope all
 
+  pins-check:
+    desc: Test the chart-bump unpinned-image pre-check
+    summary: |
+      Fixtures for scripts/report-new-unpinned-images.sh, which
+      render-helm-charts.sh runs after every chart render. Proves it reports a
+      reference a bump introduced, and stays quiet for one that was already
+      unpinned or for a block-style image mapping.
+    cmds:
+      - ./scripts/test-report-new-unpinned-images.sh
+
   bootstrap:
     desc: Regenerate manifests/bootstrap/ from the cluster kustomization
     summary: |
