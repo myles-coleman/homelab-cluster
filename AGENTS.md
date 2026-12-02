@@ -292,10 +292,21 @@ policies because their inbound path is a narrow, single-caller one. The
 remaining namespaces are not migrated yet: each needs its cross-namespace
 callers enumerated, and a wrong deny is an outage.
 
-The three `agent-*` namespaces keep hand-written policies on purpose. The sandbox
+The `agent-*` namespaces keep hand-written policies on purpose. The sandbox
 drops DNS as an exfiltration control, the validator has no resolver at all, and
 the publisher allows egress only to GitHub. A generic baseline would undo all
-three. See `manifests/cluster/_netpols/README.md`.
+three. `agent-sandbox-system` also has hand-written policies: default-deny with
+API-server egress only (`networkpolicy-system.yaml`), because the controller
+holds cluster-wide pod-create and needs no inbound caller. See
+`manifests/cluster/_netpols/README.md`.
+
+**`create sandboxes` is a privileged verb.** A `Sandbox` object embeds a full
+pod template — `privileged`, `hostNetwork`, `hostPath` and all — so creating one
+is equivalent to creating an arbitrary pod in that namespace, and admission
+sees the result only after the parent object is accepted. Never grant `create`
+on `sandboxes.agents.x-k8s.io` to a lower-trust principal or an agent. The same
+applies to the controller's ClusterRole: it can create pods, services and PVCs
+in every namespace, which is why its namespace is fenced to the API server.
 
 **Pod Security labels are measured, never guessed.** Every repo-managed
 namespace carries `pod-security.kubernetes.io/{enforce,audit,warn}`. The level is
