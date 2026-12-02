@@ -119,6 +119,15 @@ tree is generated. Its `postUpgradeTasks` runs two scripts before it commits, in
 
 so a Renovate PR arrives with the rendered tree already updated and `dist-verify` green.
 
+A chart bump can also add a subchart image with no matching `values.yaml` key,
+which Renovate cannot pin because it cannot see it. `render-helm-charts.sh`
+therefore compares each fresh render with the committed chart and prints the
+references the bump *introduced* that are not digest-pinned, naming the service
+and the fix (`scripts/report-new-unpinned-images.sh`; `task pins-check` runs its
+fixtures). It warns rather than fails, so the pull request still shows the diff
+and `dist-verify` stays the gate — and that failure message now carries the same
+hint instead of a bare list.
+
 **Helm-based services have two layers, and only the lower one is deployed.** The chart's
 `values.yaml` is the source of truth; `helm-chart.yaml` is its render; `manifests/dist/` is
 the render of *that*. Editing `values.yaml` alone changes nothing until `helmfile template`

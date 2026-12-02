@@ -226,6 +226,7 @@ def main(argv):
     # would not be injective.
     namespaces = set()
     rows = []
+    unpinned_found = False
     for service in services:
         try:
             source = source_render(service)
@@ -273,6 +274,7 @@ def main(argv):
                 if not PINNED.search(value) and value not in allow:
                     unpinned.append(f"{object_id(obj)} {path}={value}")
         if unpinned:
+            unpinned_found = True
             for entry in unpinned[:5]:
                 failures.append(f"{service}: unpinned image reference: {entry}")
             if len(unpinned) > 5:
@@ -345,6 +347,15 @@ def main(argv):
         print(f"\nverify-dist: {len(failures)} failure(s)\n", file=sys.stderr)
         for failure in failures:
             print(f"  - {failure}", file=sys.stderr)
+        if unpinned_found:
+            print(
+                "\n  An unpinned reference usually arrives with a Helm chart version bump: a\n"
+                "  subchart's default image has no matching key in values.yaml, so Renovate\n"
+                "  cannot see it. Pin it in the service's values.yaml (or drop the rendered\n"
+                "  object), re-render with `task helm SERVICE=<service>`, then run `task check`.\n"
+                "  `./scripts/pin-digests.sh --scope chart` prints the tag -> digest mapping.",
+                file=sys.stderr,
+            )
         return 1
 
     print(f"verify-dist: PASS ({len(services)} services, {len(allow)} allowlisted reference(s))")
