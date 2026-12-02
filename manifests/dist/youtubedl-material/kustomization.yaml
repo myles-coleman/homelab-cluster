@@ -5,6 +5,8 @@ resources:
 - Deployment_youtubedl-material_ytdl-mongo-db.yaml
 - HTTPRoute_youtubedl-material_ytdl.yaml
 - Namespace_cluster_youtubedl-material.yaml
+- NetworkPolicy_youtubedl-material_baseline-allow.yaml
+- NetworkPolicy_youtubedl-material_baseline-default-deny.yaml
 - PersistentVolumeClaim_youtubedl-material_ytdl-appdata.yaml
 - PersistentVolumeClaim_youtubedl-material_ytdl-audio.yaml
 - PersistentVolumeClaim_youtubedl-material_ytdl-mongo-data.yaml

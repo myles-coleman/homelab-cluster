@@ -1,5 +1,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+namespace: qbittorrent
 resources:
   - namespace.yaml
   - deployment.yaml
@@ -10,7 +11,11 @@ resources:
   - tailscale-state-pvc.yaml
   - nfs-pv.yaml
   - nfs-pvc.yaml
+  - networkpolicy-api-clients.yaml
 
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:
   - ../_prune-protection
+  # Baseline network posture, plus networkpolicy-api-clients.yaml for the three
+  # download clients that call the WebUI. See _netpols/README.md.
+  - ../_netpols/_baseline

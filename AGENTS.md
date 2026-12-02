@@ -283,9 +283,14 @@ components:
 | `_standalone` | API-server egress allow only; combine with `_strict`. |
 
 `_baseline` is the default in `_template` and is adopted by `gatus`,
-`homepage`, `speedtest`, `cloudflared`, and `openbooks`. The other namespaces are
-not migrated yet: each needs its cross-namespace callers enumerated, and a wrong
-deny is an outage.
+`homepage`, `speedtest`, `cloudflared`, `openbooks`, `youtubedl-material` and
+`qbittorrent`. `qbittorrent` also carries `networkpolicy-api-clients.yaml`,
+which admits sonarr, radarr and sportarr to its WebUI on port 8080: they live in
+their own namespaces, and the allow-list is the measured set of callers from
+qBittorrent's own login log. `copyparty` and `open-webui` keep hand-written
+policies because their inbound path is a narrow, single-caller one. The
+remaining namespaces are not migrated yet: each needs its cross-namespace
+callers enumerated, and a wrong deny is an outage.
 
 The three `agent-*` namespaces keep hand-written policies on purpose. The sandbox
 drops DNS as an exfiltration control, the validator has no resolver at all, and
