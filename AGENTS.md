@@ -227,15 +227,18 @@ resource. These do see the `agents.x-k8s.io Sandbox` pod and the
 |------|--------|---------|-------------------|
 | `deny-privileged` | `Deny` | any `privileged: true` container, including init/ephemeral | `kube-system`, `longhorn-system`, `cert-manager` |
 | `deny-host-namespaces` | `Deny` | `hostNetwork`, `hostPID`, `hostIPC` | `kube-system`, `metallb-system`, `sandbox-telemetry`, `node-exporter` |
-| `deny-unpinned-images` | `Audit, Warn` | any image without `@sha256:<64 hex>` | `kube-system`, `argocd`, `longhorn-system` |
+| `deny-unpinned-images` | `Deny` | any image without `@sha256:<64 hex>` | `kube-system`, `argocd`, `longhorn-system` |
 | `require-nonroot` | `Deny` | explicit `runAsUser: 0`, `runAsNonRoot: false`, `allowPrivilegeEscalation: true` | `kube-system`, `longhorn-system`, `cert-manager` |
 
-`deny-unpinned-images` stays non-blocking on purpose. Three Pod manifests in
-`dist/` use the chart-hardcoded `busybox:1.35` Helm test hook
-(`signoz`, `signoz-k8s-infra`), which is on `scripts/dist-allowlist.txt` because
-no chart value overrides it. Promoting the rule would make `helm test` fail in
-those namespaces. The rule becomes promotable when those test images are
-pinnable, not before.
+`deny-unpinned-images` was the last rule in audit mode. It was blocked by the
+chart-hardcoded `busybox:1.35` in the `signoz` and `signoz-k8s-infra` Helm
+test-hook Pods, which no chart value overrides. Those Pods carry
+`helm.sh/hook: test` / `test-success`, which is not an Argo hook: ArgoCD never
+applies them, and they were absent from the live Application's resource tree.
+Each service's `kustomization.yaml` now deletes them from the render, so no
+unpinned reference reaches `dist/` and `scripts/dist-allowlist.txt` is empty
+(`MAX_ALLOWLIST` is 0). Prefer pinning or deleting the object over widening an
+exemption.
 
 The exemptions are enumerated in each policy's `matchConditions`, one namespace
 per line with a comment naming the measured violation. They are not a label

@@ -5,9 +5,10 @@
 # growing this file past MAX_REFS (scripts/verify-dist.py) is a deliberate edit
 # rather than a side effect of fixing one service.
 #
-# MAX_REFS: 3
+# MAX_REFS: 0
 #
-# Hardcoded in the chart's test template as a Helm test-hook pod
-# (`helm.sh/hook: test`, a `wget` container). No value overrides it, and the pod
-# never runs as part of normal operation.
-docker.io/busybox:1.35
+# Empty on purpose: every image in manifests/dist/ is digest-pinned. The last
+# entries were the chart-hardcoded busybox:1.35 Helm test-hook Pods in signoz and
+# signoz-k8s-infra, which each service's kustomization now deletes, and one
+# private GHCR tag from a removed service. Adding an entry means raising
+# MAX_ALLOWLIST in scripts/verify-dist.py in the same change.
