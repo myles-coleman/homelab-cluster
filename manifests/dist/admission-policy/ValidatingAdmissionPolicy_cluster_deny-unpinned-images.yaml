@@ -10,8 +10,7 @@ spec:
 
         "kube-system",
         "argocd",
-        "longhorn-system",
-        "ai-artifacts-site"
+        "longhorn-system"
       ])
     name: not-exempt
   matchConstraints:
