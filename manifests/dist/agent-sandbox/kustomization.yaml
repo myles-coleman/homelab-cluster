@@ -12,6 +12,8 @@ resources:
 - Middleware_agent-sandbox_authentik.yaml
 - Namespace_cluster_agent-sandbox-system.yaml
 - Namespace_cluster_agent-sandbox.yaml
+- NetworkPolicy_agent-sandbox-system_allow-kube-api-server.yaml
+- NetworkPolicy_agent-sandbox-system_default-deny.yaml
 - NetworkPolicy_agent-sandbox_default-deny.yaml
 - NetworkPolicy_agent-sandbox_opencode-sandbox-egress.yaml
 - NetworkPolicy_agent-sandbox_opencode-sandbox-ingress.yaml
