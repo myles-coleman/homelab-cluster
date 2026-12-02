@@ -11,8 +11,6 @@ resources:
 - DaemonSet_signoz-k8s-infra_k8s-infra-otel-agent.yaml
 - Deployment_signoz-k8s-infra_k8s-infra-otel-deployment.yaml
 - Namespace_cluster_signoz-k8s-infra.yaml
-- Pod_signoz-k8s-infra_k8s-infra-otel-agent-test-connection.yaml
-- Pod_signoz-k8s-infra_k8s-infra-otel-deployment-test-connection.yaml
 - ServiceAccount_signoz-k8s-infra_k8s-infra-otel-agent.yaml
 - ServiceAccount_signoz-k8s-infra_k8s-infra-otel-deployment.yaml
 - Service_signoz-k8s-infra_k8s-infra-otel-agent.yaml
