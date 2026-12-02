@@ -1,0 +1,38 @@
+# The only cross-namespace ingress the WebUI needs: the *arr download clients.
+#
+# `_baseline` already allows in-namespace, Traefik and SigNoz traffic. It does
+# not allow the clients, and a default-deny without this rule stops every
+# download the moment it syncs, because adding or removing a torrent is an HTTP
+# call to port 8080.
+#
+# Measured before writing it: qBittorrent's own log records the WebUI caller IP
+# on every login, and the only distinct sources were the sonarr, radarr and
+# sportarr pods. `prowlarr` is an indexer manager and never pushes a download
+# itself, so it is deliberately absent.
+#
+# Scope note: NetworkPolicy governs the pod network. The Tailscale sidecar's
+# tailnet listener is inside the pod's network namespace and is not filtered by
+# this object either way, so remote access is unchanged by this fence.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: qbittorrent-api-clients
+spec:
+  podSelector:
+    matchLabels:
+      app: qbittorrent
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - sonarr
+                  - radarr
+                  - sportarr
+      ports:
+        - protocol: TCP
+          port: 8080

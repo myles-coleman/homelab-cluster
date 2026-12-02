@@ -5,6 +5,9 @@ resources:
 - ExternalSecret_qbittorrent_tailscale-auth.yaml
 - HTTPRoute_qbittorrent_qbittorrent.yaml
 - Namespace_cluster_qbittorrent.yaml
+- NetworkPolicy_qbittorrent_baseline-allow.yaml
+- NetworkPolicy_qbittorrent_baseline-default-deny.yaml
+- NetworkPolicy_qbittorrent_qbittorrent-api-clients.yaml
 - PersistentVolumeClaim_qbittorrent_qbittorrent-config.yaml
 - PersistentVolumeClaim_qbittorrent_qbittorrent-data-nfs.yaml
 - PersistentVolumeClaim_qbittorrent_qbittorrent-tailscale-state.yaml
