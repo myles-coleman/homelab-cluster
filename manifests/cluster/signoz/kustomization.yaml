@@ -474,6 +474,21 @@ patches:
       - op: add
         path: /spec/volumeClaimTemplates/0/kind
         value: PersistentVolumeClaim
+  # The chart hardcodes `docker.io/busybox:1.35` in its Helm test-hook Pod, and
+  # no value overrides it. ArgoCD never applies the object (`helm.sh/hook:
+  # test-success` is not an Argo hook, and it is absent from the Application's
+  # resource tree), so it is a rendered artifact with no workload behind it.
+  # Pinning it would preserve dead weight that a chart bump can silently
+  # re-point; deleting it is what lets `deny-unpinned-images` block.
+  - target:
+      kind: Pod
+      name: signoz-test-connection
+    patch: |-
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: signoz-test-connection
+      $patch: delete
 
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:

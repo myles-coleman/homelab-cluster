@@ -6,6 +6,31 @@ resources:
   - helm-chart.yaml
   - agent-heartbeat-cronjob.yaml
 
+patches:
+  # The chart hardcodes `docker.io/busybox:1.35` in its Helm test-hook Pods, and
+  # no value overrides it. ArgoCD never applies them (`helm.sh/hook: test` is not
+  # an Argo hook), so they are rendered artifacts with no workload behind them.
+  # Pinning them would preserve dead weight that a chart bump can silently
+  # re-point; deleting them is what lets `deny-unpinned-images` block.
+  - target:
+      kind: Pod
+      name: k8s-infra-otel-agent-test-connection
+    patch: |-
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: k8s-infra-otel-agent-test-connection
+      $patch: delete
+  - target:
+      kind: Pod
+      name: k8s-infra-otel-deployment-test-connection
+    patch: |-
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: k8s-infra-otel-deployment-test-connection
+      $patch: delete
+
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:
   - ../_prune-protection

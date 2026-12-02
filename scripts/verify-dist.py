@@ -44,8 +44,9 @@ PRUNE_VALUE = "Prune=false"
 PROTECTED_KINDS = {"Namespace", "PersistentVolumeClaim", "PersistentVolume"}
 
 # Growth of the allowlist is a policy decision, not a side effect of fixing one
-# chart. Raising this bound is a reviewed edit that says so.
-MAX_ALLOWLIST = 3
+# chart. The bound is zero because the tree is fully pinned; raising it is a
+# reviewed edit that says so.
+MAX_ALLOWLIST = 0
 
 # Registry-prefixed strings that are not in an `image:` key. Longhorn passes
 # `--engine-image` and `--instance-manager-image` to longhorn-manager as args, so
