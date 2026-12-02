@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/name: traefik
     app.kubernetes.io/instance: traefik-traefik
     app.kubernetes.io/version: "v3.7.18"
-    helm.sh/chart: traefik-42.4.0
+    helm.sh/chart: traefik-42.4.3
     app.kubernetes.io/managed-by: Helm
   annotations:
 automountServiceAccountToken: false
@@ -23,7 +23,7 @@ metadata:
     app.kubernetes.io/name: traefik
     app.kubernetes.io/instance: traefik-traefik
     app.kubernetes.io/version: "v3.7.18"
-    helm.sh/chart: traefik-42.4.0
+    helm.sh/chart: traefik-42.4.3
     app.kubernetes.io/managed-by: Helm
 rules:
   - apiGroups:
@@ -127,7 +127,7 @@ metadata:
     app.kubernetes.io/name: traefik
     app.kubernetes.io/instance: traefik-traefik
     app.kubernetes.io/version: "v3.7.18"
-    helm.sh/chart: traefik-42.4.0
+    helm.sh/chart: traefik-42.4.3
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -148,7 +148,7 @@ metadata:
     app.kubernetes.io/name: traefik
     app.kubernetes.io/instance: traefik-traefik
     app.kubernetes.io/version: "v3.7.18"
-    helm.sh/chart: traefik-42.4.0
+    helm.sh/chart: traefik-42.4.3
     app.kubernetes.io/managed-by: Helm
   annotations:
 spec:
@@ -181,7 +181,7 @@ metadata:
     app.kubernetes.io/name: traefik
     app.kubernetes.io/instance: traefik-traefik
     app.kubernetes.io/version: "v3.7.18"
-    helm.sh/chart: traefik-42.4.0
+    helm.sh/chart: traefik-42.4.3
     app.kubernetes.io/managed-by: Helm
   annotations:
 spec:
@@ -208,7 +208,6 @@ spec:
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: traefik
         app.kubernetes.io/version: v3.7.18
-        helm.sh/chart: traefik-42.4.0
     spec:
       automountServiceAccountToken: true
       containers:
@@ -340,7 +339,7 @@ metadata:
     app.kubernetes.io/name: traefik
     app.kubernetes.io/instance: traefik-traefik
     app.kubernetes.io/version: "v3.7.18"
-    helm.sh/chart: traefik-42.4.0
+    helm.sh/chart: traefik-42.4.3
     app.kubernetes.io/managed-by: Helm
   name: traefik
 spec:
@@ -356,7 +355,7 @@ metadata:
     app.kubernetes.io/name: traefik
     app.kubernetes.io/instance: traefik-traefik
     app.kubernetes.io/version: "v3.7.18"
-    helm.sh/chart: traefik-42.4.0
+    helm.sh/chart: traefik-42.4.3
     app.kubernetes.io/managed-by: Helm
 spec:
   gatewayClassName: traefik
@@ -389,7 +388,7 @@ metadata:
     app.kubernetes.io/name: traefik
     app.kubernetes.io/instance: traefik-traefik
     app.kubernetes.io/version: "v3.7.18"
-    helm.sh/chart: traefik-42.4.0
+    helm.sh/chart: traefik-42.4.3
     app.kubernetes.io/managed-by: Helm
 spec:
   controllerName: traefik.io/gateway-controller

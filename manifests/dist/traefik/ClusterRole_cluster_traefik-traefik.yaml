@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: traefik
     app.kubernetes.io/version: v3.7.18
-    helm.sh/chart: traefik-42.4.0
+    helm.sh/chart: traefik-42.4.3
   name: traefik-traefik
 rules:
 - apiGroups:
