@@ -8,10 +8,15 @@ description: Everything you can reach from anywhere. Seerr and Jellyfin ask you 
 # One group and no tabs: this is a launcher for four links, not a cluster map.
 # `layout` keys are group names and their order is the group order; a group a
 # service is filed under must appear here or it renders untabbed and last.
+#
+# `useEqualHeights` is set here rather than globally because it only matters
+# where descriptions wrap: without it a two-line description makes one card
+# taller than its neighbours and the row looks ragged on a phone.
 layout:
-  Available anywhere:
+  Household apps:
     style: row
     columns: 4
+    useEqualHeights: true
 
 # No `theme:` on purpose. Setting it configures a fixed theme *and disables the
 # light/dark switcher*; the theme itself is applied in custom.css against both
