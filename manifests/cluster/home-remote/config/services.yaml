@@ -1,0 +1,36 @@
+# The four apps that work from outside, and nothing else.
+#
+# Deliberately absent from every entry, and the point of this file:
+#
+#   * `widget`      — Homepage proxies widget calls server-side and returns more
+#                     than the tile renders, so any widget would publish data to
+#                     everyone past the gate.
+#   * `siteMonitor` — a server-side probe of a forward-auth host only ever sees
+#                     the login page, and it is an outbound call this pod does
+#                     not otherwise make.
+#   * `ping`        — same outbound call, same reason.
+#   * `namespace` / `app` — Kubernetes pod statistics, which need cluster
+#                     discovery and therefore a ServiceAccount.
+#
+# A menu needs no data path. If a tile needs one of the four keys above, that is
+# a different review, not a one-line edit.
+#
+# Each `description` says whether the app asks for its own sign-in, because
+# Seerr and Jellyfin both do.
+- Available anywhere:
+    - Seerr:
+        icon: seerr.svg
+        href: https://seerr.cowlab.org/
+        description: Request films and TV. Signs in with your own account.
+    - Chat:
+        icon: open-webui.svg
+        href: https://chat.cowlab.org/
+        description: AI chat. No separate sign-in.
+    - Copyparty:
+        icon: copyparty.svg
+        href: https://copyparty.cowlab.org/
+        description: File sharing. No separate sign-in.
+    - Jellyfin:
+        icon: jellyfin.svg
+        href: https://jellyfin.cowlab.org/
+        description: Films and TV. Signs in with your own account.

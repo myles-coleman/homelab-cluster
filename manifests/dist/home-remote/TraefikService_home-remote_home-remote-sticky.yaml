@@ -1,0 +1,18 @@
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata:
+  labels:
+    app.kubernetes.io/name: home-remote
+  name: home-remote-sticky
+  namespace: home-remote
+spec:
+  weighted:
+    services:
+    - name: home-remote
+      port: 3000
+      sticky:
+        cookie:
+          httpOnly: true
+          name: home_remote_affinity
+          secure: true
+      weight: 1

@@ -444,6 +444,26 @@ If the Kubernetes namespace differs from the directory name, add a mapping to th
 
 If the service needs to deploy before wave 10 (e.g., it's infrastructure), add to the `sync_wave_map` in `scripts/generate-apps.sh`.
 
+### The two Homepage instances
+
+There are two, and they are different pages on purpose:
+
+| Directory | Host | Gate | What it is |
+|---|---|---|---|
+| `manifests/cluster/homepage` | `portal.cowlab.org` | none | The LAN cluster map: discovered tiles, widgets, status |
+| `manifests/cluster/home-remote` | `home.cowlab.org` | Authentik forward auth | A launcher: four plain links, no widgets, no discovery |
+
+`portal` is ungated because it only resolves on the LAN and only publishes topology to people who
+are already there. `home-remote` is published through the Cloudflare Tunnel, so it is gated, and it
+carries no `widget`, `siteMonitor`, `ping` or Kubernetes discovery — a widget is proxied
+server-side and returns more than the tile renders, which would publish data to everyone past the
+gate.
+
+Adding a tile, or changing the shared theme, follows
+[`docs/guides/remote-homepage.md`](docs/guides/remote-homepage.md). The two
+`config/custom.css` files must stay byte-identical, and neither `settings.yaml` may set `theme:`
+— that would disable the light/dark switcher rather than theme the page.
+
 ---
 
 ## 5. Manifest Patterns Reference

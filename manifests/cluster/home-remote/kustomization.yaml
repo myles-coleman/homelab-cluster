@@ -1,0 +1,47 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# `namespace:` is required even though every object states its own namespace: the
+# generated ConfigMap is the exception (configMapGenerator has no per-entry
+# namespace), and a generated object outside the namespace would leave the
+# Deployment's volume pointing at nothing.
+namespace: home-remote
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - pdb.yaml
+  - service.yaml
+  - traefik-service.yaml
+  - middleware-authentik.yaml
+  - middleware-auth-error-page.yaml
+  - httproute.yaml
+  - httproute-outpost.yaml
+
+# Config is generated rather than applied as a fixed ConfigMap, for the same
+# reason as the LAN instance: the mounts are `subPath` and Homepage reads its
+# YAML at startup, so a static ConfigMap would change in the cluster while the
+# running pods kept serving the old files. The generator hashes the content into
+# the ConfigMap name, kustomize rewrites the volume reference, and the pod
+# template changes — which rolls the pods.
+#
+# Every file below must exist, even the empty ones: Homepage exits rather than
+# warning when a file it expects is missing under a read-only mount.
+configMapGenerator:
+  - name: home-remote
+    files:
+      - config/bookmarks.yaml
+      - config/custom.css
+      - config/custom.js
+      - config/docker.yaml
+      - config/kubernetes.yaml
+      - config/services.yaml
+      - config/settings.yaml
+      - config/widgets.yaml
+
+# Data-bearing objects cannot be pruned. See _prune-protection/.
+components:
+  - ../_prune-protection
+  # Baseline network posture: default-deny, in-namespace + Traefik + SigNoz
+  # ingress, all egress including DNS. The page makes no outbound calls of its
+  # own — that is enforced by the config, not by the policy, because a future
+  # tile with a widget would need egress and the checklist is what catches it.
+  - ../_netpols/_baseline

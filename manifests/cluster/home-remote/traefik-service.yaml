@@ -1,0 +1,30 @@
+# Cookie-pinned session affinity for the remote launcher.
+#
+# Copied from manifests/cluster/homepage/traefik-service.yaml rather than
+# invented: the shape is already proven in this cluster, and the reason it is a
+# TraefikService instead of `sessionAffinity: ClientIP` on the Service applies
+# here too. ClientIP would key affinity on the *Traefik* pod's address, so every
+# browser would share one bucket and a Traefik restart would reshuffle everyone.
+# A cookie is per-browser and survives that.
+#
+# `secure: true` because the route is served on the websecure listener; the
+# cookie is a session cookie with no maxAge, so closing the browser re-picks a
+# pod rather than sticking to one that may since have been rolled.
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata:
+  name: home-remote-sticky
+  namespace: home-remote
+  labels:
+    app.kubernetes.io/name: home-remote
+spec:
+  weighted:
+    services:
+      - name: home-remote
+        port: 3000
+        weight: 1
+        sticky:
+          cookie:
+            name: home_remote_affinity
+            httpOnly: true
+            secure: true
