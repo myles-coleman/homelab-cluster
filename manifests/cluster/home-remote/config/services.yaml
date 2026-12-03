@@ -21,7 +21,7 @@
 # Each `description` says whether the app asks for its own sign-in, because
 # Seerr and Jellyfin both do. Descriptions are kept to one short sentence so a
 # narrow phone does not wrap them into a second line.
-- Household apps:
+- cowlab:
     - Jellyfin:
         icon: jellyfin.svg
         href: https://jellyfin.cowlab.org/
