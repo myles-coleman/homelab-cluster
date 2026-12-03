@@ -26,6 +26,9 @@ layout:
 # applied in config/custom.css against both the `.dark` and `.light` classes.
 headerStyle: clean
 color: slate
+
+# The cow mark, mounted from the same ConfigMap into /app/public.
+favicon: /favicon.png
 # Dots, not the badge. The badge puts a word ("RUNNING") beside every status,
 # which is honest to the theme's "never colour alone" rule but is a lot of ink on
 # a wall of tiles that are almost always green. The dot was tried live and

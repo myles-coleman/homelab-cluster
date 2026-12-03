@@ -57,6 +57,10 @@ The theme maps the personal palette onto Homepage's own `--color-50` … `--colo
 
 - **Never set `theme:` in `settings.yaml`.** It configures a fixed theme *and disables the
   switcher*, which is the opposite of what the override is for.
+- **The favicon is the cow mark, served locally.** `config/favicon.png` mounts into
+  `/app/public/favicon.png` and `settings.yaml` points `favicon:` at it. It is the same file on both
+  instances and it is local on purpose: a favicon URL would be the one third-party request the page
+  otherwise does not make.
 - **Never add a font.** No `@font-face`, no `@import`, no `font-family`. A webfont means vendoring
   binary files into a ConfigMap and a second mount; the type treatment is size, weight and tracking
   on the image's own font.

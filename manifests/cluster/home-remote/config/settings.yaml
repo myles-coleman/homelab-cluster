@@ -24,6 +24,10 @@ layout:
 headerStyle: clean
 color: slate
 
+# The cow mark, mounted from the same ConfigMap into /app/public.
+# Served locally: no third-party request, and the tab is the household's own.
+favicon: /favicon.png
+
 # Nothing here may fetch anything: no providers (they are widget credentials),
 # and no update check, which would call api.github.com on every render.
 disableIndexing: true
