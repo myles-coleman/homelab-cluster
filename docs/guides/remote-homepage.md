@@ -57,6 +57,11 @@ The theme maps the personal palette onto Homepage's own `--color-50` … `--colo
 
 - **Never set `theme:` in `settings.yaml`.** It configures a fixed theme *and disables the
   switcher*, which is the opposite of what the override is for.
+- **Ship every file the image expects, including `proxmox.yaml`.** Homepage copies a skeleton into
+  `/app/config` for any file it does not find, and that copy runs as the container user. This pod
+  runs as a non-root uid against a root-owned `/app/config`, so a missing file is an `EACCES` and
+  the app exits 1 with "Failed to initialize required config". A new Homepage release can add a
+  skeleton — when it does, add the file here rather than making the config directory writable.
 - **The favicon is the cow mark, served locally.** `config/favicon.png` mounts into
   `/app/public/favicon.png` and `settings.yaml` points `favicon:` at it. It is the same file on both
   instances and it is local on purpose: a favicon URL would be the one third-party request the page
