@@ -83,6 +83,24 @@ data:
       font-weight: 700;      /* --weight-display */
       letter-spacing: 0.005em; /* --tracking-display */
     }
+
+    /* Hide Homepage's refresh control.
+     *
+     * It clears the dashboard data Homepage caches per page and reloads — a tool for
+     * someone editing YAML, not for a household member opening a launcher. The
+     * selector targets the unlabelled wrapper around the refresh icon, which sits
+     * immediately before `#theme` in the control cluster; Homepage gives it no id or
+     * aria-label, so a Tailwind class combination is the only handle.
+     *
+     * Failure mode is benign: if an upgrade renames those classes the button comes
+     * back, and nothing else changes. This file is shared by both instances, so the
+     * control disappears from the LAN dashboard too — deliberate, because the two
+     * stylesheets must stay byte-identical and a config edit now rolls the pods
+     * anyway, which is what the button was for.
+     */
+    div.rounded-full.flex.align-middle.self-center.mr-3 {
+      display: none;
+    }
   custom.js: |
     // Present but empty. Custom JavaScript is a data path and a supply-chain
     // surface; the theme is CSS in custom.css.
@@ -176,5 +194,5 @@ data:
     # tile checklist does not cover.
 kind: ConfigMap
 metadata:
-  name: home-remote-mct7fgh68d
+  name: home-remote-gmkfff7f8c
   namespace: home-remote
