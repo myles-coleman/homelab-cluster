@@ -19,9 +19,17 @@
  * Do not set `theme:` in settings.yaml to "apply" this. That configures a fixed
  * theme and disables the switcher; the two blocks below are what let a themed
  * page still toggle.
+ *
+ * The `html.` prefix is load-bearing, not decoration. Homepage defines the same
+ * `--color-*` properties on `.theme-slate` (and the other palettes), attached to
+ * <html>, and its stylesheet is linked AFTER this one. At equal specificity the
+ * later rule wins, so a bare `.dark` block loses every declaration and the page
+ * renders in the stock slate palette with no error anywhere. `html.dark` is one
+ * specificity step above `.theme-slate` and wins regardless of order. The same
+ * applies to the shape and type rules below.
  */
 
-.dark {
+html.dark {
   --color-50: 245 245 245;  /* --accent      brightest text and rules      */
   --color-100: 217 217 217; /* --fg          body text                     */
   --color-200: 182 182 182; /* --muted       secondary text                */
@@ -35,7 +43,7 @@
   --color-950: 8 8 8;       /* --card-deep   inset surface                  */
 }
 
-.light {
+html.light {
   --color-50: 250 250 250;  /* --bg          page background (anchor)       */
   --color-100: 242 242 242; /* --bg-alt      raised panel                   */
   --color-200: 220 220 220; /* --border      card and control borders       */
@@ -52,8 +60,8 @@
 /* Shape. Homepage ships exactly three radius classes; `rounded-md` is the one
  * its cards and controls use, so it is the mapping point for both radius tokens
  * and the hairline width. Sizes only — no colour is introduced here. */
-.rounded-md,
-.rounded-r-md {
+html .rounded-md,
+html .rounded-r-md {
   border-radius: 14px; /* --radius-card */
 }
 
@@ -61,10 +69,10 @@
  * image's own, because shipping Shantell Sans would mean vendoring binary font
  * files into a ConfigMap (see the spec's non-goals). Sizes are left to the app
  * so a heading cannot overflow a tile. */
-h1,
-h2,
-h3,
-h4 {
+html h1,
+html h2,
+html h3,
+html h4 {
   font-weight: 700;      /* --weight-display */
   letter-spacing: 0.005em; /* --tracking-display */
 }
