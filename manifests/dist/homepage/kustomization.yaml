@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
 - ClusterRoleBinding_cluster_homepage.yaml
 - ClusterRole_cluster_homepage.yaml
-- ConfigMap_homepage_homepage-b2tbt455tt.yaml
+- ConfigMap_homepage_homepage-tdd65d6h42.yaml
 - Deployment_homepage_homepage.yaml
 - HTTPRoute_homepage_portal.yaml
 - Namespace_cluster_homepage.yaml

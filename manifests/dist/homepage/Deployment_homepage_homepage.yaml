@@ -85,6 +85,9 @@ spec:
         - mountPath: /app/config/widgets.yaml
           name: homepage-config
           subPath: widgets.yaml
+        - mountPath: /app/public/favicon.png
+          name: homepage-config
+          subPath: favicon.png
         - mountPath: /app/config/logs
           name: logs
       dnsPolicy: ClusterFirst
@@ -99,7 +102,7 @@ spec:
         whenUnsatisfiable: ScheduleAnyway
       volumes:
       - configMap:
-          name: homepage-b2tbt455tt
+          name: homepage-tdd65d6h42
         name: homepage-config
       - emptyDir: {}
         name: logs

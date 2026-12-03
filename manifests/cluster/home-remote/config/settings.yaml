@@ -8,16 +8,33 @@ description: Everything you can reach from anywhere. Seerr and Jellyfin ask you 
 # One group and no tabs: this is a launcher for four links, not a cluster map.
 # `layout` keys are group names and their order is the group order; a group a
 # service is filed under must appear here or it renders untabbed and last.
+#
+# `useEqualHeights` is set here rather than globally because it only matters
+# where descriptions wrap: without it a two-line description makes one card
+# taller than its neighbours and the row looks ragged on a phone.
+#
+# `fullWidth` drops the centred max-width container so four cards use the whole
+# window instead of a column of it — on a desktop that is the difference between
+# a small cluster in the middle and a page that looks like it belongs there.
 layout:
-  Available anywhere:
+  cowlab:
     style: row
     columns: 4
+    useEqualHeights: true
+    # The cow mark as the group's category icon, so the page carries the same
+    # image as the tab. Served from /app/public alongside the favicon.
+    icon: /favicon.png
 
 # No `theme:` on purpose. Setting it configures a fixed theme *and disables the
 # light/dark switcher*; the theme itself is applied in custom.css against both
 # the `.dark` and `.light` classes Homepage toggles.
 headerStyle: clean
 color: slate
+fullWidth: true
+
+# The cow mark, mounted from the same ConfigMap into /app/public.
+# Served locally: no third-party request, and the tab is the household's own.
+favicon: /favicon.png
 
 # Nothing here may fetch anything: no providers (they are widget credentials),
 # and no update check, which would call api.github.com on every render.

@@ -16,6 +16,10 @@ two instances.
 
 ## Adding a tile to the remote page
 
+Tiles are ordered media first — Jellyfin, Seerr — then Chat and Copyparty, because a phone is
+usually opened for the first two. Descriptions are one short sentence and say whether the app signs
+you in separately; `useEqualHeights` on the group keeps the row even when one wraps.
+
 A new tile is five conditions. If any one cannot be met, the app does not belong on this page.
 
 1. **The `href` is a public hostname.** It must be `https://<name>.cowlab.org/`. No
@@ -53,12 +57,22 @@ The theme maps the personal palette onto Homepage's own `--color-50` … `--colo
 
 - **Never set `theme:` in `settings.yaml`.** It configures a fixed theme *and disables the
   switcher*, which is the opposite of what the override is for.
+- **The favicon is the cow mark, served locally.** `config/favicon.png` mounts into
+  `/app/public/favicon.png` and `settings.yaml` points `favicon:` at it. It is the same file on both
+  instances and it is local on purpose: a favicon URL would be the one third-party request the page
+  otherwise does not make.
 - **Never add a font.** No `@font-face`, no `@import`, no `font-family`. A webfont means vendoring
   binary files into a ConfigMap and a second mount; the type treatment is size, weight and tracking
   on the image's own font.
 
 If a Homepage upgrade renames a variable, the ramp is the only thing to fix — both files, one
 commit.
+
+The stylesheet also hides Homepage's refresh control (the circular arrow beside the theme switch).
+It clears the per-page dashboard cache and reloads, which is useful to whoever edits YAML and noise
+to everyone else — and a config edit now rolls the pods anyway. The selector targets an unlabelled
+Tailwind wrapper, so an upgrade that renames those classes simply brings the button back; nothing
+else breaks. Because the file is shared, the LAN dashboard loses it too.
 
 ## Known follow-up
 
