@@ -982,6 +982,18 @@ data:
     # the thing this page exists not to do — and it would need a ServiceAccount to
     # do it.
     mode: disabled
+  proxmox.yaml: |
+    ---
+    # Homepage ships a skeleton for this file and copies it in when it is missing.
+    # That copy runs as the container user, and this pod runs as a non-root uid
+    # against a root-owned /app/config, so the copy fails with EACCES and the app
+    # exits 1 ("Failed to initialize required config: /app/config/proxmox.yaml").
+    # Shipping the file removes the need for the copy. Nothing here is configured:
+    # this cluster has no Proxmox host.
+    # pve:
+    #   url: https://proxmox.host.or.ip:8006
+    #   token: username@pam!Token ID
+    #   secret: secret
   services.yaml: |
     # The four apps that work from outside, and nothing else.
     #
@@ -1071,5 +1083,5 @@ data:
     # tile checklist does not cover.
 kind: ConfigMap
 metadata:
-  name: home-remote-k4khf225gh
+  name: home-remote-gf6ddm4kd8
   namespace: home-remote

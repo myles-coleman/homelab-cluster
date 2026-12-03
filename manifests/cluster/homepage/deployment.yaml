@@ -119,6 +119,11 @@ spec:
             - mountPath: /app/config/services.yaml
               name: homepage-config
               subPath: services.yaml
+            # Required by the image's startup check; shipping it keeps the app
+            # from copying a skeleton into the config dir on every start.
+            - mountPath: /app/config/proxmox.yaml
+              name: homepage-config
+              subPath: proxmox.yaml
             - mountPath: /app/config/settings.yaml
               name: homepage-config
               subPath: settings.yaml
