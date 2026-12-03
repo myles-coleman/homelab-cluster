@@ -1,0 +1,2 @@
+# Present but empty. No Docker socket is mounted in this pod, and pointing
+# this file anywhere would be a data path with no reader.

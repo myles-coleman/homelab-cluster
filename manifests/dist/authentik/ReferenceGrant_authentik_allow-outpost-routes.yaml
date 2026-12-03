@@ -20,6 +20,9 @@ spec:
   - group: gateway.networking.k8s.io
     kind: HTTPRoute
     namespace: longhorn-system
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: home-remote
   to:
   - group: ""
     kind: Service

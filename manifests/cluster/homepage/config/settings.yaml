@@ -22,12 +22,15 @@ layout:
     columns: 4
     tab: Infra
 
-# No `theme:` on purpose: setting it locks the light/dark switcher.
+# No `theme:` on purpose: setting it locks the light/dark switcher. The theme is
+# applied in config/custom.css against both the `.dark` and `.light` classes.
 headerStyle: clean
 color: slate
-# Dots rather than the default badge, because discovered services inherit
-# Kubernetes pod state and a wall of green badges drowns that signal out.
-statusStyle: dot
+# The default badge, not the dot this page used before. A dot carries up/down as
+# a colour alone; the theme's status rule is that state never rests on hue, and a
+# badge puts a word beside the colour. Discovered services still inherit pod
+# state, which is what the badge reports.
+statusStyle: badge
 quicklaunch:
   searchDescriptions: true
 

@@ -1,0 +1,3 @@
+# Present but empty: Homepage exits when a file it expects is missing under a
+# read-only mount. A bookmark, a Docker socket or an information widget here
+# would each reintroduce a data path this page deliberately does not have.

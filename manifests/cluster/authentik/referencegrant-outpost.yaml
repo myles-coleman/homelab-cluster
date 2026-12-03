@@ -35,6 +35,11 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: longhorn-system
+    # The remote launcher (spec 12). Its outpost route lives in `home-remote`,
+    # and without this entry the login round trip cannot resolve its backend.
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: home-remote
   to:
     - group: ""
       kind: Service

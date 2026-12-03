@@ -1,0 +1,25 @@
+title: Cowlab
+
+# The whole page in one line. Seerr and Jellyfin each keep their own sign-in, so
+# the page promises "reach the app", not "one login for everything" — saying so
+# here is cheaper than a household member discovering it at the tile.
+description: Everything you can reach from anywhere. Seerr and Jellyfin ask you to sign in.
+
+# One group and no tabs: this is a launcher for four links, not a cluster map.
+# `layout` keys are group names and their order is the group order; a group a
+# service is filed under must appear here or it renders untabbed and last.
+layout:
+  Available anywhere:
+    style: row
+    columns: 4
+
+# No `theme:` on purpose. Setting it configures a fixed theme *and disables the
+# light/dark switcher*; the theme itself is applied in custom.css against both
+# the `.dark` and `.light` classes Homepage toggles.
+headerStyle: clean
+color: slate
+
+# Nothing here may fetch anything: no providers (they are widget credentials),
+# and no update check, which would call api.github.com on every render.
+disableIndexing: true
+disableUpdateCheck: true
