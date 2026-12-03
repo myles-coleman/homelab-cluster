@@ -37,6 +37,7 @@ configMapGenerator:
       - config/custom.js
       - config/docker.yaml
       - config/kubernetes.yaml
+      - config/proxmox.yaml
       - config/services.yaml
       - config/settings.yaml
       - config/widgets.yaml

@@ -146,6 +146,12 @@ spec:
               name: home-remote-config
               subPath: services.yaml
               readOnly: true
+            # Required by the image's startup check. Shipping it means the
+            # app never tries to copy a skeleton into a read-only config dir.
+            - mountPath: /app/config/proxmox.yaml
+              name: home-remote-config
+              subPath: proxmox.yaml
+              readOnly: true
             - mountPath: /app/config/settings.yaml
               name: home-remote-config
               subPath: settings.yaml
