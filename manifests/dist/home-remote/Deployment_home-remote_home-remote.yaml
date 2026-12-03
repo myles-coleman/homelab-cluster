@@ -100,6 +100,10 @@ spec:
           name: home-remote-config
           readOnly: true
           subPath: widgets.yaml
+        - mountPath: /app/public/favicon.png
+          name: home-remote-config
+          readOnly: true
+          subPath: favicon.png
         - mountPath: /app/config/logs
           name: logs
       dnsPolicy: ClusterFirst
@@ -120,7 +124,7 @@ spec:
         whenUnsatisfiable: ScheduleAnyway
       volumes:
       - configMap:
-          name: home-remote-k5hdhd8757
+          name: home-remote-k4khf225gh
         name: home-remote-config
       - emptyDir: {}
         name: logs

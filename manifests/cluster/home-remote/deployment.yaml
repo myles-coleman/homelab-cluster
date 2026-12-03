@@ -154,6 +154,14 @@ spec:
               name: home-remote-config
               subPath: widgets.yaml
               readOnly: true
+            # The cow mark. It lives in the same ConfigMap but mounts into
+            # /app/public rather than /app/config, because Homepage serves static
+            # assets from there and `favicon:` resolves against it. One file, not
+            # the directory, so the image's own icons stay in place.
+            - mountPath: /app/public/favicon.png
+              name: home-remote-config
+              subPath: favicon.png
+              readOnly: true
             - mountPath: /app/config/logs
               name: logs
       volumes:

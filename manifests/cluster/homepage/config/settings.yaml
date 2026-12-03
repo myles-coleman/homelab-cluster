@@ -26,11 +26,14 @@ layout:
 # applied in config/custom.css against both the `.dark` and `.light` classes.
 headerStyle: clean
 color: slate
-# The default badge, not the dot this page used before. A dot carries up/down as
-# a colour alone; the theme's status rule is that state never rests on hue, and a
-# badge puts a word beside the colour. Discovered services still inherit pod
-# state, which is what the badge reports.
-statusStyle: badge
+
+# The cow mark, mounted from the same ConfigMap into /app/public.
+favicon: /favicon.png
+# Dots, not the badge. The badge puts a word ("RUNNING") beside every status,
+# which is honest to the theme's "never colour alone" rule but is a lot of ink on
+# a wall of tiles that are almost always green. The dot was tried live and
+# reverted by choice: status here is a glance, not a reading task.
+statusStyle: dot
 quicklaunch:
   searchDescriptions: true
 
