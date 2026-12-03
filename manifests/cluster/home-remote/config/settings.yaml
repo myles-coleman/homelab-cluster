@@ -19,11 +19,14 @@ description: Everything you can reach from anywhere. Seerr and Jellyfin ask you 
 layout:
   cowlab:
     style: row
-    columns: 4
+    # One card per row. With `fullWidth` that makes each card roughly four times
+    # the area of the four-across layout it replaces, which is the point of a
+    # launcher opened on a phone.
+    columns: 1
     useEqualHeights: true
-    # The cow mark as the group's category icon, so the page carries the same
-    # image as the tab. Served from /app/public alongside the favicon.
-    icon: /favicon.png
+    # No `icon:` here. Homepage's icon resolver rewrites any `*.png` value to
+    # the dashboard-icons CDN, so a local path 404s; the mark is drawn by
+    # custom.css on `.service-group-name::before` instead.
 
 # No `theme:` on purpose. Setting it configures a fixed theme *and disables the
 # light/dark switcher*; the theme itself is applied in custom.css against both
