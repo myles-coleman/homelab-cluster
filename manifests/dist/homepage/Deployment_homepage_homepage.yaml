@@ -105,7 +105,7 @@ spec:
         whenUnsatisfiable: ScheduleAnyway
       volumes:
       - configMap:
-          name: homepage-hkm4t7c6th
+          name: homepage-82t9k68h9k
         name: homepage-config
       - emptyDir: {}
         name: logs
