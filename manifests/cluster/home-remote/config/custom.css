@@ -94,3 +94,65 @@ html h4 {
 div.rounded-full.flex.align-middle.self-center.mr-3 {
   display: none;
 }
+
+/* ---------------------------------------------------------------------------
+ * Per-instance layout rules go BELOW this line and only below it.
+ *
+ * The theme block above is byte-identical on both dashboards; that was the rule
+ * until the remote page needed launcher-sized cards and the LAN page did not.
+ * `portal` carries dozens of tiles and must stay compact, `home` carries four
+ * and can afford to be large. Keeping the token blocks identical still stops
+ * the palette drifting; the layout sections are allowed to differ.
+ * ------------------------------------------------------------------------- */
+
+/* The cow beside the group title.
+ *
+ * Rendered from CSS rather than `icon:` in the layout, because Homepage's icon
+ * resolver rewrites any `*.png` to the dashboard-icons CDN — `icon:
+ * /favicon.png` became `.../dashboard-icons/png//favicon.png`, a 404. A
+ * pseudo-element pointed at the local file cannot be rewritten. Sized in `em`
+ * so it grows with the heading.
+ */
+html .service-group-name::before {
+  content: "";
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.4em;
+  align-self: center;
+  background-image: url("/favicon.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+/* The group title, sized to match the cards rather than to Homepage's default
+ * `text-xl`. clamp keeps it from swallowing a phone screen. */
+html .service-group-name {
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  font-weight: 700;        /* --weight-display */
+  letter-spacing: 0.005em; /* --tracking-display */
+  align-items: center;
+}
+
+/* Launcher-sized cards: one per row (columns: 1 in settings.yaml), taller, with
+ * type and icon scaled to match. These are the only rules that assume the
+ * remote page's four-tile shape. */
+html .service-card {
+  min-height: 7rem;
+}
+html .service-name {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+html .service-description {
+  font-size: 0.95rem;
+  margin-top: 0.25rem;
+}
+html .service-icon {
+  width: 5rem;
+}
+html .service-icon img {
+  width: 3.5rem !important;
+  height: 3.5rem !important;
+}

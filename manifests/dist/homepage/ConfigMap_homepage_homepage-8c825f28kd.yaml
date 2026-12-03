@@ -975,6 +975,16 @@ data:
     div.rounded-full.flex.align-middle.self-center.mr-3 {
       display: none;
     }
+
+    /* ---------------------------------------------------------------------------
+     * Per-instance layout rules go BELOW this line and only below it.
+     *
+     * The theme block above is byte-identical on both dashboards; that was the rule
+     * until the remote page needed launcher-sized cards and the LAN page did not.
+     * `portal` carries dozens of tiles and must stay compact, `home` carries four
+     * and can afford to be large. Keeping the token blocks identical still stops
+     * the palette drifting; the layout sections are allowed to differ — this page has none.
+     * ------------------------------------------------------------------------- */
   custom.js: ""
   docker.yaml: ""
   kubernetes.yaml: |
@@ -1128,5 +1138,5 @@ data:
         target: _blank
 kind: ConfigMap
 metadata:
-  name: homepage-tdd65d6h42
+  name: homepage-8c825f28kd
   namespace: homepage
