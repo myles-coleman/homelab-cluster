@@ -16,6 +16,10 @@ two instances.
 
 ## Adding a tile to the remote page
 
+Tiles are ordered media first — Jellyfin, Seerr — then Chat and Copyparty, because a phone is
+usually opened for the first two. Descriptions are one short sentence and say whether the app signs
+you in separately; `useEqualHeights` on the group keeps the row even when one wraps.
+
 A new tile is five conditions. If any one cannot be met, the app does not belong on this page.
 
 1. **The `href` is a public hostname.** It must be `https://<name>.cowlab.org/`. No
@@ -59,6 +63,12 @@ The theme maps the personal palette onto Homepage's own `--color-50` … `--colo
 
 If a Homepage upgrade renames a variable, the ramp is the only thing to fix — both files, one
 commit.
+
+The stylesheet also hides Homepage's refresh control (the circular arrow beside the theme switch).
+It clears the per-page dashboard cache and reloads, which is useful to whoever edits YAML and noise
+to everyone else — and a config edit now rolls the pods anyway. The selector targets an unlabelled
+Tailwind wrapper, so an upgrade that renames those classes simply brings the button back; nothing
+else breaks. Because the file is shared, the LAN dashboard loses it too.
 
 ## Known follow-up
 
