@@ -996,6 +996,18 @@ data:
     ingress: false
     traefik: false
     gateway: true
+  proxmox.yaml: |
+    ---
+    # Homepage ships a skeleton for this file and copies it in when it is missing.
+    # That copy runs as the container user, and this pod runs as a non-root uid
+    # against a root-owned /app/config, so the copy fails with EACCES and the app
+    # exits 1 ("Failed to initialize required config: /app/config/proxmox.yaml").
+    # Shipping the file removes the need for the copy. Nothing here is configured:
+    # this cluster has no Proxmox host.
+    # pve:
+    #   url: https://proxmox.host.or.ip:8006
+    #   token: username@pam!Token ID
+    #   secret: secret
   services.yaml: |
     # Only services that are NOT in this cluster belong here. Everything this
     # repository deploys is discovered from its HTTPRoute's gethomepage.dev/*
@@ -1026,6 +1038,9 @@ data:
             href: https://vaultwarden.cowlab.org/
             description: Password Manager
             weight: 5
+            # It runs outside the cluster, so nothing discovers it and without a
+            # probe the card has no dot at all. The vault answers 200 at `/`.
+            siteMonitor: https://vaultwarden.cowlab.org/
         # Tailnet-only by design: no cluster route, no tunnel record. The card is a
         # plain link, so it works from a browser on the tailnet; Homepage itself
         # cannot reach it and deliberately has no widget for it.
@@ -1034,7 +1049,10 @@ data:
             href: https://bee-gpu-server.tail6d2e9b.ts.net/
             description: YouTube to English transcript (GPU)
             weight: 15
-            siteMonitor: https://vaultwarden.cowlab.org/
+            # No siteMonitor: it is tailnet-only and Homepage cannot resolve the
+            # ts.net name from this cluster. The previous value pointed at
+            # Vaultwarden, so this card reported the vault's health instead of its
+            # own — a copy-paste bug, not a design.
 
     - System:
         - Pikvm:
@@ -1138,5 +1156,5 @@ data:
         target: _blank
 kind: ConfigMap
 metadata:
-  name: homepage-8c825f28kd
+  name: homepage-82t9k68h9k
   namespace: homepage

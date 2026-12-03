@@ -92,6 +92,10 @@ spec:
           name: home-remote-config
           readOnly: true
           subPath: services.yaml
+        - mountPath: /app/config/proxmox.yaml
+          name: home-remote-config
+          readOnly: true
+          subPath: proxmox.yaml
         - mountPath: /app/config/settings.yaml
           name: home-remote-config
           readOnly: true
@@ -124,7 +128,7 @@ spec:
         whenUnsatisfiable: ScheduleAnyway
       volumes:
       - configMap:
-          name: home-remote-97fk497ttc
+          name: home-remote-f844c5cb9t
         name: home-remote-config
       - emptyDir: {}
         name: logs

@@ -79,6 +79,9 @@ spec:
         - mountPath: /app/config/services.yaml
           name: homepage-config
           subPath: services.yaml
+        - mountPath: /app/config/proxmox.yaml
+          name: homepage-config
+          subPath: proxmox.yaml
         - mountPath: /app/config/settings.yaml
           name: homepage-config
           subPath: settings.yaml
@@ -102,7 +105,7 @@ spec:
         whenUnsatisfiable: ScheduleAnyway
       volumes:
       - configMap:
-          name: homepage-8c825f28kd
+          name: homepage-82t9k68h9k
         name: homepage-config
       - emptyDir: {}
         name: logs
