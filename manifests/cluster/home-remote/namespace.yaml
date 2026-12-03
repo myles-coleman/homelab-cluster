@@ -1,0 +1,17 @@
+# The remote launcher. A namespace of its own rather than a second Deployment in
+# `homepage`: the two instances have different audiences, different tile sets and
+# different gates, and a shared namespace would put the gated pods and the LAN
+# pods behind one NetworkPolicy and one Pod Security label.
+#
+# `restricted` is the target, and it is measured by `task pss` against the
+# rendered and live pod. If the upstream image cannot satisfy it at runtime the
+# correct move is to record the measured reason and escalate — not to quietly
+# label the namespace `baseline`.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: home-remote
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

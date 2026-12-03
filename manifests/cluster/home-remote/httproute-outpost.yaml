@@ -1,0 +1,32 @@
+# The Authentik login callback for this host.
+#
+# Must NOT carry either filter: it is the endpoint that performs the
+# authentication, and gating it produces a redirect loop that looks like a broken
+# application. The cross-namespace backend is permitted by ReferenceGrant
+# `allow-outpost-routes` in the `authentik` namespace.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: home-remote-outpost
+  namespace: home-remote
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - home.cowlab.org
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /outpost.goauthentik.io
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: authentik-outpost
+          namespace: authentik
+          port: 9000
+          weight: 1

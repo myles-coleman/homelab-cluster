@@ -37,6 +37,10 @@ resources:
 - calibre-web
 - youtubedl-material
 - homepage
+# spec 12 — the gated remote launcher. A second Homepage instance with its own
+# tile set, not a gate on `homepage`: the LAN page keeps its widgets and its open
+# access, and this one lists only what works from outside.
+- home-remote
 - gatus
 - copyparty
 # - fittrackee

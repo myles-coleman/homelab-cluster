@@ -1,0 +1,9 @@
+# Kubernetes connectivity off.
+#
+# `disabled` is one of Homepage's three modes (disabled, default, cluster). It
+# matters here because this page does no discovery: there are no HTTPRoute
+# annotations to read, no pod statistics to fetch and no Longhorn widget. Leaving
+# it at `cluster` would give the pod a reason to list pods from the API server —
+# the thing this page exists not to do — and it would need a ServiceAccount to
+# do it.
+mode: disabled

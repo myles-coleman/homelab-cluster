@@ -1,0 +1,13 @@
+# Keep one replica serving during voluntary disruption (node drain, upgrade).
+# Without this, a drain can evict both replicas before either is ready again,
+# which on a page people reach from a phone is an outage with no local remedy.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: home-remote
+  namespace: home-remote
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: home-remote

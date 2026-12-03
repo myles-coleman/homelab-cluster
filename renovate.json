@@ -33,6 +33,15 @@
       "pinDigests": false
     },
     {
+      "description": "The two Homepage instances are one product: portal (LAN, ungated) and home-remote (gated, published). Two tags of one image drift, and only the newer one gets the current config schema, so the pair moves in one update.",
+      "matchPackageNames": ["ghcr.io/gethomepage/homepage"],
+      "matchFileNames": [
+        "manifests/cluster/homepage/deployment.yaml",
+        "manifests/cluster/home-remote/deployment.yaml"
+      ],
+      "groupName": "homepage dashboard"
+    },
+    {
       "matchFileNames": [
         "manifests/cluster/**/values.yaml",
         "manifests/cluster/**/deployment.yaml",

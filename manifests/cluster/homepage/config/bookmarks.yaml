@@ -1,3 +1,12 @@
+# The bookmark, not a service card: `home.cowlab.org` is the gated launcher for
+# the apps that work from anywhere, not another service this cluster reports
+# health for. It resolves on the LAN through the `*.cowlab.org` wildcard, so this
+# is discoverability rather than reachability.
+- Cowlab:
+    - Home (remote):
+        - href: https://home.cowlab.org/
+        - description: Launcher for the apps that work from anywhere
+
 - Repository:
     - Github:
         - href: https://github.com/myles-coleman/homelab-cluster

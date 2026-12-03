@@ -1,0 +1,28 @@
+# Namespace-local copy of `manifests/cluster/traefik/middleware-auth-error-page.yaml`.
+#
+# It must stay identical to the canonical middleware apart from
+# `metadata.namespace`, because Traefik resolves an HTTPRoute's `ExtensionRef` in
+# the route's own namespace.
+#
+# The middleware is placed first in the route's filter chain, before the
+# forward-auth gate. The chain wraps the gate, so it catches both a 403 returned
+# by the outpost and a 403 returned by the application. It only intercepts 403:
+# an unauthenticated 302 redirect passes through unchanged.
+#
+# `errorRequestHeaders: []` keeps the original Cookie, Authorization, and
+# forwarded identity headers away from the static page service.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: authentik-error-page
+  namespace: home-remote
+spec:
+  errors:
+    status:
+      - "403"
+    query: "/"
+    service:
+      name: authentik-error-page
+      namespace: authentik
+      port: 80
+    errorRequestHeaders: []
