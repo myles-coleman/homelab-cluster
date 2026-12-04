@@ -12,6 +12,18 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
     -o /out/publisher ./cmd/publisher
 
+# Development stage: the production stages carry no toolchain or sources, so
+# `docker build --target dev` is the way to get a shell that can run `go test`.
+# The runtime image below stays the final stage.
+FROM golang:1.26-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52 AS dev
+
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+ENV CGO_ENABLED=0
+CMD ["go", "test", "./..."]
+
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
 RUN apk add --no-cache git ca-certificates \
