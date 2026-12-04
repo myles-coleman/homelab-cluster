@@ -43,11 +43,20 @@ and the GitHub Pages workflow, so `docs.cowlab.org` is no longer updated.
 - [Operator Guide](docs/operator-guide/) — Terraform modules, backup/restore runbooks
 - [Reference](docs/reference/) — Service catalog, sync wave reference
 
+## Local setup
+
+`task bootstrap` installs the toolchain pinned in `scripts/tools.env`; `task check`
+renders `manifests/dist/` and applies every invariant, exactly as CI does.
+
+```bash
+task bootstrap
+task check
+task test         # the agent-broker Go suite
+```
+
 ## AI-Assisted Development
 
-This repository includes configuration for AI coding assistants:
+This repository is set up for AI coding agents:
 
-- **[`AGENTS.md`](AGENTS.md)** — Comprehensive agent orientation (architecture, conventions, guardrails, onboarding). Read by [OpenCode](https://opencode.ai) and Windsurf Cascade.
-- **[`.windsurfrules`](.windsurfrules)** — Windsurf Cascade-specific rules (conventions, workflows, guardrails)
-- **[`opencode.json`](opencode.json)** — OpenCode instruction file references
-- **[`.windsurf/workflows/add-service.md`](.windsurf/workflows/add-service.md)** — Automated workflow for adding new services
+- **[`AGENTS.md`](AGENTS.md)** — orientation: architecture, manifest patterns, guardrails and onboarding. Read it first.
+- **[`docs/architecture/`](docs/architecture/)** — cluster topology, GitOps flow and infrastructure components.
