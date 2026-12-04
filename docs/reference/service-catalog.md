@@ -24,7 +24,7 @@ This catalog lists all services defined in `manifests/cluster/`. The **source of
 | calibre-web | calibre | 10 | calibre.cowlab.org | Yes | Raw | eBook library management and reader |
 | youtubedl-material | youtubedl-material | 10 | ytdl.cowlab.org | Yes | Raw | YouTube video downloader with web UI |
 | homepage | homepage | 10 | portal.cowlab.org | No | Raw | Dashboard/homepage for cluster services (LAN only, ungated) |
-| home-remote | home-remote | 10 | home.cowlab.org | No | Raw | Gated household launcher for the four remotely reachable apps; no widgets |
+| home-remote | home-remote | 10 | home.cowlab.org | No | Raw | Public household launcher for the four remotely reachable apps; no widgets or data paths |
 | copyparty | copyparty | 10 | copyparty.cowlab.org | Yes | Raw | File sharing and upload server |
 | open-webui | open-webui | 10 | chat.cowlab.org | Yes | Raw | AI chat interface backed by Strata |
 | cloudflared | cloudflared | 10 | — | No | Helm | Cloudflare Zero Trust Tunnel agent |

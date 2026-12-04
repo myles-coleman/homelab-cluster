@@ -11,10 +11,7 @@ resources:
   - pdb.yaml
   - service.yaml
   - traefik-service.yaml
-  - middleware-authentik.yaml
-  - middleware-auth-error-page.yaml
   - httproute.yaml
-  - httproute-outpost.yaml
 
 # Config is generated rather than applied as a fixed ConfigMap, for the same
 # reason as the LAN instance: the mounts are `subPath` and Homepage reads its

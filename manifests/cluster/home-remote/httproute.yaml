@@ -1,14 +1,19 @@
-# The remote launcher, behind the shared forward-auth gate.
+# The remote launcher, served without authentication.
 #
-# Two filters, in this order:
+# This is the one internet-facing page in the cluster that is deliberately
+# public. It is safe to serve because the page is inert: four links, no widget,
+# no siteMonitor, no ping, and no Kubernetes discovery (see
+# `config/services.yaml`), and `settings.yaml` sets `disableIndexing: true`.
+# What a visitor learns is the list of app hostnames, which is already in this
+# public repository.
 #
-#   1. `authentik-error-page` wraps the next filter, so a `403` from the outpost
-#      (signed in with the wrong account, or not in the `homelab` group) becomes
-#      the switch-account page instead of a bare error body.
-#   2. `authentik` is the gate itself.
+# The apps the tiles point at keep their own gates: Seerr and Jellyfin ask for
+# their own sign-in, and chat/copyparty sit behind the Authentik forward-auth
+# Middleware in their own namespaces. Removing the gate here does not remove
+# theirs, and there is no Authentik application for this host any more.
 #
-# Both are namespace-local copies: Traefik resolves `ExtensionRef` in the route's
-# own namespace, and a ReferenceGrant does not help — grants authorise backends.
+# Do not add a filter to this route without changing the page's contract: a
+# widget or a monitor behind no gate publishes data to the internet.
 #
 # The backend is the sticky TraefikService, not the Service. The Gateway provider
 # accepts a TraefikService as a backend and the port is stated there, so it is
@@ -23,7 +28,7 @@ metadata:
     app.kubernetes.io/name: home-remote
   # Deliberately no `gethomepage.dev/*` annotations: discovery is annotation-
   # driven, so their absence is what keeps the LAN dashboard from growing a tile
-  # for a gated launcher aimed at a different audience.
+  # for a launcher aimed at a different audience.
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
@@ -38,17 +43,6 @@ spec:
         - path:
             type: PathPrefix
             value: /
-      filters:
-        - type: ExtensionRef
-          extensionRef:
-            group: traefik.io
-            kind: Middleware
-            name: authentik-error-page
-        - type: ExtensionRef
-          extensionRef:
-            group: traefik.io
-            kind: Middleware
-            name: authentik
       backendRefs:
         - group: traefik.io
           kind: TraefikService

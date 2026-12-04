@@ -3,10 +3,7 @@ kind: Kustomization
 resources:
 - ConfigMap_home-remote_home-remote-f844c5cb9t.yaml
 - Deployment_home-remote_home-remote.yaml
-- HTTPRoute_home-remote_home-remote-outpost.yaml
 - HTTPRoute_home-remote_home-remote.yaml
-- Middleware_home-remote_authentik-error-page.yaml
-- Middleware_home-remote_authentik.yaml
 - Namespace_cluster_home-remote.yaml
 - NetworkPolicy_home-remote_baseline-allow.yaml
 - NetworkPolicy_home-remote_baseline-default-deny.yaml

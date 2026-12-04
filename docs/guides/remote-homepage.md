@@ -5,14 +5,16 @@ There are two Homepage instances in this cluster, and they are deliberately diff
 | Instance | Host | Audience | Gate | Tiles |
 |---|---|---|---|---|
 | `manifests/cluster/homepage` | `portal.cowlab.org` | at home, on the LAN | none | everything this cluster discovers, plus widgets |
-| `manifests/cluster/home-remote` | `home.cowlab.org` | anywhere | Authentik forward auth | four plain links, no widgets |
+| `manifests/cluster/home-remote` | `home.cowlab.org` | anyone | none (public) | four plain links, no widgets |
 
 `portal` is a cluster map: it publishes internal hostnames, widget data and service health, and it
 is ungated because it is only reachable from the LAN. `home-remote` is a launcher: it lists the
-apps that actually work from outside, and it is gated because the internet can reach it.
+apps that actually work from outside, and it is public on purpose — a link list is the one thing
+worth showing before anyone has signed in.
 
 Do not gate `portal` and do not add widgets to `home-remote`. Both would undo the reason there are
-two instances.
+two instances. The launcher is ungated, so its safety comes from being inert: the tiles are plain
+links and the page carries no data path.
 
 ## Adding a tile to the remote page
 
@@ -27,18 +29,20 @@ A new tile is five conditions. If any one cannot be met, the app does not belong
 2. **The host has a proxied tunnel CNAME.** Add one `cloudflare_dns_record` in
    `homelab-terraform/modules/cloudflare/records.tf` modelled on `tunnel_home`. The tunnel itself
    has one wildcard ingress rule, so the record is the whole per-host change.
-3. **The host has an Authentik application bound to `homelab`.** Add an entry to the
-   `applications` map in `homelab-terraform/modules/authentik/terragrunt.hcl` with
-   `groups = ["homelab"]`. An application with an empty group list is open to nobody, and an
-   application that does not exist at all makes the gate return an error instead of a login.
+3. **The tile's target host has a gate.** An in-cluster host gets an entry in the `applications`
+   map in `homelab-terraform/modules/authentik/terragrunt.hcl` with `groups = ["homelab"]`. An
+   application with an empty group list is open to nobody, and an application that does not exist
+   at all makes the gate return an error instead of a login. A host outside the cluster (Jellyfin)
+   is gated by a Cloudflare Access application in `modules/cloudflare/access.tf` instead. This is
+   the target host, not `home.cowlab.org`: the launcher itself has neither gate.
 4. **The tile has no data path.** `config/services.yaml` must carry no `widget`, no `siteMonitor`,
    no `ping`, and no `namespace` or `app` key. A widget is proxied server-side and returns more
-   than the tile renders, which would publish data to everyone past the gate; a monitor against a
+   than the tile renders, which would publish data to every visitor; a monitor against a
    forward-auth host only ever sees the login page, and it is an outbound call this pod otherwise
    does not make.
 5. **The `description` says whether the app asks for its own sign-in.** The page is a launcher, not
-   single sign-on. An app behind the gate that still shows its own login (Seerr, Jellyfin) must say
-   so, so the tile does not read as a broken link.
+   single sign-on. An app that still shows its own login (Seerr, Jellyfin) must say so, so the tile
+   does not read as a broken link.
 
 Then: edit `manifests/cluster/home-remote/config/services.yaml`, run `./scripts/render-dist.sh` and
 `task check`, and open a pull request. The config is a generated ConfigMap, so the pods roll by

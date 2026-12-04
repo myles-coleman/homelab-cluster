@@ -451,13 +451,13 @@ There are two, and they are different pages on purpose:
 | Directory | Host | Gate | What it is |
 |---|---|---|---|
 | `manifests/cluster/homepage` | `portal.cowlab.org` | none | The LAN cluster map: discovered tiles, widgets, status |
-| `manifests/cluster/home-remote` | `home.cowlab.org` | Authentik forward auth | A launcher: four plain links, no widgets, no discovery |
+| `manifests/cluster/home-remote` | `home.cowlab.org` | none (public) | A launcher: four plain links, no widgets, no discovery |
 
 `portal` is ungated because it only resolves on the LAN and only publishes topology to people who
-are already there. `home-remote` is published through the Cloudflare Tunnel, so it is gated, and it
-carries no `widget`, `siteMonitor`, `ping` or Kubernetes discovery — a widget is proxied
-server-side and returns more than the tile renders, which would publish data to everyone past the
-gate.
+are already there. `home-remote` is published through the Cloudflare Tunnel and is public on
+purpose: it carries no `widget`, `siteMonitor`, `ping` or Kubernetes discovery, so there is no data
+path to expose — a widget is proxied server-side and returns more than the tile renders, which
+would publish data to every visitor. The apps it links to keep their own gates.
 
 Adding a tile, or changing the shared theme, follows
 [`docs/guides/remote-homepage.md`](docs/guides/remote-homepage.md). The two
