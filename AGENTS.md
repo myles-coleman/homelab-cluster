@@ -67,7 +67,10 @@ There is no dedicated GPU node. The five Raspberry Pi 5 nodes (`node0`–`node4`
 - `manifests/bootstrap/` — AUTO-GENERATED ArgoCD Application definitions. Never edit directly.
 - `manifests/dist/` — AUTO-GENERATED rendered manifests. This is what ArgoCD applies. Never edit directly.
 - `tests/policy/` — advisory Conftest/Rego rules over `manifests/dist/`; `tests/fixtures/` holds the pass/fail cases that prove each rule fires.
-- `docs/` — Plain Markdown documentation, browsable in the repository.
+- `docs/` — Plain Markdown documentation, browsable in the repository. Cluster topology,
+  GitOps flow and infrastructure components live in `docs/architecture/cluster-topology.md`,
+  `docs/architecture/gitops-flow.md` and `docs/architecture/infrastructure-components.md`;
+  runbooks and the backup/restore procedures live under `docs/operator-guide/`.
 - `scripts/generate-apps.sh` — Generates ArgoCD Application YAMLs from the cluster kustomization.
 - `renovate.json` — Renovate config. It bumps image tags in `manifests/cluster/` and is blocked from `manifests/dist/`, so a Renovate PR always needs a re-render (see below).
 - `.github/workflows/actions.lock` — machine-generated: the commit every action used by these workflows resolves to.
@@ -597,3 +600,16 @@ These values must NEVER appear in any committed file:
 ### Agent broker key rotation
 
 The agent broker's long-lived credentials — the `agent-mtls` CA key and the GitHub App private key — are rotated every 90 days, or immediately on suspected exposure. The procedure (CA rotation, leaf reissue order, trust redistribution, App key swap, and expiry monitoring) is in [`docs/operator-guide/runbooks/agent-mtls-rotation.md`](docs/operator-guide/runbooks/agent-mtls-rotation.md). The recorded reason the cadence matters — k3s secret encryption at rest is not enabled — is in [`docs/operator-guide/runbooks/agent-secret-encryption.md`](docs/operator-guide/runbooks/agent-secret-encryption.md).
+
+---
+
+## 9. Change workflow
+
+- **Branches**: `<type>/<short-slug>` (`fix/dist-render-race`, `feat/add-service-x`), one topic per branch.
+- **Commits**: conventional commits (`feat:`, `fix:`, `chore:`, `docs:`, `ci:`), scoped to the service where it helps
+  (`fix(agent-broker): ...`). 99 of the last 100 subjects already follow this; keep it there.
+- **Before a PR**: `task check` (render plus invariants) and `task test` (the agent-broker Go suite). Write or
+  update a test for a behaviour change before the fix.
+- **Review**: a human reads the diff; `task check` proves the render. Update `docs/` and this file in the same
+  change when behaviour changes — a stale doc is a bug, and CI does not catch it.
+

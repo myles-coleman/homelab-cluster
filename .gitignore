@@ -9,5 +9,10 @@ _provider.tf
 .direnv/
 .worktrees
 
+# Editor files
+.DS_Store
+.idea/
+*.swp
+
 # Local Conftest JUnit output (task conftest --junit)
 reports/
