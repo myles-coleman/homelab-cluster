@@ -4,6 +4,7 @@
     "config:recommended"
   ],
   "automerge": false,
+  "minimumReleaseAge": "3 days",
   "pinDigests": true,
   "prConcurrentLimit": 3,
   "prHourlyLimit": 5,
