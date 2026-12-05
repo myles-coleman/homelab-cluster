@@ -92,7 +92,13 @@ data:
         attrs:
           user_fields: []
           pretend_user_exists: true
-          show_matched_user: true
+          # Off because it is an account-enumeration oracle: with a user field
+          # enabled, it renders the matched account's username and avatar while
+          # echoing the typed value for an unknown identifier, so the difference
+          # answers "does this address have an account?". It is latent today —
+          # user_fields is empty and Google is the only source — and becomes live
+          # the moment a field is restored for break-glass, so leave it off.
+          show_matched_user: false
           enable_remember_me: false
           case_insensitive_matching: true
           sources:
