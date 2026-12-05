@@ -1,0 +1,77 @@
+name: agent-broker security
+
+# SAST and a dependency audit for the Go service. CodeQL is blocking (the job
+# fails when the analysis upload fails), and govulncheck blocks too: the
+# called-vulnerability set is empty as of the go.mod bump to 1.26.11 and
+# golang.org/x/net v0.60.0. Both run on PRs that touch the service and on main.
+on:
+  pull_request:
+    paths:
+      - 'services/agent-broker/**'
+      - '.github/workflows/security.yaml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/agent-broker/**'
+      - '.github/workflows/security.yaml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write
+    defaults:
+      run:
+        working-directory: services/agent-broker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Set up Go
+        uses: actions/setup-go@v5.6.0
+        with:
+          go-version-file: services/agent-broker/go.mod
+          cache: true
+          cache-dependency-path: services/agent-broker/go.sum
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4.39.5
+        with:
+          languages: go
+          build-mode: manual
+      - name: Build for analysis
+        env:
+          CGO_ENABLED: '0'
+        run: go build ./...
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4.39.5
+
+  dependency-audit:
+    name: govulncheck
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: services/agent-broker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Set up Go
+        uses: actions/setup-go@v5.6.0
+        with:
+          go-version-file: services/agent-broker/go.mod
+          cache: true
+          cache-dependency-path: services/agent-broker/go.sum
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.3.0
+      - name: Run govulncheck
+        env:
+          CGO_ENABLED: '0'
+        run: govulncheck ./...

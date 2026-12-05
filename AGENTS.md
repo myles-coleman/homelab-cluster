@@ -608,6 +608,8 @@ The agent broker's long-lived credentials — the `agent-mtls` CA key and the Gi
 - **Branches**: `<type>/<short-slug>` (`fix/dist-render-race`, `feat/add-service-x`), one topic per branch.
 - **Commits**: conventional commits (`feat:`, `fix:`, `chore:`, `docs:`, `ci:`), scoped to the service where it helps
   (`fix(agent-broker): ...`). 99 of the last 100 subjects already follow this; keep it there.
+- **Agent-assisted commits**: end the message with `Co-Authored-By: opencode <agent@opencode.ai>`
+  so the history records where an agent did the work.
 - **Before a PR**: `task check` (render plus invariants) and `task test` (the agent-broker Go suite). Write or
   update a test for a behaviour change before the fix.
 - **Review**: a human reads the diff; `task check` proves the render. Update `docs/` and this file in the same

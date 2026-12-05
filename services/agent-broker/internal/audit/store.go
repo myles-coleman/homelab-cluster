@@ -24,7 +24,7 @@ type Store struct {
 // OpenStore creates the parent directories for path and returns a store. The
 // file itself is created on the first Append.
 func OpenStore(path string, retention time.Duration) (*Store, error) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return nil, err
 	}
 	return &Store{Path: path, Retention: retention, Now: time.Now}, nil
@@ -78,7 +78,7 @@ func (s *Store) Append(r Record) error {
 	}
 	buf.Write(line)
 
-	return os.WriteFile(s.Path, []byte(buf.String()), 0o644)
+	return os.WriteFile(s.Path, []byte(buf.String()), 0o600)
 }
 
 // Close releases the store. The file is opened per Append, so this is a no-op
