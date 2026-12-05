@@ -18,13 +18,22 @@ This is the exception the service catalog calls out. Do not add an `authentik`
 `homelab-cluster/manifests/cluster/authentik` or to a Cloudflare Access
 application.
 
-## Why a ConfigMap and not an image
+## Why a generated ConfigMap
 
-The pages are wording that changes when the policy changes, not code. The
-ConfigMap holds all four files and the Deployment mounts each with `subPath`, so
-editing a page is a one-file diff with no image build. A ConfigMap change does
-not roll the pods by itself: after editing, `kubectl rollout restart
-deploy/website -n website` (ArgoCD's sync does not force a restart).
+The pages are wording that changes when the policy changes, not code. `config/`
+holds the four files and `kustomization.yaml` turns them into a ConfigMap named
+`website-<content hash>`. Kustomize rewrites the Deployment's volume reference to
+the hashed name, so the pod template changes and the pods roll whenever a page or
+`default.conf` changes.
+
+That last part is the reason it is generated rather than a fixed ConfigMap. A
+static ConfigMap mounted with `subPath` is updated in the API but not inside a
+running pod, so an edit would appear to deploy and change nothing until someone
+restarted the Deployment — which is exactly how the HSTS header sat in the
+ConfigMap while responses did not carry it.
+
+Edits are still one-file diffs with no image build: change `config/privacy.html`
+and render.
 
 ## Publishing it
 
