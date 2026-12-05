@@ -125,3 +125,34 @@ data:
         attrs:
           user_creation_mode: always_create
           user_type: internal
+
+  # Footer links on every flow page, including the Google sign-in screen.
+  #
+  # This is the in-product privacy notice the OAuth brand review asks for: the
+  # policy has to be reachable from the app interface, and the flow executor is
+  # the only interface a user sees before Google's own consent screen. It is a
+  # tenant setting, not a brand setting: the brand model in 2026.5.6 has no
+  # footer field, and `context_processor` reads `tenant.footer_links`.
+  #
+  # The tenant is the singleton created by Authentik's initial migration, so it
+  # is identified by `schema_name` and updated in place. The shape is
+  # `[{name, href}]` (FooterLinkSerializer); the URL must be web or mailto, and
+  # Authentik validates neither, so a typo here would render a dead link rather
+  # than fail the apply. Keep it to three links: the page footer is small.
+  tenant-footer.yaml: |
+    version: 1
+    metadata:
+      name: Homelab - tenant footer links
+    entries:
+      - id: tenant-footer-links
+        model: authentik_tenants.tenant
+        identifiers:
+          schema_name: public
+        attrs:
+          footer_links:
+            - name: Privacy Policy
+              href: https://www.cowlab.org/privacy
+            - name: Terms of Service
+              href: https://www.cowlab.org/terms
+            - name: Contact
+              href: mailto:privacy@cowlab.org
