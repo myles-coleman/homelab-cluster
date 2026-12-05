@@ -34,6 +34,13 @@ data:
 
       add_header X-Content-Type-Options nosniff always;
       add_header Referrer-Policy no-referrer always;
+      # HSTS for www.cowlab.org only. No `includeSubDomains`: the same wildcard
+      # certificate covers LAN-only hosts, and pinning them would make a future
+      # plaintext or self-signed host unreachable from a browser that has visited
+      # this page. One year because the certificate is cert-manager's wildcard and
+      # the public path is proxied by Cloudflare, so a silent downgrade is not a
+      # realistic recovery path anyway.
+      add_header Strict-Transport-Security "max-age=31536000" always;
       add_header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" always;
     }
   index.html: |
