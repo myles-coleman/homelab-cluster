@@ -636,5 +636,5 @@ data:
     </html>
 kind: ConfigMap
 metadata:
-  name: website
+  name: website-228cft542f
   namespace: website

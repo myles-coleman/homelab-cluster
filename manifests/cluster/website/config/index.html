@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cowlab Homelab</title>
+    <meta name="description" content="A private, invitation-only collection of self-hosted household services.">
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --card: #ffffff;
+        --text: #1d2430;
+        --muted: #5a6474;
+        --accent: #1f6feb;
+        --border: #d8dee8;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #11151c;
+          --card: #1a2029;
+          --text: #eef2f8;
+          --muted: #a9b4c4;
+          --accent: #4c8dff;
+          --border: #2a3341;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 2rem 1.25rem 3rem;
+        background: var(--bg);
+        color: var(--text);
+        font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main {
+        width: min(100%, 44rem);
+        margin: 0 auto;
+        padding: 2.25rem;
+        border: 1px solid var(--border);
+        border-radius: 0.9rem;
+        background: var(--card);
+      }
+      h1 { margin: 0 0 0.35rem; font-size: 2rem; line-height: 1.15; }
+      h2 { margin: 2rem 0 0.6rem; font-size: 1.2rem; }
+      p { margin: 0 0 1rem; }
+      .lede { font-size: 1.1rem; color: var(--muted); margin-bottom: 1.5rem; }
+      ul { margin: 0 0 1rem; padding-left: 1.25rem; }
+      li { margin-bottom: 0.35rem; }
+      a { color: var(--accent); }
+      footer {
+        margin-top: 2.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      footer p { margin: 0 0 0.4rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Cowlab Homelab</h1>
+      <p class="lede">A private, invitation-only collection of self-hosted services for one household.</p>
+
+      <p>Cowlab Homelab is a personal project run by Myles Coleman. It publishes a
+      small set of applications that the household uses every day, so they are
+      reachable from home or anywhere else:</p>
+
+      <ul>
+        <li><strong>Media</strong> — a media server and a requests page for films, series, and music.</li>
+        <li><strong>Files</strong> — private file sharing and upload, plus an ebook library.</li>
+        <li><strong>Reading and downloads</strong> — ebook search, a download manager, and a video-download tool.</li>
+        <li><strong>Chat</strong> — a private AI chat interface.</li>
+        <li><strong>Home</strong> — a launcher that gathers the household's bookmarks and service status.</li>
+      </ul>
+
+      <p>The applications run on hardware in the operator's home, behind an encrypted
+      Cloudflare Tunnel. There is no sign-up page: access is by invitation, and every
+      application is protected by a sign-in gate.</p>
+
+      <h2>How sign-in works</h2>
+
+      <p>Cowlab Homelab uses <strong>Google Sign-In</strong> to identify people. When you
+      continue with Google, the Service asks Google for your <strong>name, email
+      address, profile picture, and Google account identifier</strong> — nothing else.
+      It does not ask for access to Gmail, Drive, Calendar, Contacts, Photos, or any
+      other Google product, and it never sees your Google password.</p>
+
+      <p>Your Google account is checked against the household's invitation list. If your
+      address is not on it, you cannot create an account. You can revoke the Service's
+      access at any time from your Google Account permissions page.</p>
+
+      <h2>Privacy</h2>
+
+      <p>We collect only what is needed to sign you in, decide what you may open, and
+      keep the Service secure. We do not advertise, profile, sell data, or train AI
+      models on it.</p>
+
+      <p>Read the full <a href="https://www.cowlab.org/privacy">Privacy Policy</a> — it
+      explains what is collected, how long it is kept, and how to have it deleted. Use
+      of the Service is also governed by the
+      <a href="https://www.cowlab.org/terms">Terms of Service</a>.</p>
+
+      <h2>Contact</h2>
+
+      <p>Questions, access requests, or data-deletion requests:
+      <a href="mailto:privacy@cowlab.org">privacy@cowlab.org</a></p>
+
+      <footer>
+        <p>
+          <a href="https://www.cowlab.org/privacy">Privacy Policy</a> ·
+          <a href="https://www.cowlab.org/terms">Terms of Service</a> ·
+          <a href="mailto:privacy@cowlab.org">Contact</a>
+        </p>
+        <p>Cowlab Homelab is a private, non-commercial personal project.</p>
+      </footer>
+    </main>
+  </body>
+</html>
