@@ -1,0 +1,633 @@
+apiVersion: v1
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      server_name www.cowlab.org;
+
+      root /usr/share/nginx/html;
+      index index.html;
+      server_tokens off;
+      charset utf-8;
+
+      # Traefik terminates TLS and probes this directly; no auth, no logging.
+      location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 'ok';
+      }
+
+      # Google is given https://www.cowlab.org/privacy and /terms, with no
+      # .html suffix. try_files resolves those to privacy.html and terms.html
+      # so the URL in the consent screen never depends on a redirect.
+      location / {
+        try_files $uri $uri.html $uri/ =404;
+      }
+
+      # Nothing here should be indexed except the homepage and the two legal
+      # documents; allow crawling explicitly so a missing robots.txt can never
+      # be the reason a review cannot fetch the page.
+      location = /robots.txt {
+        default_type text/plain;
+        return 200 "User-agent: *\nAllow: /\n";
+      }
+
+      add_header X-Content-Type-Options nosniff always;
+      add_header Referrer-Policy no-referrer always;
+      add_header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" always;
+    }
+  index.html: |
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Cowlab Homelab</title>
+        <meta name="description" content="A private, invitation-only collection of self-hosted household services.">
+        <style>
+          :root {
+            color-scheme: light dark;
+            --bg: #f6f7f9;
+            --card: #ffffff;
+            --text: #1d2430;
+            --muted: #5a6474;
+            --accent: #1f6feb;
+            --border: #d8dee8;
+          }
+          @media (prefers-color-scheme: dark) {
+            :root {
+              --bg: #11151c;
+              --card: #1a2029;
+              --text: #eef2f8;
+              --muted: #a9b4c4;
+              --accent: #4c8dff;
+              --border: #2a3341;
+            }
+          }
+          * { box-sizing: border-box; }
+          body {
+            margin: 0;
+            padding: 2rem 1.25rem 3rem;
+            background: var(--bg);
+            color: var(--text);
+            font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+          }
+          main {
+            width: min(100%, 44rem);
+            margin: 0 auto;
+            padding: 2.25rem;
+            border: 1px solid var(--border);
+            border-radius: 0.9rem;
+            background: var(--card);
+          }
+          h1 { margin: 0 0 0.35rem; font-size: 2rem; line-height: 1.15; }
+          h2 { margin: 2rem 0 0.6rem; font-size: 1.2rem; }
+          p { margin: 0 0 1rem; }
+          .lede { font-size: 1.1rem; color: var(--muted); margin-bottom: 1.5rem; }
+          ul { margin: 0 0 1rem; padding-left: 1.25rem; }
+          li { margin-bottom: 0.35rem; }
+          a { color: var(--accent); }
+          footer {
+            margin-top: 2.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.95rem;
+          }
+          footer p { margin: 0 0 0.4rem; }
+        </style>
+      </head>
+      <body>
+        <main>
+          <h1>Cowlab Homelab</h1>
+          <p class="lede">A private, invitation-only collection of self-hosted services for one household.</p>
+
+          <p>Cowlab Homelab is a personal project run by Myles Coleman. It publishes a
+          small set of applications that the household uses every day, so they are
+          reachable from home or anywhere else:</p>
+
+          <ul>
+            <li><strong>Media</strong> — a media server and a requests page for films, series, and music.</li>
+            <li><strong>Files</strong> — private file sharing and upload, plus an ebook library.</li>
+            <li><strong>Reading and downloads</strong> — ebook search, a download manager, and a video-download tool.</li>
+            <li><strong>Chat</strong> — a private AI chat interface.</li>
+            <li><strong>Home</strong> — a launcher that gathers the household's bookmarks and service status.</li>
+          </ul>
+
+          <p>The applications run on hardware in the operator's home, behind an encrypted
+          Cloudflare Tunnel. There is no sign-up page: access is by invitation, and every
+          application is protected by a sign-in gate.</p>
+
+          <h2>How sign-in works</h2>
+
+          <p>Cowlab Homelab uses <strong>Google Sign-In</strong> to identify people. When you
+          continue with Google, the Service asks Google for your <strong>name, email
+          address, profile picture, and Google account identifier</strong> — nothing else.
+          It does not ask for access to Gmail, Drive, Calendar, Contacts, Photos, or any
+          other Google product, and it never sees your Google password.</p>
+
+          <p>Your Google account is checked against the household's invitation list. If your
+          address is not on it, you cannot create an account. You can revoke the Service's
+          access at any time from your Google Account permissions page.</p>
+
+          <h2>Privacy</h2>
+
+          <p>We collect only what is needed to sign you in, decide what you may open, and
+          keep the Service secure. We do not advertise, profile, sell data, or train AI
+          models on it.</p>
+
+          <p>Read the full <a href="https://www.cowlab.org/privacy">Privacy Policy</a> — it
+          explains what is collected, how long it is kept, and how to have it deleted. Use
+          of the Service is also governed by the
+          <a href="https://www.cowlab.org/terms">Terms of Service</a>.</p>
+
+          <h2>Contact</h2>
+
+          <p>Questions, access requests, or data-deletion requests:
+          <a href="mailto:privacy@cowlab.org">privacy@cowlab.org</a></p>
+
+          <footer>
+            <p>
+              <a href="https://www.cowlab.org/privacy">Privacy Policy</a> ·
+              <a href="https://www.cowlab.org/terms">Terms of Service</a> ·
+              <a href="mailto:privacy@cowlab.org">Contact</a>
+            </p>
+            <p>Cowlab Homelab is a private, non-commercial personal project.</p>
+          </footer>
+        </main>
+      </body>
+    </html>
+  privacy.html: |
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Privacy Policy — Cowlab Homelab</title>
+        <meta name="description" content="How Cowlab Homelab collects, uses, stores, and deletes your information, including Google user data.">
+        <style>
+          :root {
+            color-scheme: light dark;
+            --bg: #f6f7f9;
+            --card: #ffffff;
+            --text: #1d2430;
+            --muted: #5a6474;
+            --accent: #1f6feb;
+            --border: #d8dee8;
+          }
+          @media (prefers-color-scheme: dark) {
+            :root {
+              --bg: #11151c;
+              --card: #1a2029;
+              --text: #eef2f8;
+              --muted: #a9b4c4;
+              --accent: #4c8dff;
+              --border: #2a3341;
+            }
+          }
+          * { box-sizing: border-box; }
+          body {
+            margin: 0;
+            padding: 2rem 1.25rem 3rem;
+            background: var(--bg);
+            color: var(--text);
+            font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+          }
+          main {
+            width: min(100%, 46rem);
+            margin: 0 auto;
+            padding: 2.25rem;
+            border: 1px solid var(--border);
+            border-radius: 0.9rem;
+            background: var(--card);
+          }
+          h1 { margin: 0 0 0.35rem; font-size: 1.9rem; line-height: 1.15; }
+          h2 { margin: 2rem 0 0.6rem; font-size: 1.2rem; }
+          h3 { margin: 1.4rem 0 0.4rem; font-size: 1.02rem; }
+          p { margin: 0 0 1rem; }
+          .meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.5rem; }
+          ul, ol { margin: 0 0 1rem; padding-left: 1.35rem; }
+          li { margin-bottom: 0.35rem; }
+          table { width: 100%; border-collapse: collapse; margin: 0 0 1rem; font-size: 0.95rem; }
+          th, td { text-align: left; vertical-align: top; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); }
+          th { font-weight: 600; }
+          a { color: var(--accent); }
+          footer {
+            margin-top: 2.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.95rem;
+          }
+          footer p { margin: 0 0 0.4rem; }
+        </style>
+      </head>
+      <body>
+        <main>
+          <h1>Privacy Policy</h1>
+          <p class="meta"><strong>Cowlab Homelab</strong> · Effective 4 December 2026 · Last updated 4 December 2026</p>
+
+          <p>Cowlab Homelab ("the Service") is a private, invitation-only collection of
+          self-hosted applications operated by Myles Coleman as a personal project at
+          <a href="https://www.cowlab.org">https://www.cowlab.org</a>. This policy explains
+          what information the Service collects, including information received from Google
+          when you sign in with your Google Account, how that information is used and stored,
+          and how you can have it deleted.</p>
+
+          <p>This policy applies to the Service at <code>www.cowlab.org</code>,
+          <code>auth.cowlab.org</code>, and the other <code>*.cowlab.org</code> hostnames
+          listed on the <a href="https://www.cowlab.org/">home page</a>. It is the privacy
+          policy linked from the Service's Google OAuth consent screen.</p>
+
+          <h2>Who operates the Service</h2>
+          <p>The Service is operated by an individual, not a company:</p>
+          <ul>
+            <li><strong>Developer and data controller:</strong> Myles Coleman</li>
+            <li><strong>Contact:</strong> <a href="mailto:privacy@cowlab.org">privacy@cowlab.org</a></li>
+          </ul>
+          <p>The Service is provided for one household and the people that household invites.
+          It is not a commercial product and has no customers, advertisers, or investors.</p>
+
+          <h2>What we collect</h2>
+
+          <h3>Information from your Google Account</h3>
+          <p>When you choose "Continue with Google" on the Service's sign-in page, Google asks
+          you to authorize the Service. If you approve, Google sends us the following
+          information:</p>
+          <table>
+            <thead><tr><th>Data</th><th>Why we need it</th></tr></thead>
+            <tbody>
+              <tr><td>Your name</td><td>Shown to you and to the operator so accounts are recognizable</td></tr>
+              <tr><td>Your email address</td><td>Identifies your account and is checked against the invitation list</td></tr>
+              <tr><td>Your profile picture URL</td><td>Displayed as your avatar; we do not download or store the image</td></tr>
+              <tr><td>Your Google account identifier (the OpenID Connect <code>sub</code> value)</td><td>Links your Google sign-in to your account so you keep access if your email changes</td></tr>
+              <tr><td>Whether your email address is verified by Google</td><td>Prevents someone from claiming another person's address</td></tr>
+            </tbody>
+          </table>
+          <p>We request only these OpenID Connect scopes: <code>openid</code>,
+          <code>email</code>, and <code>profile</code>. <strong>We do not request, receive, or
+          store access to Gmail, Google Drive, Google Calendar, Google Contacts, Google Photos,
+          YouTube, or any other Google product.</strong> The Service does not receive your
+          Google password, and it cannot read your mail or files.</p>
+          <p>The same Google OAuth client is used for the identity provider behind the
+          Service's sign-in and for the Cloudflare Zero Trust sign-in that protects the media
+          server. Both paths request only the three scopes above.</p>
+
+          <h3>Information the Service creates</h3>
+          <p>While you use the Service, our own systems record:</p>
+          <ul>
+            <li>your username, group memberships, and the applications you are allowed to use;</li>
+            <li>sign-in and sign-out events, the time they happened, and the IP address and browser user agent of the request;</li>
+            <li>error and security log entries needed to keep the Service working.</li>
+          </ul>
+
+          <h3>Content you choose to store</h3>
+          <p>Some applications in the Service store content you put there — for example files
+          you upload to the file-sharing application, media you request, or messages you send
+          in the chat application. That content belongs to you. It is stored on the operator's
+          own hardware and is visible to the operator only in the same limited way any
+          self-hosted service administrator can see it.</p>
+
+          <h3>Cookies</h3>
+          <p>The Service sets a single first-party session cookie after you sign in, so you do
+          not have to authenticate on every page. The media server's Cloudflare Access gate
+          sets its own session cookie on that hostname. The Service sets <strong>no
+          advertising, analytics, or tracking cookies</strong>, and it does not embed
+          third-party analytics.</p>
+
+          <h2>How we use information</h2>
+          <p>We use the information described above only to:</p>
+          <ol>
+            <li>sign you in and confirm who you are;</li>
+            <li>decide which applications your account may open;</li>
+            <li>keep the Service secure — detecting abuse, failed sign-ins, and unauthorized access;</li>
+            <li>operate, troubleshoot, and maintain the Service;</li>
+            <li>tell you about changes that affect your access.</li>
+          </ol>
+          <p>We do <strong>not</strong> use your information for advertising, retargeting,
+          profiling, credit-worthiness, or lending decisions. We do <strong>not</strong> sell
+          it, rent it, or give it to data brokers or information resellers. We do
+          <strong>not</strong> use it to train artificial-intelligence or machine-learning
+          models, and we do not permit anyone else to do so.</p>
+
+          <h2>Google user data and Limited Use</h2>
+          <p>The Service's use of information received from Google APIs adheres to the
+          <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API
+          Services User Data Policy</a>, including the Limited Use requirements.</p>
+          <p>In plain terms:</p>
+          <ul>
+            <li>We use Google user data only to provide and improve the sign-in and access-control features that are visible in the Service.</li>
+            <li>We do not transfer Google user data to anyone except as needed to run the Service (see "Who we share information with"), for security purposes, or to comply with the law.</li>
+            <li>No human reads your Google user data except the operator, and only where necessary to fix a problem you reported, investigate abuse, or comply with the law.</li>
+            <li>We do not use Google user data for advertising of any kind.</li>
+          </ul>
+
+          <h2>Who we share information with</h2>
+          <p>We share information only with the infrastructure providers that make the Service
+          work:</p>
+          <table>
+            <thead><tr><th>Recipient</th><th>What it receives</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>Google LLC</td><td>Your sign-in request and the scopes you approve</td><td>Performs the authentication you asked for</td></tr>
+              <tr><td>Cloudflare, Inc.</td><td>Requests to the Service, including IP address and access logs, and the Cloudflare Access sign-in for the media server</td><td>DNS, network protection, and the encrypted tunnel that publishes the Service</td></tr>
+              <tr><td>Amazon Web Services, Inc.</td><td>Encrypted backups of the Service's databases</td><td>Off-site backup storage</td></tr>
+            </tbody>
+          </table>
+          <p>These providers process data on our behalf and are bound by their own terms and
+          privacy policies. We do not share information with advertisers, analytics companies,
+          data brokers, or any other third party. We may disclose information if required by
+          law or if necessary to investigate abuse, and we will disclose no more than is
+          required.</p>
+
+          <h2>Where information is stored and how it is protected</h2>
+          <p>The Service runs on hardware the operator controls, in the United States. Data is:</p>
+          <ul>
+            <li>transmitted over TLS (HTTPS) between your browser, Cloudflare, and the Service;</li>
+            <li>stored on encrypted volumes, with database backups encrypted at rest (AES-256) in a private, access-controlled object-storage bucket;</li>
+            <li>reachable only by the operator over an authenticated, access-controlled network;</li>
+            <li>protected by unique credentials stored in a password manager, with multi-factor authentication on the operator's accounts and no shared administrative passwords.</li>
+          </ul>
+          <p>No system is perfectly secure, but the Service is built so that a compromise of one
+          application does not expose the identity database, and so that the identity database
+          holds no Google password, mail, or file content.</p>
+
+          <h2>Retention and deletion</h2>
+          <table>
+            <thead><tr><th>Data</th><th>How long we keep it</th></tr></thead>
+            <tbody>
+              <tr><td>Your account profile and Google account link</td><td>Until you ask us to delete your account, or the operator removes your access</td></tr>
+              <tr><td>Sign-in and security logs</td><td>At most 30 days, then automatically deleted</td></tr>
+              <tr><td>Database backups</td><td>Until they are rotated out of the backup set; backups are pruned on a rolling basis</td></tr>
+              <tr><td>Content you stored in an application</td><td>Until you delete it or your account is deleted</td></tr>
+            </tbody>
+          </table>
+
+          <h3>Deleting your data</h3>
+          <p>You can ask for your account and the Google data linked to it to be deleted at any
+          time:</p>
+          <ol>
+            <li>Email <a href="mailto:privacy@cowlab.org">privacy@cowlab.org</a> from the address you use to sign in, with the subject "Delete my data". No reason is required.</li>
+            <li>We will remove your account, its Google account link, and your group memberships, and we will confirm by reply. Account data is deleted from live systems promptly; copies in backups age out as the backup set rotates.</li>
+            <li>Independently, you can revoke the Service's access to your Google Account at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Revoking access stops future sign-ins but does not by itself delete the account record, so please also send the email above if you want the record removed.</li>
+          </ol>
+          <p>Content you uploaded to an application (files, requests, messages) is deleted with
+          your account unless you ask us to keep specific items.</p>
+
+          <h2>Your rights</h2>
+          <p>Depending on where you live, you may have the right to:</p>
+          <ul>
+            <li>know what personal information we hold about you and receive a copy;</li>
+            <li>correct information that is wrong;</li>
+            <li>delete your information;</li>
+            <li>object to or restrict how we use it;</li>
+            <li>withdraw consent (which for this Service means signing out and asking us to delete your account).</li>
+          </ul>
+          <p>California residents have the right to know, delete, and correct personal
+          information, and the right not to be discriminated against for exercising those
+          rights. We do not sell or share personal information as those terms are defined by the
+          CCPA.</p>
+          <p>To exercise any of these rights, email
+          <a href="mailto:privacy@cowlab.org">privacy@cowlab.org</a>. We will respond within 30
+          days. We may ask you to confirm control of the email address on the account so we do
+          not disclose data to someone else.</p>
+
+          <h2>Children</h2>
+          <p>The Service is a household service and is not directed to children under 13. We do
+          not knowingly collect personal information from children under 13. A child's account
+          is created and supervised by a parent or guardian who is responsible for it. If you
+          believe a child under 13 has provided information without that supervision, contact us
+          and we will delete the account.</p>
+
+          <h2>International visitors</h2>
+          <p>The Service is operated in the United States, and information is processed there.
+          If you sign in from another country, you understand that your information will be
+          transferred to and processed in the United States. Where required, we rely on your
+          consent (the sign-in you perform) and on the legitimate interest of operating a private
+          service you asked to use.</p>
+
+          <h2>Changes to this policy</h2>
+          <p>If we change how the Service uses Google user data, we will update this page, change
+          the "Last updated" date, and — where the change is significant — notify users by email
+          or on the sign-in page before the new use begins. The current version is always at
+          <a href="https://www.cowlab.org/privacy">https://www.cowlab.org/privacy</a>.</p>
+
+          <h2>Contact</h2>
+          <p>Questions about this policy or your data:
+          <a href="mailto:privacy@cowlab.org">privacy@cowlab.org</a></p>
+
+          <footer>
+            <p>
+              <a href="https://www.cowlab.org/privacy">Privacy Policy</a> ·
+              <a href="https://www.cowlab.org/terms">Terms of Service</a> ·
+              <a href="mailto:privacy@cowlab.org">Contact</a>
+            </p>
+            <p>Cowlab Homelab is a private, non-commercial personal project.</p>
+          </footer>
+        </main>
+      </body>
+    </html>
+  terms.html: |
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Terms of Service — Cowlab Homelab</title>
+        <meta name="description" content="The terms that govern use of Cowlab Homelab.">
+        <style>
+          :root {
+            color-scheme: light dark;
+            --bg: #f6f7f9;
+            --card: #ffffff;
+            --text: #1d2430;
+            --muted: #5a6474;
+            --accent: #1f6feb;
+            --border: #d8dee8;
+          }
+          @media (prefers-color-scheme: dark) {
+            :root {
+              --bg: #11151c;
+              --card: #1a2029;
+              --text: #eef2f8;
+              --muted: #a9b4c4;
+              --accent: #4c8dff;
+              --border: #2a3341;
+            }
+          }
+          * { box-sizing: border-box; }
+          body {
+            margin: 0;
+            padding: 2rem 1.25rem 3rem;
+            background: var(--bg);
+            color: var(--text);
+            font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+          }
+          main {
+            width: min(100%, 46rem);
+            margin: 0 auto;
+            padding: 2.25rem;
+            border: 1px solid var(--border);
+            border-radius: 0.9rem;
+            background: var(--card);
+          }
+          h1 { margin: 0 0 0.35rem; font-size: 1.9rem; line-height: 1.15; }
+          h2 { margin: 1.9rem 0 0.6rem; font-size: 1.15rem; }
+          p { margin: 0 0 1rem; }
+          .meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.5rem; }
+          ul { margin: 0 0 1rem; padding-left: 1.35rem; }
+          li { margin-bottom: 0.35rem; }
+          a { color: var(--accent); }
+          footer {
+            margin-top: 2.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.95rem;
+          }
+          footer p { margin: 0 0 0.4rem; }
+        </style>
+      </head>
+      <body>
+        <main>
+          <h1>Terms of Service</h1>
+          <p class="meta"><strong>Cowlab Homelab</strong> · Effective 4 December 2026 · Last updated 4 December 2026</p>
+
+          <p>These terms govern your use of <strong>Cowlab Homelab</strong> ("the Service"), a
+          private, invitation-only collection of self-hosted applications at
+          <a href="https://www.cowlab.org">https://www.cowlab.org</a> and its
+          <code>*.cowlab.org</code> hostnames, operated by Myles Coleman ("the operator", "we",
+          "us").</p>
+          <p>By signing in or using the Service, you agree to these terms. If you do not agree,
+          do not use the Service.</p>
+
+          <h2>1. What the Service is</h2>
+          <p>The Service is a personal, non-commercial homelab: a set of self-hosted
+          applications for media, files, reading, media requests, and an AI chat interface,
+          published so that one household and the people it invites can reach them from
+          anywhere. It is not a public product, has no service-level agreement, and is not
+          offered for sale.</p>
+
+          <h2>2. Who may use it</h2>
+          <p>You may use the Service only if:</p>
+          <ul>
+            <li>the operator has invited you or added your email address to the access list;</li>
+            <li>you are at least 13 years old, or you use it under the supervision of a parent or guardian who agrees to these terms on your behalf;</li>
+            <li>you can form a binding agreement in your jurisdiction; and</li>
+            <li>you are not barred from using the Service under the laws that apply to you.</li>
+          </ul>
+          <p>Access is personal. Do not share your account, your session, or your access with
+          anyone else. The operator may add or remove people from the access list at any
+          time.</p>
+
+          <h2>3. Your account</h2>
+          <p>You sign in with your own Google Account. You are responsible for:</p>
+          <ul>
+            <li>keeping your Google Account secure, including any multi-factor authentication on it;</li>
+            <li>all activity that happens under your account in the Service;</li>
+            <li>telling us promptly if you believe someone else has gained access.</li>
+          </ul>
+          <p>We never ask for your Google password, and you should never enter it anywhere except
+          Google's own sign-in page.</p>
+
+          <h2>4. Acceptable use</h2>
+          <p>You agree not to:</p>
+          <ul>
+            <li>break the law, or use the Service to store or share material that is illegal where you or the operator live;</li>
+            <li>upload malware, or attempt to gain access to systems, accounts, data, or networks you are not authorized to use;</li>
+            <li>probe, scan, overload, or disrupt the Service, or attempt to bypass its authentication or access controls;</li>
+            <li>scrape, crawl, or bulk-download content you were not given access to;</li>
+            <li>use the Service to send spam, harass anyone, or distribute someone else's private information;</li>
+            <li>resell the Service, or make it available to people who were not invited;</li>
+            <li>use the Service for cryptocurrency mining, or for any purpose that consumes shared resources far beyond normal household use;</li>
+            <li>upload content you do not have the right to upload.</li>
+          </ul>
+          <p>The operator may suspend or remove access for behavior that breaks these rules or
+          puts the Service or its users at risk.</p>
+
+          <h2>5. Content you store</h2>
+          <p>You keep whatever rights you already had in the files, messages, requests, and
+          other content you put into the Service. You give the operator only the limited
+          permission needed to store that content, back it up, and make it available to you
+          through the Service.</p>
+          <p>You are responsible for your content, including having the right to store it. The
+          operator does not review content routinely, but may remove content that breaks these
+          terms or the law, or that threatens the Service.</p>
+          <p>Content is stored on the operator's own hardware, and the operator can technically
+          access it in the same way any self-hosted service administrator can. The operator will
+          not read your content except to operate or repair the Service, investigate abuse, or
+          comply with the law.</p>
+
+          <h2>6. Third-party services</h2>
+          <p>The Service depends on services run by other companies — Google for sign-in,
+          Cloudflare for DNS and network access, and the media and metadata providers the
+          individual applications use. Your use of those services is governed by their own terms
+          and privacy policies. The operator does not control them and is not responsible for
+          their availability or their handling of your data.</p>
+          <p>The Google sign-in used here requests only your name, email address, profile
+          picture, and Google account identifier. See the
+          <a href="https://www.cowlab.org/privacy">Privacy Policy</a> for details.</p>
+
+          <h2>7. Availability and changes</h2>
+          <p>The Service is provided as-is, from a home network. It may be unavailable at any
+          time — during upgrades, power or network outages, hardware failure, or when the
+          operator chooses. There is no uptime commitment.</p>
+          <p>The operator may change, add, or remove applications, features, or access at any
+          time. Where a change materially affects your use, the operator will try to give
+          reasonable notice by email or on the sign-in page.</p>
+
+          <h2>8. Ending access</h2>
+          <p>You may stop using the Service at any time. You may also ask for your account and
+          data to be deleted as described in the
+          <a href="https://www.cowlab.org/privacy">Privacy Policy</a>.</p>
+          <p>The operator may suspend or end your access at any time, including if you break
+          these terms, if your invitation is withdrawn, or if the Service is discontinued. If
+          the Service is discontinued, the operator will give reasonable notice so you can
+          retrieve content you stored.</p>
+
+          <h2>9. Disclaimers</h2>
+          <p>The Service is provided <strong>"as is"</strong> and <strong>"as available"</strong>,
+          without warranties of any kind, express or implied, including merchantability, fitness
+          for a particular purpose, and non-infringement. The operator does not warrant that the
+          Service will be uninterrupted, error-free, or that data will never be lost. Keep your
+          own copies of anything important.</p>
+
+          <h2>10. Limitation of liability</h2>
+          <p>To the fullest extent permitted by law, the operator is not liable for indirect,
+          incidental, special, consequential, or punitive damages, or for lost data, lost
+          profits, or loss of goodwill, arising from your use of or inability to use the Service.
+          Because the Service is provided free of charge, the operator's total liability for any
+          claim relating to the Service will not exceed the amount you paid to use it, which is
+          zero.</p>
+          <p>Nothing in these terms limits liability that cannot be limited by law.</p>
+
+          <h2>11. Governing law</h2>
+          <p>These terms are governed by the laws of the State of Oregon, United States, without
+          regard to its conflict-of-law rules. Any dispute will be brought in the state or
+          federal courts located in Oregon, and you consent to their jurisdiction.</p>
+
+          <h2>12. Changes to these terms</h2>
+          <p>The operator may update these terms. The current version is always at
+          <a href="https://www.cowlab.org/terms">https://www.cowlab.org/terms</a>, with the "Last
+          updated" date changed. If a change is material, the operator will try to give notice by
+          email or on the sign-in page. Continuing to use the Service after a change means you
+          accept the updated terms.</p>
+
+          <h2>13. Contact</h2>
+          <p>Questions about these terms:
+          <a href="mailto:privacy@cowlab.org">privacy@cowlab.org</a></p>
+
+          <footer>
+            <p>
+              <a href="https://www.cowlab.org/privacy">Privacy Policy</a> ·
+              <a href="https://www.cowlab.org/terms">Terms of Service</a> ·
+              <a href="mailto:privacy@cowlab.org">Contact</a>
+            </p>
+            <p>Cowlab Homelab is a private, non-commercial personal project.</p>
+          </footer>
+        </main>
+      </body>
+    </html>
+kind: ConfigMap
+metadata:
+  name: website
+  namespace: website
