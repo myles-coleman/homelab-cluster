@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- ConfigMap_website_website.yaml
+- ConfigMap_website_website-228cft542f.yaml
 - Deployment_website_website.yaml
 - HTTPRoute_website_website.yaml
 - Namespace_cluster_website.yaml

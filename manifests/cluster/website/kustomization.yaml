@@ -6,10 +6,27 @@ kind: Kustomization
 namespace: website
 resources:
   - namespace.yaml
-  - configmap.yaml
   - deployment.yaml
   - service.yaml
   - httproute.yaml
+
+# Generated rather than applied as a fixed ConfigMap: the name carries a content
+# hash, kustomize rewrites the Deployment's volume reference to the hashed name,
+# and the pod template changes whenever a page or the nginx config changes. That
+# is what makes an edit roll the pods; a fixed ConfigMap mounted with `subPath`
+# updates the file in the API but not the running nginx, which is how the HSTS
+# header was live in the ConfigMap and absent from responses for a while.
+#
+# The file names become the keys, so `config/index.html` is served as
+# `/usr/share/nginx/html/index.html` and `config/privacy.html` as `privacy.html`,
+# exactly as the Deployment's `items` list expects.
+configMapGenerator:
+  - name: website
+    files:
+      - config/default.conf
+      - config/index.html
+      - config/privacy.html
+      - config/terms.html
 
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:
