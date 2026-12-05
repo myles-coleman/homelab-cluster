@@ -22,6 +22,7 @@ resources:
 - youtubedl-material-app.yaml
 - homepage-app.yaml
 - home-remote-app.yaml
+- website-app.yaml
 - gatus-app.yaml
 - copyparty-app.yaml
 - metallb-app.yaml

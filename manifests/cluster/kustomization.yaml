@@ -41,6 +41,10 @@ resources:
 # tile set, not a gate on `homepage`: the LAN page keeps its widgets and its open
 # access, and this one lists only what works from outside.
 - home-remote
+# The public homepage, privacy policy, and terms on www.cowlab.org. The one
+# intentionally ungated remote host: Google's OAuth brand review fetches these
+# pages without a cookie. It serves static text only — no user data, no app.
+- website
 - gatus
 - copyparty
 # - fittrackee
