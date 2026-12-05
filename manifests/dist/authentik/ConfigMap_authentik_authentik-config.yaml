@@ -103,6 +103,23 @@ data:
         attrs:
           user_creation_mode: always_create
           user_type: internal
+  tenant-footer.yaml: |
+    version: 1
+    metadata:
+      name: Homelab - tenant footer links
+    entries:
+      - id: tenant-footer-links
+        model: authentik_tenants.tenant
+        identifiers:
+          schema_name: public
+        attrs:
+          footer_links:
+            - name: Privacy Policy
+              href: https://www.cowlab.org/privacy
+            - name: Terms of Service
+              href: https://www.cowlab.org/terms
+            - name: Contact
+              href: mailto:privacy@cowlab.org
 kind: ConfigMap
 metadata:
   name: authentik-config
