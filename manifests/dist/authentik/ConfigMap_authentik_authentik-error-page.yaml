@@ -95,6 +95,7 @@ data:
         <main>
           <h1>Access denied</h1>
           <p>You are signed in, but this application did not allow the request.</p>
+          <p>If you just created an account, it may not be approved yet. Ask the operator to add you to the right group.</p>
           <p>If you are using the wrong Google account, switch to the account that has access. Switching signs you out of this homelab session, not out of Google.</p>
           <p><a class="button" href="/outpost.goauthentik.io/sign_out">Switch Google account</a></p>
         </main>
