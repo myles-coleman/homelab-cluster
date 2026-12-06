@@ -108,8 +108,14 @@ spec:
           value: /var/lib/tailscale
         - name: TS_USERSPACE
           value: "false"
+        # Keep the kubelet's resolv.conf. With TS_ACCEPT_DNS=true tailscaled points
+        # the pod at the exit node's Mullvad resolver, which answers NXDOMAIN for
+        # *.svc.cluster.local. Prowlarr then cannot reach radarr/sonarr/sportarr,
+        # so Full Sync never runs and "ApplicationLongTermStatusCheck" stays red
+        # ("All applications are unavailable due to failures for more than 6
+        # hours"). Exit-node routing is unaffected: routing and DNS are separate.
         - name: TS_ACCEPT_DNS
-          value: "true"
+          value: "false"
         - name: TS_HOSTNAME
           value: prowlarr-egress
         - name: TS_EXTRA_ARGS
