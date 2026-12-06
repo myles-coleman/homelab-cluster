@@ -142,11 +142,13 @@ spec:
             command:
             - /bin/sh
             - -c
-            - tailscale status --json | grep -Eq '"BackendState":[[:space:]]*"Running"'
+            - tailscale status --json --peers=false | grep -Eq '"BackendState":[[:space:]]*"Running"'
+          failureThreshold: 3
           periodSeconds: 10
+          timeoutSeconds: 5
         resources:
           limits:
-            cpu: 200m
+            cpu: 1000m
             memory: 256Mi
           requests:
             cpu: 50m
@@ -161,9 +163,10 @@ spec:
             command:
             - /bin/sh
             - -c
-            - tailscale status --json | grep -Eq '"BackendState":[[:space:]]*"Running"'
+            - tailscale status --json --peers=false | grep -Eq '"BackendState":[[:space:]]*"Running"'
           failureThreshold: 60
           periodSeconds: 5
+          timeoutSeconds: 5
         volumeMounts:
         - mountPath: /var/lib/tailscale
           name: tailscale-state

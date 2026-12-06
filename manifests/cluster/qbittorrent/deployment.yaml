@@ -122,9 +122,12 @@ spec:
           capabilities:
             add: ["NET_ADMIN"]
         resources:
+          # Torrent traffic keeps tailscaled pinned at its CPU limit; at 200m
+          # the LocalAPI call behind `tailscale status` regularly exceeded the
+          # probe deadline and the pod flapped out of the Service endpoints.
           limits:
             memory: "256Mi"
-            cpu: "200m"
+            cpu: "1000m"
           requests:
             memory: "64Mi"
             cpu: "50m"
@@ -133,16 +136,19 @@ spec:
             command:
             - /bin/sh
             - -c
-            - tailscale status --json | grep -Eq '"BackendState":[[:space:]]*"Running"'
+            - tailscale status --json --peers=false | grep -Eq '"BackendState":[[:space:]]*"Running"'
           periodSeconds: 5
+          timeoutSeconds: 5
           failureThreshold: 60
         readinessProbe:
           exec:
             command:
             - /bin/sh
             - -c
-            - tailscale status --json | grep -Eq '"BackendState":[[:space:]]*"Running"'
+            - tailscale status --json --peers=false | grep -Eq '"BackendState":[[:space:]]*"Running"'
           periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
         volumeMounts:
         - name: tailscale-state
           mountPath: /var/lib/tailscale
