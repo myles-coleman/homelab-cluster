@@ -3,7 +3,7 @@
 # Runs on a trusted arm64 node and is the only component holding the GitHub App
 # key. It needs a real git binary and CA roots to clone over HTTPS; everything
 # else is the same non-root, no-shell posture as the validator.
-FROM golang:1.26-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52 AS build
+FROM golang:1.27-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS build
 
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -15,7 +15,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
 # Development stage: the production stages carry no toolchain or sources, so
 # `docker build --target dev` is the way to get a shell that can run `go test`.
 # The runtime image below stays the final stage.
-FROM golang:1.26-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52 AS dev
+FROM golang:1.27-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS dev
 
 WORKDIR /src
 COPY go.mod go.sum ./
