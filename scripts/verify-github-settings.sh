@@ -212,12 +212,9 @@ check("persist-credentials: false" in gen, "FR-43 generate-apps does not persist
 check("git push origin HEAD:main" in gen, "FR-43 generate-apps pushes the generated commit to main")
 check("::set-output" not in gen, "FR-43 generate-apps uses GITHUB_OUTPUT")
 
-ab = local(".github/workflows/agent-broker.yaml")
-pr_block = ab.split("jobs:", 1)[1]
-test_job = pr_block.split("  build-validator:", 1)[0]
-check("pull_request:" in ab, "FR-48 homelab-cluster: agent-broker is pull_request-triggered")
-check("secrets." not in test_job, "FR-48 homelab-cluster: the PR test job is secret-free")
-check("contents: read" in test_job, "FR-48 homelab-cluster: the PR test job reads contents only")
+# FR-48 for the agent broker moved with the workflow: the broker PR path is now
+# checked by the settings gate in myles-coleman/agent-security. Reading the old
+# path here would crash, so only the settings homelab-cluster still owns remain.
 
 rel = local(".github/workflows/release.yaml")
 check("pull_request" not in rel and "secrets.GITHUB_TOKEN" in rel,
