@@ -83,6 +83,12 @@ spec:
         # Accounts created by the trusted-header sign-in are usable immediately.
         # The default, `pending`, would leave a household member authenticated
         # but unable to use anything until an admin approves them.
+        #
+        # This is only the boot-time seed: Open WebUI persists
+        # `ui.default_user_role` in the SQLite `config` table and a stored row
+        # wins over the environment. If new users still land on `pending`,
+        # delete that row rather than editing this file; see
+        # docs/operator-guide/runbooks/user-onboarding.md.
         - name: DEFAULT_USER_ROLE
           value: "user"
         - name: WEBUI_SECRET_KEY
