@@ -1,6 +1,14 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  annotations:
+    gethomepage.dev/description: Agent sandbox (Authentik-gated)
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Services
+    gethomepage.dev/icon: opencode.svg
+    gethomepage.dev/name: OpenCode Sandbox
+    gethomepage.dev/pod-selector: app=opencode-sandbox
+    gethomepage.dev/weight: "35"
   name: sandbox
   namespace: agent-sandbox
 spec:
