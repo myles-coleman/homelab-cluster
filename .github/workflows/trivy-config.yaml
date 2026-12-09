@@ -1,0 +1,54 @@
+name: Trivy config (report only)
+
+# Static misconfiguration scan over the cluster manifests and the Dockerfiles.
+# Report-only on purpose: the current tree has ~220 HIGH/CRITICAL findings, mostly
+# missing `securityContext` and writable root filesystems, and those need triage
+# into a baseline before they can gate a merge. It runs weekly so the list stays
+# visible; a failing gate would block every PR on day one.
+#
+# The blocking image scan lives in agent-broker.yaml, on the built images.
+on:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  config:
+    name: trivy config
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Trivy
+        run: |
+          set -euo pipefail
+          version=0.72.0
+          asset="trivy_${version}_Linux-64bit.tar.gz"
+          curl -sSfL -o /tmp/trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${version}/${asset}"
+          echo "bbb64b9695866ce4a7a8f5c9592002c5961cab378577fa3f8a040df362b9b2ea  /tmp/trivy.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
+          sudo install -m 0755 /tmp/trivy /usr/local/bin/trivy
+
+      - name: Scan manifests and Dockerfiles
+        run: |
+          set -euo pipefail
+          trivy config --format json --severity HIGH,CRITICAL --skip-version-check manifests/cluster \
+            > /tmp/trivy-manifests.json
+          trivy config --format json --severity HIGH,CRITICAL --skip-version-check services \
+            > /tmp/trivy-services.json
+          jq -s -r '
+            [.[] | .Results[]? | .Misconfigurations[]?
+             | select(.Severity == "HIGH" or .Severity == "CRITICAL")] as $m
+            | "HIGH/CRITICAL findings: \($m | length)\n",
+              "| count | rule | title |",
+              "| ---: | --- | --- |",
+              ($m | group_by(.ID) | map({id: .[0].ID, t: .[0].Title, n: length})
+                  | sort_by(-.n) | .[] | "| \(.n) | \(.id) | \(.t) |")
+          ' /tmp/trivy-manifests.json /tmp/trivy-services.json > /tmp/summary.md
+          cat /tmp/summary.md >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/summary.md

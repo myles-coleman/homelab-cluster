@@ -29,6 +29,8 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v5.6.0'
         - 'github/codeql-action@v4.39.5'
+    '.github/workflows/trivy-config.yaml':
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7.0.1'
 dependencies:

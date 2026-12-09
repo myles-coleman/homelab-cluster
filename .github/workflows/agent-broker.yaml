@@ -103,7 +103,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push validator (amd64)
+      - name: Install Trivy
+        run: |
+          set -euo pipefail
+          version=0.72.0
+          asset="trivy_${version}_Linux-64bit.tar.gz"
+          curl -sSfL -o /tmp/trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${version}/${asset}"
+          echo "bbb64b9695866ce4a7a8f5c9592002c5961cab378577fa3f8a040df362b9b2ea  /tmp/trivy.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
+          sudo install -m 0755 /tmp/trivy /usr/local/bin/trivy
+
+      - name: Build validator for scanning (amd64)
         id: build
         uses: docker/build-push-action@v6.19.2
         with:
@@ -111,20 +122,37 @@ jobs:
           file: services/agent-broker/Dockerfile.validator
           # sandbox-node is amd64; the validator runs there under gVisor.
           platforms: linux/amd64
-          push: true
+          load: true
+          push: false
+          tags: ghcr.io/${{ github.repository_owner }}/agent-broker-validator:sha-${{ github.sha }}-scan
+
+      - name: Scan validator image
+        run: |
+          set -euo pipefail
+          trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-version-check \
+            ghcr.io/${{ github.repository_owner }}/agent-broker-validator:sha-${{ github.sha }}-scan
+
+      - name: Push validator
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${{ github.repository_owner }}/agent-broker-validator"
+          docker tag "$image:sha-${{ github.sha }}-scan" "$image:sha-${{ github.sha }}"
           # `main` exists only so the first ArgoCD sync can pull before the
           # digest repin; the deployment is pinned by digest at 1.13.
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/agent-broker-validator:sha-${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/agent-broker-validator:main
+          docker tag "$image:sha-${{ github.sha }}-scan" "$image:main"
+          docker push "$image:sha-${{ github.sha }}"
+          docker push "$image:main"
 
       - name: Record image digest
         run: |
+          set -euo pipefail
+          image="ghcr.io/${{ github.repository_owner }}/agent-broker-validator"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image:sha-${{ github.sha }}")
           {
             echo "### agent-broker-validator"
             echo ""
             echo '```'
-            echo "ghcr.io/${{ github.repository_owner }}/agent-broker-validator@${{ steps.build.outputs.digest }}"
+            echo "$digest"
             echo '```'
             echo ""
             echo "Pin this digest in manifests/cluster/agent-validator/deployment.yaml."
@@ -157,25 +185,54 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push publisher (arm64)
+      - name: Install Trivy
+        run: |
+          set -euo pipefail
+          version=0.72.0
+          asset="trivy_${version}_Linux-64bit.tar.gz"
+          curl -sSfL -o /tmp/trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${version}/${asset}"
+          echo "bbb64b9695866ce4a7a8f5c9592002c5961cab378577fa3f8a040df362b9b2ea  /tmp/trivy.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
+          sudo install -m 0755 /tmp/trivy /usr/local/bin/trivy
+
+      - name: Build publisher for scanning (arm64)
         id: build
         uses: docker/build-push-action@v6.19.2
         with:
           context: services/agent-broker
           file: services/agent-broker/Dockerfile.publisher
           platforms: linux/arm64
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/agent-broker-publisher:sha-${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/agent-broker-publisher:main
+          load: true
+          push: false
+          tags: ghcr.io/${{ github.repository_owner }}/agent-broker-publisher:sha-${{ github.sha }}-scan
+
+      - name: Scan publisher image
+        run: |
+          set -euo pipefail
+          trivy image --platform linux/arm64 --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 1 --skip-version-check \
+            ghcr.io/${{ github.repository_owner }}/agent-broker-publisher:sha-${{ github.sha }}-scan
+
+      - name: Push publisher
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${{ github.repository_owner }}/agent-broker-publisher"
+          docker tag "$image:sha-${{ github.sha }}-scan" "$image:sha-${{ github.sha }}"
+          docker tag "$image:sha-${{ github.sha }}-scan" "$image:main"
+          docker push "$image:sha-${{ github.sha }}"
+          docker push "$image:main"
 
       - name: Record image digest
         run: |
+          set -euo pipefail
+          image="ghcr.io/${{ github.repository_owner }}/agent-broker-publisher"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image:sha-${{ github.sha }}")
           {
             echo "### agent-broker-publisher"
             echo ""
             echo '```'
-            echo "ghcr.io/${{ github.repository_owner }}/agent-broker-publisher@${{ steps.build.outputs.digest }}"
+            echo "$digest"
             echo '```'
             echo ""
             echo "Pin this digest in manifests/cluster/agent-publisher/deployment.yaml."
