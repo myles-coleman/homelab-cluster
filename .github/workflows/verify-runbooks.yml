@@ -1,0 +1,30 @@
+name: verify-runbooks
+
+# The runbook check used to live inside the agent-broker workflow. That workflow
+# moved to myles-coleman/agent-security, so the check is re-homed here rather
+# than silently dropped.
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-runbooks
+  cancel-in-progress: true
+
+jobs:
+  runbook-check:
+    name: runbook-check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify operator runbooks
+        run: ./scripts/verify-runbooks.sh
