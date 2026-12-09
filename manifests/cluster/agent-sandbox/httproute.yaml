@@ -23,6 +23,18 @@ kind: HTTPRoute
 metadata:
   name: sandbox
   namespace: agent-sandbox
+  annotations:
+    # Portal tile (`portal.cowlab.org`, discovery is annotation-driven).
+    # `pod-selector` is what gives the card a status dot: the route is behind
+    # forward auth, so a `siteMonitor` would only ever measure the login page,
+    # and a monitor is an outbound call Homepage otherwise does not make.
+    gethomepage.dev/description: Agent sandbox (Authentik-gated)
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Services
+    gethomepage.dev/icon: opencode.svg
+    gethomepage.dev/name: OpenCode Sandbox
+    gethomepage.dev/pod-selector: "app=opencode-sandbox"
+    gethomepage.dev/weight: "35"
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
