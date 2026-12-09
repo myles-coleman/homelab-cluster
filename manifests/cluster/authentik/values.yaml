@@ -52,13 +52,42 @@ server:
   ingress:
     enabled: false
 
+  # Sizing was measured, not guessed (2026-12-09). The 500m CPU limit from the
+  # old chart default throttled the container in 18.5% of 100ms periods
+  # (`/sys/fs/cgroup/cpu.stat`: nr_throttled 343 / nr_periods 1855) while the
+  # process was two minutes old and otherwise idle, and gave it a ~32s cold
+  # start. `kubectl top` reported a 40m average the whole time, which is why the
+  # limit looked adequate. CPU is a ceiling, not a reservation: the request is
+  # what the scheduler accounts for, so 250m costs the same at idle.
   resources:
     requests:
-      cpu: "100m"
-      memory: "512Mi"
+      cpu: "250m"
+      memory: "768Mi"
     limits:
-      cpu: "500m"
-      memory: "1Gi"
+      cpu: "2"
+      # Authentik sizes the server at 2Gi. It measured 571Mi steady state
+      # against the old 1Gi limit, and memory.events showed no OOM yet — this is
+      # headroom for a burst, not a fix for a crash that happened.
+      memory: "2Gi"
+
+  # The chart defaults (timeoutSeconds: 3, failureThreshold: 3) tolerate 30s of
+  # unresponsiveness, and a momentary spike exceeds it. On 2026-12-09 the server
+  # was restarted by the kubelet after /-/health/live/ — normally ~52ms — was
+  # measured at 4.5-6.0s while two /application/o/authorize/ requests (6.2s and
+  # 22.0s) held both gunicorn workers. Widening the timeout and lowering the
+  # failure count turns a latency spike into a slow probe instead of a restart.
+  # httpGet is omitted on purpose: Helm deep-merges these maps, so the chart's
+  # path and port carry through.
+  livenessProbe:
+    timeoutSeconds: 5
+    failureThreshold: 4
+
+  readinessProbe:
+    timeoutSeconds: 5
+
+  # startupProbe is deliberately left at the chart defaults. 60 failures x 10s
+  # already covers the cold start with room to spare, so the restart above was
+  # never a startup problem.
 
 worker:
   enabled: true
