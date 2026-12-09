@@ -1,0 +1,41 @@
+name: agent-installation-scope
+
+# Proves the agent's GitHub App cannot write to the repository that holds its
+# jailer. Never triggered by pull_request: the App private key lives in the
+# agent-scope environment, whose deployment branch policy allows main only.
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-installation-scope
+  cancel-in-progress: false
+
+jobs:
+  scope:
+    name: scope
+    runs-on: ubuntu-24.04
+    environment: agent-scope
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Mint an installation token
+        id: app
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          app-id: ${{ secrets.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          owner: myles-coleman
+      - name: Assert the installation excludes agent-security
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./scripts/verify-app-installation-scope.sh

@@ -1,0 +1,31 @@
+name: github-settings
+
+# The spec 30 settings gate, narrowed to the settings homelab-cluster still owns.
+# The agent broker's own gate now lives in myles-coleman/agent-security.
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-settings
+  cancel-in-progress: true
+
+jobs:
+  github-settings:
+    name: github-settings
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify GitHub settings
+        run: ./scripts/verify-github-settings.sh --ci
