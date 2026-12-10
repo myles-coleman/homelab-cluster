@@ -116,8 +116,12 @@ tasks:
       without a runner. These fixtures are offline: install-tool.sh resolves the
       pinned versions and refuses a tampered archive or an absent checksum entry,
       generate-apps-changes.sh parses diff and porcelain output, and
-      pr-comment.sh edits its own comment instead of posting another one.
+      pr-comment.sh edits its own comment instead of posting another one. The
+      first command also proves every workflow `run:` is a block scalar or one
+      line, because YAML folds anything else and silently mangles it.
     cmds:
+      - ./scripts/verify/verify-workflows.sh
+      - ./scripts/verify/test-verify-workflows.sh
       - ./scripts/verify/test-install-tool.sh
       - ./scripts/verify/test-generate-apps-changes.sh
       - ./scripts/verify/test-pr-comment.sh
