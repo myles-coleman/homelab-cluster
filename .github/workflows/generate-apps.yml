@@ -53,11 +53,11 @@ jobs:
             echo "changes=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Run scripts/generate-apps.sh
+      - name: Run scripts/render/generate-apps.sh
         if: steps.check_changes.outputs.changes == 'true'
         run: |
-          chmod +x ./scripts/generate-apps.sh
-          ./scripts/generate-apps.sh
+          chmod +x ./scripts/render/generate-apps.sh
+          ./scripts/render/generate-apps.sh
 
       - name: Check for changes to commit
         id: git_status

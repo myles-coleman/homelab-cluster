@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 exec python3 - "$@" <<'PY'
 #!/usr/bin/env python3
 """Verify the spec 30 GitHub settings (FR-39..FR-48).

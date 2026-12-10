@@ -5,7 +5,7 @@ import future.keywords.in
 
 # Rule 1: every container image ends in @sha256:<64 hex>.
 #
-# This is the twin of scripts/verify-dist.py's invariant, kept at the policy
+# This is the twin of scripts/verify/verify-dist.py's invariant, kept at the policy
 # layer so a new service directory cannot bypass it by not being rendered yet,
 # and so the CR-embedded Sandbox pod is covered too.
 

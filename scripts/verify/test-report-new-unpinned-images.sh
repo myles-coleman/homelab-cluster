@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Fixtures for scripts/report-new-unpinned-images.sh.
+# Fixtures for scripts/ops/report-new-unpinned-images.sh.
 #
 # Each case is a small old/new pair and the expected verdict. The interesting
 # ones are the negatives: a reference that was already unpinned before the bump
@@ -10,8 +10,8 @@
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REPORT="${ROOT}/scripts/report-new-unpinned-images.sh"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPORT="${ROOT}/scripts/ops/report-new-unpinned-images.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "${TMP}"' EXIT
 

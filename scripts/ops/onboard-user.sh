@@ -14,9 +14,9 @@
 #      an account that predates that default or was set back to pending.
 #
 # Usage:
-#   scripts/onboard-user.sh <username-or-email> [--group homelab]
-#   scripts/onboard-user.sh <username-or-email> [--group homelab] --revoke
-#   scripts/onboard-user.sh --help
+#   scripts/ops/onboard-user.sh <username-or-email> [--group homelab]
+#   scripts/ops/onboard-user.sh <username-or-email> [--group homelab] --revoke
+#   scripts/ops/onboard-user.sh --help
 #
 # The identifier is matched against Authentik username OR email, exactly and
 # case-insensitively. The username is not the display name: a user named

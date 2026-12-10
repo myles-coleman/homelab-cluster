@@ -14,8 +14,8 @@
 # under docs/, which the file checks below already prove.
 #
 # Usage:
-#   scripts/verify-runbooks.sh
-#   scripts/verify-runbooks.sh --help
+#   scripts/verify/verify-runbooks.sh
+#   scripts/verify/verify-runbooks.sh --help
 #
 # Exit: 0 only when every assertion passes; non-zero on the first failure.
 set -euo pipefail
@@ -58,7 +58,7 @@ case "${1:-}" in
 esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="${VERIFY_RUNBOOKS_ROOT:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+ROOT="${VERIFY_RUNBOOKS_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 
 RUNBOOKS="$ROOT/docs/operator-guide/runbooks"
 ROTATION="$RUNBOOKS/agent-mtls-rotation.md"

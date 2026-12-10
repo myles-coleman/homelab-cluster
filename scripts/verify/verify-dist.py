@@ -32,7 +32,7 @@ except ImportError:
     print("verify-dist: PyYAML is required (see scripts/tools.env)", file=sys.stderr)
     raise SystemExit(2)
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CLUSTER_KUSTOMIZATION = os.path.join(ROOT, "manifests", "cluster", "kustomization.yaml")
 DIST = os.path.join(ROOT, "manifests", "dist")
 ALLOWLIST = os.path.join(ROOT, "scripts", "dist-allowlist.txt")
@@ -353,7 +353,7 @@ def main(argv):
                 "  subchart's default image has no matching key in values.yaml, so Renovate\n"
                 "  cannot see it. Pin it in the service's values.yaml (or drop the rendered\n"
                 "  object), re-render with `task helm SERVICE=<service>`, then run `task check`.\n"
-                "  `./scripts/pin-digests.sh --scope chart` prints the tag -> digest mapping.",
+                "  `./scripts/ops/pin-digests.sh --scope chart` prints the tag -> digest mapping.",
                 file=sys.stderr,
             )
         return 1

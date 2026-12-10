@@ -40,7 +40,7 @@ A new tile is five conditions. If any one cannot be met, the app does not belong
    single sign-on. An app behind the gate that still shows its own login (Seerr, Jellyfin) must say
    so, so the tile does not read as a broken link.
 
-Then: edit `manifests/cluster/home-remote/config/services.yaml`, run `./scripts/render-dist.sh` and
+Then: edit `manifests/cluster/home-remote/config/services.yaml`, run `./scripts/render/render-dist.sh` and
 `task check`, and open a pull request. The config is a generated ConfigMap, so the pods roll by
 themselves — there is no manual restart.
 

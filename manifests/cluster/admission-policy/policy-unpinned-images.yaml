@@ -45,6 +45,6 @@ spec:
   # Deny, not Audit: the last unpinned reference in the rendered tree was the
   # chart-hardcoded `busybox:1.35` in the signoz and signoz-k8s-infra Helm
   # test-hook Pods, and those objects are now deleted in each service's
-  # kustomization (ArgoCD never applied them). scripts/verify-admission-policy.sh
+  # kustomization (ArgoCD never applied them). scripts/verify/verify-admission-policy.sh
   # reports zero Deny findings across both sweeps before this promotion.
   validationActions: [Deny]
