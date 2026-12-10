@@ -12,6 +12,10 @@ Repository Layout
   GitOps flow and infrastructure components live in `docs/architecture/cluster-topology.md`,
   `docs/architecture/gitops-flow.md` and `docs/architecture/infrastructure-components.md`;
   runbooks and the backup/restore procedures live under `docs/operator-guide/`.
+- `scripts/ci/` — the bash the GitHub workflows run, kept out of the YAML so it can be tested:
+  `install-tool.sh` (a tool pinned in `scripts/tools.env`, checksum-verified),
+  `generate-apps-changes.sh` (the bootstrap change decisions), `pr-comment.sh` (the advisory
+  comment upsert). `task ci` runs their fixtures.
 - `scripts/render/generate-apps.sh` — Generates ArgoCD Application YAMLs from the cluster kustomization.
 - `renovate.json` — Renovate config. It bumps image tags in `manifests/cluster/` and is blocked from `manifests/dist/`, so a Renovate PR always needs a re-render (see below).
 - `.github/workflows/actions.lock` — machine-generated: the commit every action used by these workflows resolves to.

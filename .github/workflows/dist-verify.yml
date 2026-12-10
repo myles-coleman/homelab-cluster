@@ -40,44 +40,47 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install pinned tooling
+      - name: Install pinned PyYAML
         run: |
           set -euo pipefail
           # shellcheck disable=SC1091
           source scripts/tools.env
-
           python -m pip install --disable-pip-version-check "PyYAML==${PYAML_VERSION}"
 
-          base="https://github.com/kubernetes-sigs/kustomize/releases/download"
-          archive="kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
-          url="${base}/kustomize%2Fv${KUSTOMIZE_VERSION}/${archive}"
-          curl -fsSL --retry 3 -o "/tmp/${archive}" "${url}"
-          # Verify against the release checksums rather than trusting the download.
-          curl -fsSL --retry 3 -o /tmp/kustomize-checksums.txt \
-            "${base}/kustomize%2Fv${KUSTOMIZE_VERSION}/checksums.txt"
-          ( cd /tmp && grep " ${archive}\$" kustomize-checksums.txt | sha256sum -c - )
-          tar -xzf "/tmp/${archive}" -C /tmp kustomize
-          install -m 0755 /tmp/kustomize /usr/local/bin/kustomize
-          kustomize version
+      # Both versions come from scripts/tools.env and every archive is verified
+      # against its release checksums, so the render cannot silently run on a
+      # different kustomize than a contributor's.
+      - name: Install pinned kustomize
+        run: ./scripts/ci/install-tool.sh kustomize
 
       - name: Install pinned task
-        run: |
-          set -euo pipefail
-          # shellcheck disable=SC1091
-          source scripts/tools.env
-
-          base="https://github.com/go-task/task/releases/download"
-          archive="task_linux_amd64.tar.gz"
-          curl -fsSL --retry 3 -o "/tmp/${archive}" "${base}/v${TASK_VERSION}/${archive}"
-          curl -fsSL --retry 3 -o /tmp/task_checksums.txt \
-            "${base}/v${TASK_VERSION}/task_checksums.txt"
-          ( cd /tmp && grep " ${archive}\$" task_checksums.txt | sha256sum -c - )
-          tar -xzf "/tmp/${archive}" -C /tmp task
-          install -m 0755 /tmp/task /usr/local/bin/task
-          task --version
+        run: ./scripts/ci/install-tool.sh task
 
       - name: Verify dist
         # The same entry point a contributor runs. Keeping CI on `task check`
         # rather than a copy of its steps means the documented command and the
         # enforced one cannot drift apart.
         run: task check
+
+  # The bash the workflows run lives in scripts/ci/ so it can be tested without
+  # a runner. A second job proves those helpers on every pull request: a broken
+  # installer or an inverted app-name filter fails here rather than silently
+  # installing the wrong tool or writing a bad commit message.
+  ci-scripts:
+    name: ci-scripts
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # The fixtures need no tooling, but `task ci` is the documented entry
+      # point, so install the pinned task the same way every other job does.
+      - name: Install pinned task
+        run: ./scripts/ci/install-tool.sh task
+
+      - name: Test the workflow helper scripts
+        run: task ci

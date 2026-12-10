@@ -109,6 +109,19 @@ tasks:
     cmds:
       - ./scripts/verify/test-conftest.sh --all
 
+  ci:
+    desc: Test the workflow helper scripts
+    summary: |
+      The bash .github/workflows/ runs lives in scripts/ci/ so it can be tested
+      without a runner. These fixtures are offline: install-tool.sh resolves the
+      pinned versions and refuses a tampered archive or an absent checksum entry,
+      generate-apps-changes.sh parses diff and porcelain output, and
+      pr-comment.sh edits its own comment instead of posting another one.
+    cmds:
+      - ./scripts/verify/test-install-tool.sh
+      - ./scripts/verify/test-generate-apps-changes.sh
+      - ./scripts/verify/test-pr-comment.sh
+
   helm:
     desc: Re-render one chart's generated output (task helm SERVICE=<name>)
     summary: |

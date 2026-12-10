@@ -56,49 +56,16 @@ jobs:
       - name: Install pinned kustomize
         # Must match scripts/tools.env exactly; render-dist.sh refuses to run
         # otherwise, and a mismatch would re-serialise every file in dist/.
-        run: |
-          set -euo pipefail
-          # shellcheck disable=SC1091
-          source scripts/tools.env
-
-          base="https://github.com/kubernetes-sigs/kustomize/releases/download"
-          archive="kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
-          url="${base}/kustomize%2Fv${KUSTOMIZE_VERSION}/${archive}"
-          curl -fsSL --retry 3 -o "/tmp/${archive}" "${url}"
-          curl -fsSL --retry 3 -o /tmp/kustomize-checksums.txt \
-            "${base}/kustomize%2Fv${KUSTOMIZE_VERSION}/checksums.txt"
-          ( cd /tmp && grep " ${archive}\$" kustomize-checksums.txt | sha256sum -c - )
-          tar -xzf "/tmp/${archive}" -C /tmp kustomize
-          install -m 0755 /tmp/kustomize /usr/local/bin/kustomize
-          kustomize version
+        # install-tool.sh reads that file, so the version cannot drift here.
+        run: ./scripts/ci/install-tool.sh kustomize
 
       - name: Install pinned helm and helmfile
         # The chart render has to reproduce what `task helm` produces locally, so
         # both tools come from scripts/tools.env and are checksum-verified. A
         # different helm re-serialises the whole chart.
         run: |
-          set -euo pipefail
-          # shellcheck disable=SC1091
-          source scripts/tools.env
-
-          helm_archive="helm-v${HELM_VERSION}-linux-amd64.tar.gz"
-          curl -fsSL --retry 3 -o "/tmp/${helm_archive}" "https://get.helm.sh/${helm_archive}"
-          curl -fsSL --retry 3 -o /tmp/helm.sha256sum "https://get.helm.sh/${helm_archive}.sha256sum"
-          ( cd /tmp && sha256sum -c helm.sha256sum )
-          tar -xzf "/tmp/${helm_archive}" -C /tmp linux-amd64/helm
-          install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
-
-          hf_archive="helmfile_${HELMFILE_VERSION}_linux_amd64.tar.gz"
-          hf_base="https://github.com/helmfile/helmfile/releases/download/v${HELMFILE_VERSION}"
-          curl -fsSL --retry 3 -o "/tmp/${hf_archive}" "${hf_base}/${hf_archive}"
-          curl -fsSL --retry 3 -o /tmp/helmfile-checksums.txt \
-            "${hf_base}/helmfile_${HELMFILE_VERSION}_checksums.txt"
-          ( cd /tmp && grep " ${hf_archive}\$" helmfile-checksums.txt | sha256sum -c - )
-          tar -xzf "/tmp/${hf_archive}" -C /tmp helmfile
-          install -m 0755 /tmp/helmfile /usr/local/bin/helmfile
-
-          helm version --short
-          helmfile --version
+          ./scripts/ci/install-tool.sh helm
+          ./scripts/ci/install-tool.sh helmfile
 
       - name: Set up Node
         # Renovate's package declares `engines: node ^24.11.0 || ^26.13.0`.

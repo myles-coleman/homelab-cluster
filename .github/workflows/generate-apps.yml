@@ -47,7 +47,8 @@ jobs:
       - name: Check for changes in manifests/cluster
         id: check_changes
         run: |
-          if git diff --name-only ${{ github.event.before }} ${{ github.sha }} | grep -q "^manifests/cluster/"; then
+          if git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" \
+              | ./scripts/ci/generate-apps-changes.sh cluster-touched; then
             echo "changes=true" >> "$GITHUB_OUTPUT"
           else
             echo "changes=false" >> "$GITHUB_OUTPUT"
@@ -72,8 +73,9 @@ jobs:
         if: steps.git_status.outputs.changes == 'true'
         id: app_name
         run: |
-          APP_NAME=$(git status --porcelain manifests/bootstrap/ | grep -o '[^/]*-app.yaml' | sed 's/-app.yaml//' | tr '\n' ' ' | xargs)
-          echo "name=$APP_NAME" >> "$GITHUB_OUTPUT"
+          app_name="$(git status --porcelain manifests/bootstrap/ \
+            | ./scripts/ci/generate-apps-changes.sh app-name)"
+          echo "name=${app_name}" >> "$GITHUB_OUTPUT"
 
       - name: Commit and push changes
         if: steps.git_status.outputs.changes == 'true'
