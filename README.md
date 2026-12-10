@@ -2,6 +2,8 @@
 
 A GitOps-managed Kubernetes homelab cluster running on 5x Raspberry Pi 5 nodes plus an amd64 microVM sandbox node, on NixOS and k3s v1.36, orchestrated by ArgoCD.
 
+![Capability map: six nodes, the platform that runs on them (NixOS, k3s, ArgoCD, Traefik and MetalLB, Longhorn, External Secrets, cert-manager, Authentik and Dex, Cloudflare), and the five service groups they run](docs/architecture/capability-map.svg)
+
 ## Architecture
 
 - **5x Raspberry Pi 5** nodes (aarch64, NVMe SSD) — 1 server + 4 agents, plus the `sandbox-node`

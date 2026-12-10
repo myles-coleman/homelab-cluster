@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 526" width="1200" height="526" role="img" aria-labelledby="cm-title cm-desc">
+  <title id="cm-title">What the Cowlab cluster provides</title>
+  <desc id="cm-desc">Three layers: six nodes (five Raspberry Pi 5 plus an x86_64 gVisor microVM), the platform that runs on them (NixOS, k3s, ArgoCD, Traefik and MetalLB, Longhorn, External Secrets, cert-manager, Authentik and Dex, Cloudflare), and the service groups it runs: media and reading, AI, portals and files, tools, and observability.</desc>
+  <style>
+    /* Palette: ~/personal-theme — Mono, dark. Light is not emitted: this file is dark-only by request. */
+    .bg     { fill: #0e0e0e; }                    /* --bg */
+    .card   { fill: #181818; }                  /* --card */
+    .stroke { stroke: #2b2b2b; stroke-width: 1; } /* --border */
+    .fg     { fill: #d9d9d9; }                    /* --fg */
+    .muted  { fill: #b6b6b6; }                 /* --muted */
+    .faint  { fill: #969696; }                 /* --faint */
+    .accent { fill: #ffffff; }            /* --accent-text */
+
+    text { font-family: "Shantell Sans Variable", "Shantell Sans", "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .mono { font-family: "Comic Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+    .eyebrow { font-size: 12.5px; letter-spacing: 0.16em; font-weight: 600; }
+    .brand   { font-size: 13px; letter-spacing: 0.02em; font-weight: 600; }
+    .num     { font-size: 11px; }
+    .note    { font-size: 13px; }
+    .node    { font-size: 16px; font-weight: 600; }
+    .node-meta { font-size: 12.5px; }
+    .chip-text { font-size: 13.5px; }
+    .group-title { font-size: 15px; font-weight: 600; }
+    .item    { font-size: 13px; }
+    .meta    { font-size: 13px; }
+  </style>
+  <rect width="1200" height="526" class="bg"/>
+  <text x="48" y="42" class="brand mono accent">homelab-cluster</text>
+  <text x="1152" y="42" text-anchor="end" class="meta muted">GitOps-managed k3s homelab</text>
+  <line x1="48" y1="62" x2="1152" y2="62" class="stroke"/>
+  <text x="48" y="96" class="eyebrow accent"><tspan class="num faint">01</tspan>  HARDWARE</text>
+  <text x="48" y="116" class="note muted">5× Pi 5 + 1 microVM</text>
+  <g>
+    <rect x="198" y="76" width="149" height="76" rx="8" class="card stroke"/>
+    <text x="212" y="108" class="node mono fg">node0</text>
+    <text x="212" y="130" class="node-meta muted">server · Pi 5</text>
+  </g>
+  <g>
+    <rect x="359" y="76" width="149" height="76" rx="8" class="card stroke"/>
+    <text x="373" y="108" class="node mono fg">node1</text>
+    <text x="373" y="130" class="node-meta muted">agent · Pi 5</text>
+  </g>
+  <g>
+    <rect x="520" y="76" width="149" height="76" rx="8" class="card stroke"/>
+    <text x="534" y="108" class="node mono fg">node2</text>
+    <text x="534" y="130" class="node-meta muted">agent · Pi 5</text>
+  </g>
+  <g>
+    <rect x="681" y="76" width="149" height="76" rx="8" class="card stroke"/>
+    <text x="695" y="108" class="node mono fg">node3</text>
+    <text x="695" y="130" class="node-meta muted">agent · Pi 5</text>
+  </g>
+  <g>
+    <rect x="842" y="76" width="149" height="76" rx="8" class="card stroke"/>
+    <text x="856" y="108" class="node mono fg">node4</text>
+    <text x="856" y="130" class="node-meta muted">agent · Pi 5</text>
+  </g>
+  <g>
+    <rect x="1003" y="76" width="149" height="76" rx="8" class="card stroke"/>
+    <text x="1017" y="108" class="node mono fg">sandbox-node</text>
+    <text x="1017" y="130" class="node-meta muted">microVM · x86_64</text>
+  </g>
+  <line x1="48" y1="180" x2="1152" y2="180" class="stroke"/>
+  <text x="48" y="214" class="eyebrow accent"><tspan class="num faint">02</tspan>  PLATFORM</text>
+  <text x="48" y="234" class="note muted">NixOS → k3s → ArgoCD</text>
+  <g>
+    <rect x="198" y="196" width="68" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="213" y="221" class="chip-text fg">NixOS</text>
+  </g>
+  <g>
+    <rect x="276" y="196" width="98" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="291" y="221" class="chip-text fg">k3s v1.36</text>
+  </g>
+  <g>
+    <rect x="384" y="196" width="75" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="399" y="221" class="chip-text fg">ArgoCD</text>
+  </g>
+  <g>
+    <rect x="469" y="196" width="158" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="484" y="221" class="chip-text fg">Traefik + MetalLB</text>
+  </g>
+  <g>
+    <rect x="637" y="196" width="128" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="652" y="221" class="chip-text fg">Longhorn + S3</text>
+  </g>
+  <g>
+    <rect x="775" y="196" width="151" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="790" y="221" class="chip-text fg">External Secrets</text>
+  </g>
+  <g>
+    <rect x="936" y="196" width="120" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="951" y="221" class="chip-text fg">cert-manager</text>
+  </g>
+  <g>
+    <rect x="198" y="244" width="143" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="213" y="269" class="chip-text fg">Authentik + Dex</text>
+  </g>
+  <g>
+    <rect x="351" y="244" width="203" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="366" y="269" class="chip-text fg">Cloudflare DNS + Tunnel</text>
+  </g>
+  <g>
+    <rect x="564" y="244" width="151" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="579" y="269" class="chip-text fg">admission policy</text>
+  </g>
+  <g>
+    <rect x="725" y="244" width="113" height="40" rx="20" class="stroke" fill="none"/>
+    <text x="740" y="269" class="chip-text fg">Gateway API</text>
+  </g>
+  <line x1="48" y1="310" x2="1152" y2="310" class="stroke"/>
+  <text x="48" y="346" class="eyebrow accent"><tspan class="num faint">03</tspan>  SERVICES</text>
+  <text x="48" y="366" class="note muted">at *.cowlab.org</text>
+  <g>
+    <rect x="198" y="326" width="181" height="164" rx="8" class="card stroke"/>
+    <text x="212" y="356" class="group-title accent">Media &amp; reading</text>
+    <text x="212" y="384" class="item muted">Sonarr · Radarr</text>
+    <text x="212" y="404" class="item muted">Lidarr · Prowlarr</text>
+    <text x="212" y="424" class="item muted">Sportarr · Seerr</text>
+    <text x="212" y="444" class="item muted">qBittorrent</text>
+    <text x="212" y="464" class="item muted">Calibre-Web · OpenBooks</text>
+  </g>
+  <g>
+    <rect x="391" y="326" width="181" height="164" rx="8" class="card stroke"/>
+    <text x="405" y="356" class="group-title accent">AI</text>
+    <text x="405" y="384" class="item muted">Open WebUI</text>
+    <text x="405" y="404" class="item muted">Agent sandbox</text>
+    <text x="405" y="424" class="item muted">Agent broker</text>
+    <text x="405" y="444" class="item muted">Squid egress</text>
+    <text x="405" y="464" class="item muted">Sandbox metrics</text>
+  </g>
+  <g>
+    <rect x="584" y="326" width="181" height="164" rx="8" class="card stroke"/>
+    <text x="598" y="356" class="group-title accent">Portals &amp; files</text>
+    <text x="598" y="384" class="item muted">Homepage portal</text>
+    <text x="598" y="404" class="item muted">Home (remote)</text>
+    <text x="598" y="424" class="item muted">www.cowlab.org</text>
+    <text x="598" y="444" class="item muted">Copyparty</text>
+  </g>
+  <g>
+    <rect x="777" y="326" width="181" height="164" rx="8" class="card stroke"/>
+    <text x="791" y="356" class="group-title accent">Tools</text>
+    <text x="791" y="384" class="item muted">SearXNG</text>
+    <text x="791" y="404" class="item muted">Materialious</text>
+    <text x="791" y="424" class="item muted">YouTube downloader</text>
+    <text x="791" y="444" class="item muted">Speedtest</text>
+  </g>
+  <g>
+    <rect x="970" y="326" width="181" height="164" rx="8" class="card stroke"/>
+    <text x="984" y="356" class="group-title accent">Observability</text>
+    <text x="984" y="384" class="item muted">SigNoz</text>
+    <text x="984" y="404" class="item muted">ClickHouse</text>
+    <text x="984" y="424" class="item muted">Gatus</text>
+    <text x="984" y="444" class="item muted">Node metrics</text>
+  </g>
+</svg>
