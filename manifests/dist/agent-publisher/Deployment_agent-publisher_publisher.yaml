@@ -30,7 +30,7 @@ spec:
         - --work-dir=/tmp
         - --audit-log-file=/var/log/agent-broker/audit.ndjson
         - --audit-retention=96h
-        image: ghcr.io/myles-coleman/agent-broker-publisher@sha256:ea0b2cc07a99a67c619e15a860ffde6d48ed2552e79f27fdc336e21cb5e25edc
+        image: ghcr.io/myles-coleman/agent-broker-publisher@sha256:a3a0c3652de5f256473cc60ddf56daa174463ff032a3ac567df8c7c0e344bf47
         imagePullPolicy: IfNotPresent
         livenessProbe:
           httpGet:
