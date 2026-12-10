@@ -10,15 +10,15 @@
 # digest-pinned, so this is a pure function of the repository.
 #
 # Usage:
-#   ./scripts/render-dist.sh           rewrite dist/
-#   ./scripts/render-dist.sh --check   do not touch the working tree; exit 1 if
+#   ./scripts/render/render-dist.sh           rewrite dist/
+#   ./scripts/render/render-dist.sh --check   do not touch the working tree; exit 1 if
 #                                      dist/ differs from a fresh render
 #
 # Requirements: kustomize at exactly $KUSTOMIZE_VERSION, python3.
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CLUSTER_KUSTOMIZATION="${ROOT}/manifests/cluster/kustomization.yaml"
 OUT_DIR="${ROOT}/manifests/dist"
 
@@ -85,7 +85,7 @@ for svc in "${services[@]}"; do
   mkdir -p "${dest}"
 
   kustomize build "${src}" > "${rendered}"
-  python3 "${ROOT}/scripts/split-manifests.py" "${rendered}" "${dest}" 2>/dev/null
+  python3 "${ROOT}/scripts/render/split-manifests.py" "${rendered}" "${dest}" 2>/dev/null
   ( cd "${dest}" && kustomize create --autodetect >/dev/null )
 done
 
@@ -95,11 +95,11 @@ printf 'render-dist: rendered %d service(s)\n' "${#services[@]}" >&2
 
 if [ "${MODE}" = "check" ]; then
   if [ ! -d "${OUT_DIR}" ]; then
-    echo "render-dist: ${OUT_DIR#"${ROOT}"/} does not exist; run ./scripts/render-dist.sh" >&2
+    echo "render-dist: ${OUT_DIR#"${ROOT}"/} does not exist; run ./scripts/render/render-dist.sh" >&2
     exit 1
   fi
   if ! diff -r "${SCRATCH}" "${OUT_DIR}" >/dev/null 2>&1; then
-    echo "render-dist: ${OUT_DIR#"${ROOT}"/} is stale. Run ./scripts/render-dist.sh and commit the result." >&2
+    echo "render-dist: ${OUT_DIR#"${ROOT}"/} is stale. Run ./scripts/render/render-dist.sh and commit the result." >&2
     diff -r "${SCRATCH}" "${OUT_DIR}" | head -40 >&2 || true
     exit 1
   fi

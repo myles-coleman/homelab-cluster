@@ -3,7 +3,7 @@ name: Renovate
 # Self-hosted Renovate, not the Mend app.
 #
 # The reason is `postUpgradeTasks` in renovate.json: Renovate runs
-# ./scripts/render-dist.sh before it commits, so a version bump arrives with
+# ./scripts/render/render-dist.sh before it commits, so a version bump arrives with
 # manifests/dist/ already regenerated and `dist-verify` green. postUpgradeTasks
 # is a self-hosted-only feature, and without it every Renovate PR would fail
 # dist-verify until a human re-rendered the tree.

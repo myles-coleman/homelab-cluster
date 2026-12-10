@@ -38,4 +38,4 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: ./scripts/verify-app-installation-scope.sh
+        run: ./scripts/verify/verify-app-installation-scope.sh

@@ -3,7 +3,7 @@
 What happens when a household member signs in with Google for the first time,
 how to give them access, and why that is still a deliberate per-user step.
 
-Run `scripts/onboard-user.sh <username-or-email>` to do the whole thing. The
+Run `scripts/ops/onboard-user.sh <username-or-email>` to do the whole thing. The
 sections below explain the model, the manual checks, and the failure modes.
 
 ## How access works
@@ -47,7 +47,7 @@ script when unsure.
 2. Run the script:
 
    ```bash
-   scripts/onboard-user.sh tayaricoleman22@gmail.com
+   scripts/ops/onboard-user.sh tayaricoleman22@gmail.com
    ```
 
    It adds the user to `homelab` in Authentik (idempotent), and if an Open
@@ -92,7 +92,7 @@ request with the Authentik username:
 ## Revoke
 
 ```bash
-scripts/onboard-user.sh tayaricoleman22@gmail.com --revoke
+scripts/ops/onboard-user.sh tayaricoleman22@gmail.com --revoke
 ```
 
 This removes the user from `homelab` (so the forward-auth gate refuses new

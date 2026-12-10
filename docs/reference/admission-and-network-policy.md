@@ -30,7 +30,7 @@ per line with a comment naming the measured violation. They are not a label
 selector, so adding one is a reviewed line in a manifest.
 
 **Check before promoting a rule.** `task admission` runs
-`scripts/verify-admission-policy.sh`: server-side dry-run only, one bad pod per
+`scripts/verify/verify-admission-policy.sh`: server-side dry-run only, one bad pod per
 rule, one exempt pod per rule, a re-submission of every running pod under a fresh
 name, and a re-submission of every `Pod` object in `manifests/dist/` — including
 Helm test hooks that are not running. A rule may be promoted from `Audit, Warn`
@@ -95,7 +95,7 @@ in every namespace, which is why its namespace is fenced to the API server.
 
 **Pod Security labels are measured, never guessed.** Every repo-managed
 namespace carries `pod-security.kubernetes.io/{enforce,audit,warn}`. The level is
-derived by `scripts/audit-pss.py` from **both** live pods and rendered templates:
+derived by `scripts/verify/audit-pss.py` from **both** live pods and rendered templates:
 `baseline` when both are clean, `privileged` when either has a host-level
 requirement, and `restricted` is kept only where the workloads actually satisfy
 it (the five `agent-*` namespaces).

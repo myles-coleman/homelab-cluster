@@ -30,7 +30,7 @@ task tools       # compare local kustomize/helm versions with tools.env
 - `manifests/dist/` — **generated** rendered objects; this is what ArgoCD applies.
 - `manifests/bootstrap/` — **generated** ArgoCD `Application` objects.
 - `tests/policy/`, `tests/fixtures/` — advisory Conftest rules and their proofs.
-- `scripts/` — render, verify, admission, and service generators.
+- `scripts/` — grouped by purpose (`render/`, `verify/`, `ops/`, `ci/`); see `scripts/README.md`.
 - `docs/` — architecture, guides, reference, and operator runbooks.
 
 ## Non-negotiables
@@ -82,6 +82,7 @@ task tools       # compare local kustomize/helm versions with tools.env
 - SDD specs, proofs, and research live in the vault at
   `~/ai-artifacts-vault/homelab-cluster/`, not in this repository's `docs/`.
 - The agent broker's **source** is `myles-coleman/agent-security`; this repository owns its
-  manifests, digest pins, and live verification (`./scripts/verify-agent-broker.sh`).
+  manifests, digest pins, and live verification (`./scripts/verify/verify-agent-broker.sh`).
+- CA and GitHub App key rotation: [runbook](docs/operator-guide/runbooks/agent-mtls-rotation.md), [encryption record](docs/operator-guide/runbooks/agent-secret-encryption.md); rotate on the 90-day cadence or on suspected exposure.
 - The agent sandbox is untrusted. Do not add egress, credentials, or writable mounts to it without
   a spec and a security review.

@@ -51,7 +51,7 @@ jobs:
           conftest --version
 
       - name: Fixtures
-        run: ./scripts/test-conftest.sh --fixtures
+        run: ./scripts/verify/test-conftest.sh --fixtures
 
   advisory:
     name: conftest-advisory
@@ -87,11 +87,11 @@ jobs:
       - name: Advisory report (JUnit)
         # --junit exits 0 for policy findings and non-zero only for an execution
         # error, so a finding does not turn the job red.
-        run: ./scripts/test-conftest.sh --junit reports/conftest.xml
+        run: ./scripts/verify/test-conftest.sh --junit reports/conftest.xml
 
       - name: Render summary
         run: |
-          python3 scripts/conftest-summary.py reports/conftest.xml \
+          python3 scripts/ci/conftest-summary.py reports/conftest.xml \
             --github-summary --markdown reports/conftest-comment.md
 
       - name: Upload JUnit report

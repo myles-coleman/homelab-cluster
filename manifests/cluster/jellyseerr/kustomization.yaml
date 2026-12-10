@@ -1,7 +1,7 @@
 # Seerr lives in a directory called jellyseerr, and that is not an oversight.
 #
 # The ArgoCD Application generated for a service is named after this directory
-# (scripts/generate-apps.sh), and every generated Application carries
+# (scripts/render/generate-apps.sh), and every generated Application carries
 # `resources-finalizer.argocd.argoproj.io`. Renaming the directory therefore
 # deletes the old Application, and the finalizer cascade-deletes every object it
 # tracks - including this namespace and its PVC, which `Prune=false` does not

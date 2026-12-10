@@ -28,4 +28,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify GitHub settings
-        run: ./scripts/verify-github-settings.sh --ci
+        run: ./scripts/verify/verify-github-settings.sh --ci

@@ -11,7 +11,7 @@
 # a registry, which is what makes `dist/` a pure function of the repository.
 #
 # Usage:
-#   ./scripts/pin-digests.sh [--scope plain|chart|all]
+#   ./scripts/ops/pin-digests.sh [--scope plain|chart|all]
 #
 # Output: service <TAB> old-ref <TAB> pinned-ref <TAB> arm64
 #
@@ -20,7 +20,7 @@
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CLUSTER_KUSTOMIZATION="${ROOT}/manifests/cluster/kustomization.yaml"
 SCOPE="all"
 
