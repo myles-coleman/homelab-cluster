@@ -13,6 +13,7 @@ ArgoCD uses **sync waves** to control the order in which services are deployed. 
 | 3 | longhorn | Storage | Distributed storage must be available before any service with PVCs |
 | 4 | dex | Authentication | OIDC must be ready before ArgoCD UI needs authentication |
 | 10 | *(all others)* | Applications | Default wave for application workloads |
+| 90 | argocd | Self-management | Applied last: a chart change rolls the controller and repo-server that execute the sync, so the restart is absorbed by the retry backoff instead of interrupting another wave |
 
 ## Dependency Chain
 
@@ -34,6 +35,10 @@ Wave 4: dex
    ▼
 Wave 10: sonarr, radarr, prowlarr, ...
          (application workloads)
+   │
+   ▼
+Wave 90: argocd
+         (self-management runs last, after the controller's work is done)
 ```
 
 ## How Waves Are Assigned
@@ -48,6 +53,8 @@ sync_wave_map["traefik"]="2"
 sync_wave_map["metallb"]="2"
 sync_wave_map["longhorn"]="3"
 sync_wave_map["dex"]="4"
+# ArgoCD self-management runs last; see scripts/render/generate-apps.sh.
+sync_wave_map["argocd"]="90"
 # All other services default to wave 10
 ```
 

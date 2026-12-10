@@ -1,0 +1,122 @@
+# ArgoCD Helm chart values.
+#
+# This file, not the Terraform seed, is the source of truth for the running
+# install. `task helm argocd` renders helm-chart.yaml, `task render` publishes
+# manifests/dist/argocd, and the `argocd` Application applies it like any other
+# service. modules/argocd-install in myles-coleman/homelab-terraform is only the
+# one-time seed for a cold cluster: it is excluded from CI's apply queue so the
+# two never write the same objects.
+
+# Chart 10.0.0 flipped this default to true, so the upgrade created six
+# NetworkPolicies in the argocd namespace. The cluster CNI is k3s' embedded
+# flannel, which only accepts NetworkPolicy objects and does not enforce them,
+# so they are inert today. Declared here so the change is a reviewed line
+# instead of a silent chart-default shift; set false to opt out.
+global:
+  networkPolicy:
+    create: true
+
+  # Every ArgoCD component (server, controller, repo-server, applicationset,
+  # notifications, and dex's init image) reads this one repository/tag. The
+  # digest is appended to the tag because the chart renders `repository:tag`
+  # rather than a separate digest field, and dist/ requires every image pinned.
+  # The tag must match the chart's appVersion in helmfile.yaml (chart 10.11.7 ->
+  # v3.5.7); a chart bump that does not move this pin ships the old binary.
+  image:
+    repository: quay.io/argoproj/argocd
+    tag: v3.5.7@sha256:16df57da6f223808d204cd94c67c929b931fa01670b91b0b3a2298c4647de0db
+
+server:
+  replicas: 1
+  metrics:
+    enabled: true
+
+controller:
+  replicas: 1
+  metrics:
+    enabled: true
+
+repoServer:
+  replicas: 1
+  metrics:
+    enabled: true
+
+dex:
+  metrics:
+    enabled: true
+  image:
+    repository: ghcr.io/dexidp/dex
+    tag: v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
+
+redis:
+  image:
+    repository: ecr-public.aws.com/docker/library/redis
+    tag: 8.6.4-alpine@sha256:2cc044fc5a07c9b701f8f1255a309ae9ad7856e694ac03513bf3648c01e40763
+
+# The ArgoCD CRDs are the one part of this release whose accidental deletion is
+# unrecoverable: pruning the Application CRD deletes every Application object,
+# including this one. Keep them out of prune. ServerSideApply stays because the
+# chart sets it as its own default annotation.
+crds:
+  annotations:
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false
+
+# configs.secret.extra must stay non-empty. The chart's argocd-secret template
+# only emits a `data:` block when one of its configs.secret.* values is set (see
+# templates/argocd-configs/argocd-secret.yaml and its warning "Setting a blank
+# data again will wipe admin password/key/cert"). With an empty extra the
+# rendered Secret carries no data at all, and Helm's three-way merge nulls the
+# whole map - which deletes server.secretkey, the key ArgoCD generates for
+# itself on first start and every component reads. That is exactly what happened
+# when the client secret was moved to ESO: dex crashlooped on
+# "server.secretkey is missing". The clientID below is not a secret; it is kept
+# to hold the data block open. clientSecret stays owned by the ExternalSecret.
+configs:
+  secret:
+    # The chart's argocd-secret template is gated on this key under configs.
+    createSecret: false
+    extra:
+      oidc.sso.clientID: argocd
+
+  cm:
+    exec.enabled: true
+    admin.enabled: true
+    accounts.admin: apiKey
+
+    url: https://argocd.cowlab.org
+    oidc.config: |
+      name: Dex
+      issuer: https://dex.cowlab.org/dex
+      clientID: argocd
+      clientSecret: $oidc.sso.clientSecret
+      requestedScopes: ["openid", "profile", "email", "groups"]
+
+      allowedAudiences:
+      - argocd
+      - kubernetes
+
+  rbac:
+    policy.csv: |
+      g, myles-coleman, role:admin
+      g, Cgg0NDUwNTg1NRIGZ2l0aHVi, role:admin
+    policy.default: role:readonly
+
+  params:
+    "server.insecure": true
+
+# This chart renders argocd-secret from configs.secret.* only: it never renders
+# server.secretkey, and it renders admin.password only when
+# configs.secret.argocdServerAdminPassword is set. Both are instead written into
+# the live Secret by argocd-server at startup (InitializeSettings). With a
+# `helm upgrade --force` - what the Terraform seed used to do - helm replaces
+# every object in the release instead of patching it, so an apply rebuilt the
+# Secret's data from the manifest and dropped those keys, which surfaced as
+# "server.secretkey is missing" on every API call that loads settings.
+#
+# configs.secret.createSecret: false drops the Secret from the rendered
+# manifest, which is what keeps the chart off it. The key is nested under
+# configs - a top-level `secret.createSecret` is silently ignored by the chart
+# and leaves argocd-secret in the release, which is how the Terraform seed used
+# to wipe server.secretkey on every `helm upgrade --force`. The ExternalSecret in
+# manifests/cluster/argocd-secret owns all of the Secret's data; nothing in
+# dist/ tracks it, so no Application can prune or replace it either.

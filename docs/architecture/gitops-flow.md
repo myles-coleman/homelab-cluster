@@ -39,9 +39,12 @@ flowchart TB
 
 The cluster uses a layered bootstrap approach to manage all services through ArgoCD:
 
-1. **ArgoCD install** — ArgoCD itself is installed outside this repository and is **not** GitOps-managed: there is no `argocd` directory under `manifests/cluster/` and no Application for it. Rebuilding a cluster means installing ArgoCD first, then applying the bootstrap Application.
-2. **Bootstrap Application** — An ArgoCD Application pointing at `manifests/bootstrap/`, which lists all individual `*-app.yaml` files
-3. **Per-service Applications** — Each `*-app.yaml` is an ArgoCD Application that syncs the corresponding `manifests/dist/<service>/` directory to the cluster
+1. **ArgoCD seed** — a cold cluster has no ArgoCD, so `modules/argocd-install` in `homelab-terraform` installs it once with Helm. That unit is excluded from CI's apply queue: after the first sync the seed and ArgoCD would be two writers of the same objects. It is the disaster-recovery path, not the steady state.
+2. **ArgoCD self-management** — from then on ArgoCD owns its own install like every other service: `manifests/cluster/argocd/` renders to `manifests/dist/argocd/`, and the generated `argocd` Application applies it with `selfHeal`. The Helm release name and the Application name are both `argocd`, so the tracking label Helm already set matches and adoption is a label-only diff.
+3. **Bootstrap Application** — An ArgoCD Application pointing at `manifests/bootstrap/`, which lists all individual `*-app.yaml` files. It runs under a bounded AppProject and, with `selfHeal`, recreates a child Application that is deleted.
+4. **Per-service Applications** — Each `*-app.yaml` is an ArgoCD Application that syncs the corresponding `manifests/dist/<service>/` directory to the cluster
+
+What self-management does not solve: deleting the `argocd` namespace, or a broken `argocd-cm`/RBAC commit, removes the thing that would reconcile it. The seed is the recovery path for both.
 
 ### How Applications Are Generated
 
@@ -64,6 +67,7 @@ ArgoCD deploys services in wave order (lower numbers first). This ensures depend
 | 3 | longhorn | Storage layer for persistent workloads |
 | 4 | dex | Authentication (OIDC for ArgoCD) |
 | 10 | All application workloads | Default wave for apps (sonarr, radarr, prowlarr, etc.) |
+| 90 | argocd | ArgoCD self-management, applied last so a controller rollout cannot interrupt the rest of the sync |
 
 See [Sync Wave Reference](../reference/sync-wave-reference.md) for detailed documentation.
 
@@ -83,6 +87,6 @@ All applications are configured with:
 | `generate-apps.yml` | Changes to `manifests/cluster/**` | Runs `scripts/render/generate-apps.sh` to regenerate ArgoCD Application YAMLs |
 | `release.yaml` | Any push to `main` | Semantic release (versioning + changelog) |
 
-Infrastructure changes do not flow through this repository. ArgoCD installation, Cloudflare
+Infrastructure changes do not flow through this repository. Cloudflare
 DNS and tunnel rules, Longhorn backup buckets, Authentik configuration and Tailscale ACLs are
-Terragrunt units in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform), which has its own `deploy.yaml` (plan on PR, apply on merge to `main`).
+Terragrunt units in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform), which has its own `deploy.yaml` (plan on PR, apply on merge to `main`). ArgoCD is the exception in both directions: its seed is a Terraform unit that is excluded from CI's apply queue, and its steady state is `manifests/cluster/argocd/` here.

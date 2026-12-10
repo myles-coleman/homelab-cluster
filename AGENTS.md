@@ -48,6 +48,11 @@ task tools       # compare local kustomize/helm versions with tools.env
 7. **Pull requests are the only path to `main`.** Do not push to `main`, force-push, or merge a red PR.
 8. **A merge to `homelab-cluster` can reconcile the cluster**, including the host that runs the
    sandbox; review the diff with that blast radius in mind.
+9. **ArgoCD manages its own install.** Change `manifests/cluster/argocd/` and re-render, never
+   the Terraform seed, when changing the running ArgoCD. The seed in `homelab-terraform` is
+   excluded from CI's apply queue and exists only to rebuild a cold cluster. The `argocd`
+   Application carries no cascade finalizer and the ArgoCD CRDs are `Prune=false` on purpose —
+   do not "fix" either.
 
 ## Change workflow
 

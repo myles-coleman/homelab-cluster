@@ -5,13 +5,17 @@ This page documents the key infrastructure services that support the cluster. Th
 ## ArgoCD
 
 - **Purpose**: GitOps continuous delivery — syncs Kubernetes manifests from this repository to the cluster
-- **Deployment**: Installed outside this repository by the `argocd-install` unit in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform); ArgoCD is not GitOps-managed and has no manifests or Application in this repo
+- **Deployment**: Helm chart rendered into `manifests/cluster/argocd/helm-chart.yaml` and applied by the `argocd` Application. ArgoCD manages its own install; `modules/argocd-install` in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform) is only the seed for a cold cluster and is excluded from CI's apply queue
 - **Namespace**: `argocd`
+- **Sync wave**: 90 (last, so a controller rollout cannot interrupt the rest of a sync)
 - **URL**: [argocd.cowlab.org](https://argocd.cowlab.org)
 - **Authentication**: Dex OIDC connector (integrated with Authentik)
 - **Key config**: RBAC policies, metrics enabled, automated sync with prune and self-heal
+- **Self-management limits**: the `argocd` Application has no cascade finalizer and the ArgoCD CRDs carry `Prune=false`. Deleting the `argocd` namespace, or committing a broken `argocd-cm`/RBAC policy, still requires the Terraform seed — nothing running inside ArgoCD can reconcile its own removal
 
-The bootstrap Application is created by the `argocd-configure` unit in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform) and points ArgoCD at `manifests/bootstrap/`.
+The `bootstrap` Application is created by the `argocd-configure` unit in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform) and points ArgoCD at `manifests/bootstrap/`. It runs under a bounded `AppProject` and self-heals a deleted child Application.
+
+Adoption, day-to-day changes, and recovery are in the [ArgoCD self-management runbook](../operator-guide/runbooks/argocd-self-management.md).
 
 ## Traefik
 
