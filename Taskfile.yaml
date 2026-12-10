@@ -52,15 +52,6 @@ tasks:
       - ./scripts/verify-dist.py --report
       - ./scripts/verify-dist.py --check-protected
 
-  test:
-    desc: Run the agent-broker Go tests
-    summary: |
-      The Go suite the agent-broker CI job runs. Needs Go 1.26 on PATH
-      (`nix shell nixpkgs#go` works); run it from the repository root.
-    dir: services/agent-broker
-    cmds:
-      - go test ./...
-
   pins:
     desc: Report every rendered image that is not digest-pinned
     summary: |

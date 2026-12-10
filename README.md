@@ -51,7 +51,6 @@ renders `manifests/dist/` and applies every invariant, exactly as CI does.
 ```bash
 task bootstrap
 task check
-task test         # the agent-broker Go suite
 ```
 
 ## AI-Assisted Development
