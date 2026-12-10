@@ -2,7 +2,7 @@
 #
 # An entry here is a decision that a reference cannot be pinned today, with the
 # reason and the follow-up. Blank entries with no reason fail verification, and
-# growing this file past MAX_REFS (scripts/verify-dist.py) is a deliberate edit
+# growing this file past MAX_REFS (scripts/verify/verify-dist.py) is a deliberate edit
 # rather than a side effect of fixing one service.
 #
 # MAX_REFS: 0
@@ -11,4 +11,4 @@
 # entries were the chart-hardcoded busybox:1.35 Helm test-hook Pods in signoz and
 # signoz-k8s-infra, which each service's kustomization now deletes, and one
 # private GHCR tag from a removed service. Adding an entry means raising
-# MAX_ALLOWLIST in scripts/verify-dist.py in the same change.
+# MAX_ALLOWLIST in scripts/verify/verify-dist.py in the same change.

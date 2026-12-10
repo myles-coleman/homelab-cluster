@@ -2,8 +2,8 @@ version: '3'
 
 # Entry point for the dist/ pipeline.
 #
-# These targets are a facade: the work lives in scripts/render-dist.sh,
-# scripts/split-manifests.py and scripts/verify-dist.py. Nothing is reimplemented
+# These targets are a facade: the work lives in scripts/render/render-dist.sh,
+# scripts/render/split-manifests.py and scripts/verify/verify-dist.py. Nothing is reimplemented
 # here, so the behaviour a contributor runs locally is the same code CI runs, and
 # `task --list` is the index the repository otherwise lacks.
 #
@@ -29,7 +29,7 @@ tasks:
       then swaps the whole tree in. Requires the kustomize version pinned in
       scripts/tools.env; the script refuses to run on a mismatch.
     cmds:
-      - ./scripts/render-dist.sh
+      - ./scripts/render/render-dist.sh
 
   check:
     desc: Render, then verify — exactly what CI runs
@@ -39,9 +39,9 @@ tasks:
       images pinned, object sets equal, bodies equal modulo digests, and
       data-bearing objects unprunable.
     cmds:
-      - ./scripts/render-dist.sh --check
-      - ./scripts/verify-dist.py
-      - ./scripts/verify-dist.py --check-protected
+      - ./scripts/render/render-dist.sh --check
+      - ./scripts/verify/verify-dist.py
+      - ./scripts/verify/verify-dist.py --check-protected
 
   verify:
     desc: Apply the invariants to the committed dist/ without rendering
@@ -49,8 +49,8 @@ tasks:
       For reviewing a tree someone else produced. Skips the freshness check by
       design, so it cannot tell you dist/ is stale — use `task check` for that.
     cmds:
-      - ./scripts/verify-dist.py --report
-      - ./scripts/verify-dist.py --check-protected
+      - ./scripts/verify/verify-dist.py --report
+      - ./scripts/verify/verify-dist.py --check-protected
 
   pins:
     desc: Report every rendered image that is not digest-pinned
@@ -58,17 +58,17 @@ tasks:
       Report-only: resolves tags against the registries and prints an old → new
       table. Writes no files. Not used by CI, and not used by the renderer.
     cmds:
-      - ./scripts/pin-digests.sh --scope all
+      - ./scripts/ops/pin-digests.sh --scope all
 
   pins-check:
     desc: Test the chart-bump unpinned-image pre-check
     summary: |
-      Fixtures for scripts/report-new-unpinned-images.sh, which
+      Fixtures for scripts/ops/report-new-unpinned-images.sh, which
       render-helm-charts.sh runs after every chart render. Proves it reports a
       reference a bump introduced, and stays quiet for one that was already
       unpinned or for a block-style image mapping.
     cmds:
-      - ./scripts/test-report-new-unpinned-images.sh
+      - ./scripts/verify/test-report-new-unpinned-images.sh
 
   bootstrap:
     desc: Regenerate manifests/bootstrap/ from the cluster kustomization
@@ -76,7 +76,7 @@ tasks:
       Emits one ArgoCD Application per service listed in resources:. Never edit
       manifests/bootstrap/*-app.yaml by hand.
     cmds:
-      - ./scripts/generate-apps.sh
+      - ./scripts/render/generate-apps.sh
 
   admission:
     desc: Prove the admission policies fire, and only where they should
@@ -85,7 +85,7 @@ tasks:
       pod per rule, one exempt pod per rule, and a copy of every running pod.
       Run before promoting a rule to Deny and again afterwards.
     cmds:
-      - ./scripts/verify-admission-policy.sh
+      - ./scripts/verify/verify-admission-policy.sh
 
   pss:
     desc: Check every namespace's Pod Security label against its workloads
@@ -94,12 +94,12 @@ tasks:
       enforce label, when baseline workloads are labelled privileged, or when a
       restricted label is not actually satisfied.
     cmds:
-      - python3 scripts/audit-pss.py --check
+      - python3 scripts/verify/audit-pss.py --check
 
   netpol:
     desc: Check the NetworkPolicy components build and inherit a namespace
     cmds:
-      - ./scripts/check-netpol-components.sh
+      - ./scripts/verify/check-netpol-components.sh
 
   conftest:
     desc: Run the advisory Conftest suite (fixtures + dist report)
@@ -107,7 +107,7 @@ tasks:
       Fixtures prove each policy fires; the report is advisory and expected to
       be noisy on the current tree. Not a merge gate.
     cmds:
-      - ./scripts/test-conftest.sh --all
+      - ./scripts/verify/test-conftest.sh --all
 
   helm:
     desc: Re-render one chart's generated output (task helm SERVICE=<name>)

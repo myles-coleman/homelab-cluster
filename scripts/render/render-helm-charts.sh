@@ -22,12 +22,12 @@
 # diff and dist-verify remains the gate. See issue #216.
 #
 # Usage:
-#   ./scripts/render-helm-charts.sh                # services whose chart inputs changed
-#   ./scripts/render-helm-charts.sh <service> ...  # render these explicitly
+#   ./scripts/render/render-helm-charts.sh                # services whose chart inputs changed
+#   ./scripts/render/render-helm-charts.sh <service> ...  # render these explicitly
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 # shellcheck disable=SC1091
 source "${ROOT}/scripts/tools.env"
@@ -124,7 +124,7 @@ for svc in "${services[@]}"; do
   old_chart="$(mktemp)"
   if git -C "${ROOT}" show "HEAD:manifests/cluster/${svc}/${out}" > "${old_chart}" 2>/dev/null; then
     rc=0
-    "${ROOT}/scripts/report-new-unpinned-images.sh" "${svc}" "${old_chart}" "${dir}/${out}" || rc=$?
+    "${ROOT}/scripts/ops/report-new-unpinned-images.sh" "${svc}" "${old_chart}" "${dir}/${out}" || rc=$?
     case "${rc}" in
       0) ;;
       1) warned=1 ;;

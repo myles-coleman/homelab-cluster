@@ -16,11 +16,11 @@
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${ROOT}"
 
 # shellcheck disable=SC1091
-. ./scripts/tools.env
+. "${ROOT}/scripts/tools.env"
 
 if ! command -v conftest >/dev/null 2>&1; then
   echo "test-conftest: conftest not found. Install ${CONFTEST_VERSION} (scripts/tools.env)." >&2

@@ -27,4 +27,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify operator runbooks
-        run: ./scripts/verify-runbooks.sh
+        run: ./scripts/verify/verify-runbooks.sh

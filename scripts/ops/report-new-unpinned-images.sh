@@ -10,12 +10,12 @@
 # reference or a deliberate pin does not drown the signal.
 #
 # It is intentionally text-based and dependency-free: it runs inside Renovate's
-# postUpgradeTasks, where PyYAML is not installed. `scripts/verify-dist.py`
+# postUpgradeTasks, where PyYAML is not installed. `scripts/verify/verify-dist.py`
 # remains the authority on what is pinned; this is an early warning, not a
 # second gate.
 #
 # Usage:
-#   ./scripts/report-new-unpinned-images.sh <service> <old-chart> <new-chart>
+#   ./scripts/ops/report-new-unpinned-images.sh <service> <old-chart> <new-chart>
 #
 # <old-chart> may be /dev/null or a missing path when there is no previous
 # render. Exit 0 when the bump introduced nothing unpinned, 1 when it did.
@@ -84,6 +84,6 @@ cat >&2 <<EOF
     - pin each image in manifests/cluster/${svc}/values.yaml (or drop the object
       from the service's kustomization output if it is not wanted), then
     - run \`task helm SERVICE=${svc}\`, then \`task check\`.
-  \`./scripts/pin-digests.sh --scope chart\` prints the tag -> digest mapping.
+  \`./scripts/ops/pin-digests.sh --scope chart\` prints the tag -> digest mapping.
 EOF
 exit 1

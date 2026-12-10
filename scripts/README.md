@@ -1,0 +1,22 @@
+# scripts/
+
+Tooling is grouped by what it does. Run it from the repository root, normally
+through `task`; the paths below are the direct entry points.
+
+| Directory | Purpose | Entry points |
+| --- | --- | --- |
+| `render/` | Generate committed artifacts from source manifests | `generate-apps.sh`, `render-dist.sh`, `render-helm-charts.sh`, `split-manifests.py` |
+| `verify/` | Read-only checks, dry-runs, and their fixtures | `verify-dist.py`, `verify-admission-policy.sh`, `audit-pss.py`, `check-netpol-components.sh`, `verify-agent-broker.sh`, `verify-app-installation-scope.sh`, `verify-github-settings.sh`, `verify-runbooks.sh`, `test-conftest.sh`, `test-report-new-unpinned-images.sh` |
+| `ops/` | Operator-run maintenance commands | `apply-rulesets.sh`, `onboard-user.sh`, `pin-digests.sh`, `report-new-unpinned-images.sh` |
+| `ci/` | Workflow-only helpers | `conftest-summary.py` |
+| `rulesets/` | Canonical ruleset JSON applied by `ops/apply-rulesets.sh` | `homelab-cluster-main.json`, `nixos-main.json` |
+
+Shared configuration stays at this level:
+
+- `tools.env` — pinned kustomize, helm, helmfile, conftest, kubeconform, and PyYAML versions.
+  Every script that needs one sources this file.
+- `dist-allowlist.txt` — exact image references allowed to remain unpinned in `dist/`.
+
+`render-dist.sh`, `generate-apps.sh`, and the verification scripts resolve the repository root
+from their own location, so they work from any working directory. `task` remains the supported
+interface and is what CI calls.

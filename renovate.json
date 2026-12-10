@@ -10,8 +10,8 @@
   "rebaseWhen": "conflicted",
   "postUpgradeTasks": {
     "commands": [
-      "./scripts/render-helm-charts.sh",
-      "./scripts/render-dist.sh"
+      "./scripts/render/render-helm-charts.sh",
+      "./scripts/render/render-dist.sh"
     ],
     "fileFilters": [
       "manifests/cluster/**/helm-chart.yaml",

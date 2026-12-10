@@ -2,7 +2,7 @@
 # verify-agent-broker.sh — one numbered assertion per Unit 1 infrastructure
 # requirement (spec 30). Read-only: every kubectl call here is get/exec/auth can-i.
 #
-# Usage: ./scripts/verify-agent-broker.sh
+# Usage: ./scripts/verify/verify-agent-broker.sh
 # Exit:  0 only when every assertion passes; non-zero on the first failure.
 set -euo pipefail
 
