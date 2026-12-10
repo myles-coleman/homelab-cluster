@@ -39,9 +39,10 @@ GitHub. There is no generated site: it was removed along with the MkDocs build
 and the GitHub Pages workflow, so `docs.cowlab.org` is no longer updated.
 
 - [Architecture](docs/architecture/) — Cluster topology, GitOps flow, infrastructure components
-- [Guides](docs/guides/) — Adding services, managing secrets, DNS and ingress
+- [Guides](docs/guides/) — Adding services, secrets, DNS and ingress, remote Homepage, debugging
 - [Operator Guide](docs/operator-guide/) — Terraform modules, backup/restore runbooks
-- [Reference](docs/reference/) — Service catalog, sync wave reference
+- [Reference](docs/reference/) — Repository layout, admission and network policy, manifest
+  patterns, sensitive values, service catalog, sync waves
 
 ## Local setup
 
