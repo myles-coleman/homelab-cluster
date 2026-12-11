@@ -44,6 +44,19 @@ postgresql:
       enabled: true
       storageClass: "longhorn"
       size: 8Gi
+    # Requests and limits added 2026-12-10. This container shipped with neither,
+    # so the scheduler treated a database as free: it sat on node2 next to
+    # 2.9 GiB of other requests on a node with 3.1 GiB allocatable, and could
+    # then consume unbounded memory. Measured 135 MiB steady state; 1 GiB is the
+    # ceiling for a vacuum/autovacuum burst. No CPU limit on purpose — a
+    # throttled postgres stalls authentik's login path, and the request is what
+    # the scheduler accounts for.
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"
+      limits:
+        memory: "1Gi"
 
 server:
   enabled: true

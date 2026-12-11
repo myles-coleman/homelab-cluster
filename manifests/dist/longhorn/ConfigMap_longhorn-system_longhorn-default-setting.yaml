@@ -1,6 +1,7 @@
 apiVersion: v1
 data:
   default-setting.yaml: |-
+    replica-auto-balance: "least-effort"
     priority-class: "longhorn-critical"
     disable-revision-counter: "{\"v1\":\"true\"}"
 kind: ConfigMap

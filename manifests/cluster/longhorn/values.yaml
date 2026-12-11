@@ -14,6 +14,15 @@ defaultBackupStore:
 persistence:
   defaultClassReplicaCount: 2
 
+# Replica placement. `least-effort` biases a *new* replica onto the least-loaded
+# disk and never moves an existing one, so it cannot start a rebuild storm on a
+# cluster that is already memory-tight. Measured 2026-12-10, per 233 GiB disk:
+#   node1 85 GiB scheduled · node2 146 GiB · node3 102 GiB · node4 79 GiB
+# A third replica is not affordable until the volume requests come down; see
+# docs/architecture/cluster-topology.md.
+defaultSettings:
+  replicaAutoBalance: "least-effort"
+
 # Digest pins (spec 06 task 2.0). Only the components rendered by the active
 # services are pinned; the chart renders `repository:tag`, so the digest is a
 # tag suffix rather than a separate field.

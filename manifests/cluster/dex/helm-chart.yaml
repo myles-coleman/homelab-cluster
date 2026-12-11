@@ -178,7 +178,9 @@ spec:
               path: /healthz/ready
               port: telemetry
           resources:
-            {}
+            requests:
+              cpu: 10m
+              memory: 64Mi
           volumeMounts:
             - name: config
               mountPath: /etc/dex
