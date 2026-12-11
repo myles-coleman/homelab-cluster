@@ -10,3 +10,43 @@ resources:
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:
   - ../_prune-protection
+
+# The redis password init is a Helm pre-install/pre-upgrade hook. ArgoCD runs it
+# as a PreSync hook on every sync, but the chart's only delete policy is
+# `before-hook-creation`, so the Job, ServiceAccount, Role and RoleBinding stay
+# behind afterwards. They are not part of the desired state, so ArgoCD marks them
+# `requiresPruning` and the Application never returns to Synced.
+#
+# `hook-succeeded` makes ArgoCD delete them after a successful sync. The next
+# sync recreates them, so the argocd-redis Secret is still re-derived if it is
+# ever lost - the hook is what makes that secret self-healing, which is why the
+# chart's redisSecretInit is left enabled rather than disabled.
+patches:
+  - target:
+      kind: ServiceAccount
+      name: argocd-redis-secret-init
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/helm.sh~1hook-delete-policy
+        value: before-hook-creation,hook-succeeded
+  - target:
+      kind: Role
+      name: argocd-redis-secret-init
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/helm.sh~1hook-delete-policy
+        value: before-hook-creation,hook-succeeded
+  - target:
+      kind: RoleBinding
+      name: argocd-redis-secret-init
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/helm.sh~1hook-delete-policy
+        value: before-hook-creation,hook-succeeded
+  - target:
+      kind: Job
+      name: argocd-redis-secret-init
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/helm.sh~1hook-delete-policy
+        value: before-hook-creation,hook-succeeded
