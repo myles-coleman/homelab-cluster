@@ -86,6 +86,7 @@ metadata:
     app.kubernetes.io/version: v1.11.2
 data:
   default-setting.yaml: |-
+    replica-auto-balance: "least-effort"
     priority-class: "longhorn-critical"
     disable-revision-counter: "{\"v1\":\"true\"}"
 ---

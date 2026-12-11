@@ -38,6 +38,14 @@ securityContext:
 ingress:
   enabled: false
 
+# Node accounting (2026-12-10). Dex shipped with no requests, so the scheduler
+# counted both replicas as free; one landed on node3 while it was at 99% of its
+# 3125 MiB allocatable. Requests only.
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+
 topologySpreadConstraints:
 - maxSkew: 1
   topologyKey: topology.kubernetes.io/zone

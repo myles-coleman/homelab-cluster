@@ -13349,6 +13349,10 @@ spec:
               path: /readyz
             initialDelaySeconds: 20
             periodSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
 ---
 # Source: external-secrets/templates/deployment.yaml
 apiVersion: apps/v1
@@ -13404,6 +13408,10 @@ spec:
             - containerPort: 8080
               protocol: TCP
               name: metrics
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
       dnsPolicy: ClusterFirst
 ---
 # Source: external-secrets/templates/webhook-deployment.yaml
@@ -13475,6 +13483,10 @@ spec:
               path: /readyz
             initialDelaySeconds: 20
             periodSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
           volumeMounts:
             - name: certs
               mountPath: /tmp/certs

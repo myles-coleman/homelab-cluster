@@ -755,6 +755,12 @@ spec:
                 - |
                   exec pg_isready -U "authentik" -d "dbname=authentik" -h 127.0.0.1 -p 5432
                   [ -f /opt/bitnami/postgresql/tmp/.initialized ] || [ -f /bitnami/postgresql/.initialized ]
+          resources:
+            limits:
+              memory: 1Gi
+            requests:
+              cpu: 100m
+              memory: 256Mi
           volumeMounts:
             - name: empty-dir
               mountPath: /tmp
