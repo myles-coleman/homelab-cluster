@@ -20,6 +20,7 @@ task admission   # prove the admission rules fire (server-side dry-run, no write
 task pss         # check namespace Pod Security labels against their workloads
 task netpol      # check NetworkPolicy components build and inherit the namespace
 task conftest    # advisory Rego fixtures + report (not a merge gate)
+task ci          # test the workflow helper scripts in scripts/ci/
 task pins        # report unpinned images (report-only)
 task tools       # compare local kustomize/helm versions with tools.env
 ```
