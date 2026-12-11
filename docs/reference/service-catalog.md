@@ -13,6 +13,7 @@ This catalog lists all services defined in `manifests/cluster/`. The **source of
 | longhorn | longhorn | 3 | longhorn.cowlab.org | Yes | Helm | Distributed block storage with S3 backup |
 | dex | dex | 4 | — | No | Helm | OIDC connector for ArgoCD authentication |
 | authentik | authentik | 4 | auth.cowlab.org | Yes | Helm | Identity provider; forward-auth gate for every gated host |
+| argocd | argocd | 90 | argocd.cowlab.org | No | Helm | GitOps controller; manages its own install from `manifests/dist/argocd` (Terraform only seeds a cold cluster) |
 | sonarr | sonarr | 10 | sonarr.cowlab.org | Yes | Raw | TV show management and download automation |
 | radarr | radarr | 10 | radarr.cowlab.org | Yes | Raw | Movie management and download automation |
 | lidarr | lidarr | 10 | lidarr.cowlab.org | Yes | Raw | Music management and download automation |

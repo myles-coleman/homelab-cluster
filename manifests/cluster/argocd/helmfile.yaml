@@ -1,0 +1,17 @@
+repositories:
+  - name: argo
+    url: https://argoproj.github.io/argo-helm
+
+releases:
+  - name: argocd
+    namespace: argocd
+    chart: argo/argo-cd
+    # 10.11.7 is the newest chart whose appVersion is ArgoCD v3.5.7; chart
+    # 10.12.0 and later already track v3.6.x. values.yaml pins the matching
+    # v3.5.7 image by digest because dist/ requires every image pinned, so a
+    # chart bump and that image pin have to move together - Renovate proposes
+    # both, and `task helm argocd` re-renders helm-chart.yaml so the change
+    # reaches the cluster as a reviewable diff.
+    version: 10.11.7
+    values:
+      - values.yaml

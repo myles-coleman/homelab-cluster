@@ -1,0 +1,15 @@
+# Declared so a cold seed and the steady state agree, and so the namespace's
+# metadata is a reviewed line. This is not a recovery mechanism: if the
+# namespace is deleted, the `argocd` Application inside it goes too, and only
+# the Terraform seed can rebuild the install.
+#
+# No pod-security.kubernetes.io/enforce label on purpose. scripts/verify/
+# audit-pss.py lists argocd in UNMANAGED - nothing here can label a namespace it
+# does not own - and adding a level without first proving the chart's pods
+# satisfy it would gate the next rollout on an unverified assumption.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd
+  labels:
+    name: argocd

@@ -55,6 +55,10 @@ sync_wave_map["dex"]="4"
 sync_wave_map["authentik"]="4"
 # Wave 5: GPU device registration
 sync_wave_map["generic-device-plugin"]="5"
+# ArgoCD self-management. Deliberately last: a chart change rolls the controller
+# and repo-server that execute this very sync, so it runs once the rest of the
+# bootstrap has been applied and the 5-retry backoff absorbs the interruption.
+sync_wave_map["argocd"]="90"
 # Wave 10: Applications (default)
 # All other apps will use wave 10
 
@@ -111,6 +115,19 @@ for resource in $resources; do
   # Without it, a change under dist/<other-service> can make ArgoCD re-render
   # every app. The value is relative to spec.source.path, so "." means "just
   # this app".
+  #
+  # Every other Application cascades to its namespace when deleted, so removing
+  # an entry from the cluster kustomization retires the service completely. The
+  # Application that manages ArgoCD itself is the exception: a cascade finalizer
+  # would ask ArgoCD to delete the controller and repo-server running the delete,
+  # leaving it stuck Terminating with no GitOps left to repair it. It is orphaned
+  # instead - removing it from the kustomization leaves the install running and
+  # the Terraform seed is the recovery path.
+  finalizers_block='  finalizers:
+    - resources-finalizer.argocd.argoproj.io'
+  if [ "$resource" = "argocd" ]; then
+    finalizers_block='  # No resources-finalizer here: see the comment above this loop.'
+  fi
   cat > "$BOOTSTRAP_DIR/$resource-app.yaml" << EOF
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -120,8 +137,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "$sync_wave"
     argocd.argoproj.io/manifest-generate-paths: .
-  finalizers:
-    - resources-finalizer.argocd.argoproj.io
+${finalizers_block}
 spec:
   destination:
     server: https://kubernetes.default.svc

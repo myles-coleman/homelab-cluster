@@ -1,6 +1,11 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+# ArgoCD manages its own install like every other service. manifests/dist/argocd
+# is the source of truth; the Terraform seed only installs it on a cold cluster.
+# Last wave on purpose: a chart change rolls the controller that runs this sync,
+# so it lands after everything else and the retry backoff absorbs the restart.
+- argocd
 # - homer
 - sonarr
 - radarr
