@@ -1,6 +1,23 @@
 ingress:
   enabled: false
 
+# Longhorn's driver-deployer discovers the kubelet root directory by creating a
+# short-lived hostPID pod (`discover-proc-kubelet-cmdline`) that reads
+# /proc/<kubelet>/cmdline. The ValidatingAdmissionPolicy `deny-host-namespaces`
+# (manifests/cluster/admission-policy/policy-host-namespaces.yaml, promoted to
+# Deny on 2026-11-27) refuses that pod in longhorn-system, so the deployer exits
+# with:
+#   failed to get arg root-dir ... forbidden: hostNetwork, hostPID and hostIPC
+#   are not allowed in this namespace
+# and CrashLoopBackOffs on every restart. It stays latent until the pod is
+# recreated — which is why it only appeared on 2026-12-10, 13 days after the
+# policy landed.
+#
+# Pin the path the probe would have found instead of widening the policy.
+# k3s uses /var/lib/kubelet (it holds /var/lib/kubelet/pods on every node).
+csi:
+  kubeletRootDir: /var/lib/kubelet
+
 preUpgradeChecker:
   jobEnabled: false
 

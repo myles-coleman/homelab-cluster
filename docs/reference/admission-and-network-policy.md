@@ -29,6 +29,22 @@ The exemptions are enumerated in each policy's `matchConditions`, one namespace
 per line with a comment naming the measured violation. They are not a label
 selector, so adding one is a reviewed line in a manifest.
 
+**A controller that creates its own pods needs the same audit as a workload.**
+Longhorn's `longhorn-driver-deployer` discovers the kubelet root directory by
+creating a short-lived `hostPID` pod (`discover-proc-kubelet-cmdline`) that reads
+the kubelet's `/proc/<pid>/cmdline`. `deny-host-namespaces` denies that pod in
+`longhorn-system`, so the deployer exits with `failed to get arg root-dir ...
+forbidden: hostNetwork, hostPID and hostIPC are not allowed in this namespace`
+and CrashLoopBackOffs on every restart. The failure is latent by construction:
+the probe only runs at deployer startup, so the cluster looked healthy for the 13
+days between the policy's promotion to `Deny` (2026-11-27) and the pod's first
+recreation. Fixed in `manifests/cluster/longhorn/values.yaml` by setting
+`csi.kubeletRootDir`, which renders `KUBELET_ROOT_DIR` and skips detection
+entirely. Pinning the value the probe would have found beats exempting
+`longhorn-system` here: that namespace is already exempt from `deny-privileged`
+(a privileged pod can take host namespaces anyway), but a host-namespace
+exemption would permit every pod in it to do so without being privileged.
+
 **Check before promoting a rule.** `task admission` runs
 `scripts/verify/verify-admission-policy.sh`: server-side dry-run only, one bad pod per
 rule, one exempt pod per rule, a re-submission of every running pod under a fresh
