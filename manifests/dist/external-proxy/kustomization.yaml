@@ -3,7 +3,10 @@ kind: Kustomization
 resources:
 - ConfigMap_external-proxy_external-proxy-8cbg6d5t55.yaml
 - Deployment_external-proxy_external-proxy.yaml
+- HTTPRoute_external-proxy_printer-outpost.yaml
 - HTTPRoute_external-proxy_printer.yaml
+- Middleware_external-proxy_authentik-error-page.yaml
+- Middleware_external-proxy_authentik.yaml
 - Namespace_cluster_external-proxy.yaml
 - NetworkPolicy_external-proxy_external-proxy.yaml
 - NetworkPolicy_external-proxy_strict-default-deny.yaml

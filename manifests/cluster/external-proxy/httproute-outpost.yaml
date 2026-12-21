@@ -1,0 +1,32 @@
+# The Authentik login callback for the printer host.
+#
+# Must NOT carry the forward-auth filters: it is the endpoint that performs the
+# authentication, and gating it produces a redirect loop. The cross-namespace
+# backend is permitted by ReferenceGrant `allow-outpost-routes` in the
+# `authentik` namespace.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: printer-outpost
+  namespace: external-proxy
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - printer.cowlab.org
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /outpost.goauthentik.io
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: authentik-outpost
+          namespace: authentik
+          port: 9000
+          weight: 1

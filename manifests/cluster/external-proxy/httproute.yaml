@@ -23,6 +23,19 @@ spec:
         - path:
             type: PathPrefix
             value: /
+      # Gate first; the error-page middleware wraps the gate and the backend so
+      # a 403 becomes the switch-account page instead of bare error text.
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authentik-error-page
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authentik
       backendRefs:
         - group: ""
           kind: Service

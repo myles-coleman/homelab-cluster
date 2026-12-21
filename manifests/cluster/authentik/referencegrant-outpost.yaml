@@ -40,6 +40,11 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: home-remote
+    # The printer's route lives in `external-proxy`; without this entry the
+    # login callback on printer.cowlab.org cannot resolve the outpost Service.
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: external-proxy
   to:
     - group: ""
       kind: Service

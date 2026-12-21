@@ -23,6 +23,9 @@ spec:
   - group: gateway.networking.k8s.io
     kind: HTTPRoute
     namespace: home-remote
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: external-proxy
   to:
   - group: ""
     kind: Service
