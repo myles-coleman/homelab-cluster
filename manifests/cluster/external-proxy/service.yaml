@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: external-proxy
+  namespace: external-proxy
+spec:
+  selector:
+    app.kubernetes.io/name: external-proxy
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: http
