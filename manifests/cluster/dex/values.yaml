@@ -11,7 +11,7 @@ serviceAccount:
 
 image:
   repository: dexidp/dex
-  tag: latest-distroless@sha256:4f23bfd4bcbc5c11e85cc448c1376dfc4965c68ff23df88ff337c4a24e5e793c
+  tag: latest-distroless@sha256:7d9e7c2f492110de25774a455ee9e49e74944ef464cfd9caf1856aa8f5b670b3
 
 rbac:
   create: true
