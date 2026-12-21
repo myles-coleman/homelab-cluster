@@ -55,6 +55,9 @@ resources:
 # - fittrackee
 - metallb
 - traefik
+# Off-cluster backends fronted by Traefik (*.cowlab.org wildcard TLS):
+# one small nginx reverse proxy + explicit HTTPRoutes/NetworkPolicy.
+- external-proxy
 - argocd-secret
 - authentik
 - cloudflared

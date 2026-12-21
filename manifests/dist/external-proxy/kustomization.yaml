@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ConfigMap_external-proxy_external-proxy-8cbg6d5t55.yaml
+- Deployment_external-proxy_external-proxy.yaml
+- HTTPRoute_external-proxy_printer.yaml
+- Namespace_cluster_external-proxy.yaml
+- NetworkPolicy_external-proxy_external-proxy.yaml
+- NetworkPolicy_external-proxy_strict-default-deny.yaml
+- Service_external-proxy_external-proxy.yaml

@@ -9,6 +9,7 @@ This catalog lists all services defined in `manifests/cluster/`. The **source of
 | external-secrets | external-secrets | 0 | — | No | Helm | Secret syncing from Vaultwarden via bitwarden-cli |
 | cert-manager | cert-manager | 1 | — | No | Helm | Automated TLS certificate management |
 | traefik | traefik | 2 | — | No | Helm | Ingress controller and reverse proxy (LB: 10.0.0.99) |
+| external-proxy | external-proxy | 10 | printer.cowlab.org | No | Raw | Shared reverse proxy for off-cluster hosts (QIDI Q2 Fluidd) |
 | metallb | metallb-system | 2 | — | No | Helm | Bare-metal load balancer for external IP allocation |
 | longhorn | longhorn | 3 | longhorn.cowlab.org | Yes | Helm | Distributed block storage with S3 backup |
 | dex | dex | 4 | — | No | Helm | OIDC connector for ArgoCD authentication |

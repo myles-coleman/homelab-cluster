@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: external-proxy
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - httproute.yaml
+  - networkpolicy.yaml
+
+# The nginx config is generated rather than a fixed ConfigMap: the content hash
+# lands in the ConfigMap name and the Deployment volume reference, so a config
+# edit rolls the pod instead of leaving a stale subPath mount.
+configMapGenerator:
+  - name: external-proxy
+    files:
+      - config/default.conf
+
+# Data-bearing objects cannot be pruned. See _prune-protection/.
+components:
+  - ../_prune-protection
+  # Strict network posture: the explicit policy above opens only Traefik /
+  # kubelet ingress and the printer upstream.
+  - ../_netpols/_strict

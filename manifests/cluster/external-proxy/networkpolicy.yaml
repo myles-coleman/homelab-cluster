@@ -1,0 +1,49 @@
+# Strict posture from _netpols/_strict, plus only the traffic this proxy needs:
+# Traefik and kubelet probes in, the printer's Fluidd port out. No DNS egress is
+# included because the upstream is an IP literal; add a kube-system DNS allow if
+# a future server block uses a hostname.
+#
+# Kubelet probes originate from the node's address (not the traefik namespace),
+# so list node0-node4 explicitly. sandbox-node (.146) is tainted and runs
+# neither Traefik nor the proxy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: external-proxy
+  namespace: external-proxy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: external-proxy
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - ipBlock:
+            cidr: 10.0.0.140/32
+        - ipBlock:
+            cidr: 10.0.0.141/32
+        - ipBlock:
+            cidr: 10.0.0.142/32
+        - ipBlock:
+            cidr: 10.0.0.143/32
+        - ipBlock:
+            cidr: 10.0.0.144/32
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.40.0.10/32
+      ports:
+        - protocol: TCP
+          port: 10088

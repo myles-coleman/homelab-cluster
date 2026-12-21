@@ -42,6 +42,14 @@
         # ts.net name from this cluster. The previous value pointed at
         # Vaultwarden, so this card reported the vault's health instead of its
         # own — a copy-paste bug, not a design.
+    - QIDI Q2:
+        icon: fluidd.svg
+        href: https://printer.cowlab.org/
+        description: QIDI Q2 3D printer (Fluidd)
+        weight: 20
+        # Off-cluster on br-printer; reached through the external-proxy
+        # namespace's HTTPRoute and the Vault's k3s-node allow rule.
+        siteMonitor: https://printer.cowlab.org/
 
 - System:
     - Pikvm:

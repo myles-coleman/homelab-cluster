@@ -69,6 +69,45 @@ spec:
 - **Verification**: `kubectl get httproute -n <namespace>` must show `Accepted=True` and
   `ResolvedRefs=True`.
 
+## Off-Cluster Backends
+
+`HTTPRoute` backends must be in-cluster Kubernetes Services. Traefik's Gateway
+API provider rejects `Service` type `ExternalName`
+(`type ExternalName is not supported for Kubernetes Service reference`), and a
+selectorless `Service` needs `EndpointSlice`/`Endpoints` objects that
+`argocd-cm` excludes from GitOps management. Do not work around either by
+re-enabling the retired `IngressRoute` provider or by widening the ArgoCD
+exclusion.
+
+Use the shared `external-proxy` namespace instead:
+
+1. Add a Host-matched upstream server block to
+   `manifests/cluster/external-proxy/config/default.conf` (generated ConfigMap;
+   editing it rolls the pod). Keep `Host $http_host`, WebSocket upgrade headers,
+   and buffering/timeouts off for streaming services such as Fluidd.
+2. Add an `HTTPRoute` in `manifests/cluster/external-proxy/httproute.yaml`
+   pointing at `Service/external-proxy` port 80.
+3. Add the upstream IP/port to `networkpolicy.yaml`. Its `_strict` default-deny
+   posture means nothing else egresses. If DNS is needed, add an explicit
+   kube-system DNS allow.
+4. If the upstream is on a segmented LAN (for example the QIDI Q2 on
+   `br-printer` `10.40.0.10:10088`), add a source- and destination-scoped rule in
+   `nixos/hosts/protecli-vault/modules/firewall.nix` for the k3s node addresses
+   (`10.0.0.140`–`144`, SNAT of the proxy pod's egress) and update its allowed
+   matrix/verification probes.
+5. Add the Homepage tile in `manifests/cluster/homepage/config/services.yaml`
+   (non-cluster services are listed there, not discovered from an HTTPRoute).
+   No Cloudflare DNS change is needed for a LAN/tailnet-only host — the
+   `*.cowlab.org` wildcard already points at Traefik and the wildcard
+   certificate covers it.
+
+Services published only through `tailscale serve` on a host fit the same
+pattern. Cluster pods can reach tailnet peer IPs through the node's Tailscale
+(Open WebUI reaches Strata at `100.127.170.8:8080`), but cluster DNS does not
+resolve MagicDNS `*.ts.net` names. Target the tailnet IP literal and set
+`proxy_ssl_server_name on` plus `proxy_ssl_name <host>.tail6d2e9b.ts.net` so the
+upstream certificate and SNI match. See `manifests/cluster/external-proxy/README.md`.
+
 ## Adding DNS Records
 
 ### For Standard Services
