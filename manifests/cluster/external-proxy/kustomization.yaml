@@ -5,7 +5,10 @@ resources:
   - namespace.yaml
   - deployment.yaml
   - service.yaml
+  - middleware-authentik.yaml
+  - middleware-auth-error-page.yaml
   - httproute.yaml
+  - httproute-outpost.yaml
   - networkpolicy.yaml
 
 # The nginx config is generated rather than a fixed ConfigMap: the content hash

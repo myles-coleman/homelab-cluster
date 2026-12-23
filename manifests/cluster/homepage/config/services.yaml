@@ -45,11 +45,12 @@
     - QIDI Q2:
         icon: fluidd.svg
         href: https://printer.cowlab.org/
-        description: QIDI Q2 3D printer (Fluidd)
+        description: QIDI Q2 3D printer (Fluidd) — Authentik sign-in
         weight: 20
         # Off-cluster on br-printer; reached through the external-proxy
-        # namespace's HTTPRoute and the Vault's k3s-node allow rule.
-        siteMonitor: https://printer.cowlab.org/
+        # namespace's HTTPRoute and the Vault's k3s-node allow rule. Gated by
+        # Authentik, so no siteMonitor: an unauthenticated probe only sees the
+        # login redirect, like the other forward-auth hosts.
 
 - System:
     - Pikvm:
