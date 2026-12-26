@@ -110,8 +110,8 @@
       YouTube, or any other Google product.</strong> The Service does not receive your
       Google password, and it cannot read your mail or files.</p>
       <p>The same Google OAuth client is used for the identity provider behind the
-      Service's sign-in and for the Cloudflare Zero Trust sign-in that protects the media
-      server. Both paths request only the three scopes above.</p>
+      Service's sign-in, including the gate that protects the media server. It requests
+      only the three scopes above.</p>
 
       <h3>Information the Service creates</h3>
       <p>While you use the Service, our own systems record:</p>
@@ -130,8 +130,8 @@
 
       <h3>Cookies</h3>
       <p>The Service sets a single first-party session cookie after you sign in, so you do
-      not have to authenticate on every page. The media server's Cloudflare Access gate
-      sets its own session cookie on that hostname. The Service sets <strong>no
+      not have to authenticate on every page. The media server's Authentik gate sets its
+      own session cookie on that hostname. The Service sets <strong>no
       advertising, analytics, or tracking cookies</strong>, and it does not embed
       third-party analytics.</p>
 
@@ -169,7 +169,7 @@
         <thead><tr><th>Recipient</th><th>What it receives</th><th>Why</th></tr></thead>
         <tbody>
           <tr><td>Google LLC</td><td>Your sign-in request and the scopes you approve</td><td>Performs the authentication you asked for</td></tr>
-          <tr><td>Cloudflare, Inc.</td><td>Requests to the Service, including IP address and access logs, and the Cloudflare Access sign-in for the media server</td><td>DNS, network protection, and the encrypted tunnel that publishes the Service</td></tr>
+          <tr><td>Cloudflare, Inc.</td><td>Requests to the Service, including IP address and access logs</td><td>DNS, network protection, and the encrypted tunnel that publishes the Service</td></tr>
           <tr><td>Amazon Web Services, Inc.</td><td>Encrypted backups of the Service's databases</td><td>Off-site backup storage</td></tr>
         </tbody>
       </table>

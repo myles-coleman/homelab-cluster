@@ -1,7 +1,7 @@
 # Strict posture from _netpols/_strict, plus only the traffic this proxy needs:
-# Traefik and kubelet probes in, the printer's Fluidd port out. No DNS egress is
-# included because the upstream is an IP literal; add a kube-system DNS allow if
-# a future server block uses a hostname.
+# Traefik and kubelet probes in, the printer's Fluidd port and Jellyfin's HTTP
+# port out. No DNS egress is included because the upstreams are IP literals; add
+# a kube-system DNS allow if a future server block uses a hostname.
 #
 # Kubelet probes originate from the node's address (not the traefik namespace),
 # so list node0-node4 explicitly. sandbox-node (.146) is tainted and runs
@@ -47,3 +47,9 @@ spec:
       ports:
         - protocol: TCP
           port: 10088
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.150/32
+      ports:
+        - protocol: TCP
+          port: 8096

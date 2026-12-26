@@ -118,7 +118,7 @@ graph TB
 - **MetalLB** — Bare-metal load balancer that assigns external IPs to `LoadBalancer`-type services
 - **Traefik (10.0.0.99)** — Ingress controller and reverse proxy. All HTTP(S) traffic enters the cluster through this IP
 - **Cloudflare DNS** — Wildcard `*.cowlab.org` resolves to 10.0.0.99. Additional A/CNAME records exist for services outside the cluster (pihole, pikvm, vaultwarden, etc.)
-- **Cloudflare Zero Trust Tunnel** — Provides public internet access to select services without exposing any ports on the home network. No service hostname is published through it today; `jellyfin.cowlab.org` was withdrawn with the service.
+- **Cloudflare Zero Trust Tunnel** — Provides public internet access to select services without exposing any ports on the home network. Remote hosts are explicit proxied CNAMEs to the tunnel; traffic follows the tunnel's wildcard ingress rule into Traefik, including off-cluster hosts such as `jellyfin.cowlab.org` fronted by `external-proxy`.
 
 ### Traffic Flow
 

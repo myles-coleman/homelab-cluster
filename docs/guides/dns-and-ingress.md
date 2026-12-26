@@ -137,7 +137,7 @@ DNS is managed as code, just not in this repository. Nothing in `homelab-cluster
 
 For services that need public internet access (outside the home network), the cluster uses a Cloudflare Zero Trust Tunnel:
 
-- **Ingress**: one `*.cowlab.org` rule pointing at `https://traefik.traefik.svc.cluster.local:443`, with `match_sn_ito_host` so cloudflared presents the request's `Host` as SNI and the Gateway's wildcard certificate covers it. `jellyfin.cowlab.org` keeps its own rule above it because it targets the `homelab` host directly rather than the cluster. The required `http_status:404` catch-all stays last.
+- **Ingress**: one `*.cowlab.org` rule pointing at `https://traefik.traefik.svc.cluster.local:443`, with `match_sn_ito_host` so cloudflared presents the request's `Host` as SNI and the Gateway's wildcard certificate covers it. Every remotely reachable host, including off-cluster ones such as `jellyfin.cowlab.org`, goes through Traefik and the Authentik forward-auth gate. The required `http_status:404` catch-all stays last.
 - **Configuration**: Managed by the `cloudflare` unit in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform) (`tunnel.tf`); the cluster side is only the tunnel token in `manifests/cluster/cloudflared/values.yaml`
 - **How it works**: Cloudflare's edge network receives the request and forwards it through an encrypted tunnel to the `cloudflared` pod running in the cluster, which then routes to Traefik
 
@@ -145,7 +145,7 @@ For services that need public internet access (outside the home network), the cl
 
 1. Give the host an `HTTPRoute` in this repository, as for any other service.
 2. Add a proxied CNAME for it in `modules/cloudflare/records.tf` in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform) — that is the **entire** tunnel-side change, because the ingress is one wildcard rule. Do not add an ingress rule.
-3. Create a Cloudflare Access policy only for a service that sits outside the Authentik gate.
+3. Gate the host with Authentik forward-auth (namespace-local middleware, outpost route, and a `ReferenceGrant` entry); there is no Cloudflare Access policy — Cloudflare Access is retired.
 4. Open a pull request in that repository — its `deploy.yaml` runs `terragrunt plan` for review
 
 A proxied record with no matching `HTTPRoute` reaches Traefik and gets a 404 rather than the tunnel's catch-all. That is the better failure: it is visible in `kubectl get httproute` instead of the Cloudflare dashboard.
