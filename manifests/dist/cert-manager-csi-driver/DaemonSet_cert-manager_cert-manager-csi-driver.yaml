@@ -38,6 +38,10 @@ spec:
         image: quay.io/jetstack/csi-node-driver-registrar:v2.18.0@sha256:b7fefd08651f00ac4df1a196ed4c621c2451fbb899297fe9fad9e36c667af0c0
         imagePullPolicy: IfNotPresent
         name: node-driver-registrar
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -58,6 +62,10 @@ spec:
         image: quay.io/jetstack/livenessprobe:v2.20.0@sha256:19f2cf2f40e1987c7943945deca5f65cd4e4bf5cc0657fc78a5df131861578e8
         imagePullPolicy: IfNotPresent
         name: liveness-probe
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -100,6 +108,10 @@ spec:
           name: healthz
         - containerPort: 9402
           name: http-metrics
+        resources:
+          requests:
+            cpu: 10m
+            memory: 96Mi
         securityContext:
           capabilities:
             drop:

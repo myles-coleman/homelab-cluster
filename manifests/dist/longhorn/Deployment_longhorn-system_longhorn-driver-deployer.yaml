@@ -63,6 +63,10 @@ spec:
         image: docker.io/longhornio/longhorn-manager:v1.11.2@sha256:0f80ca11ac4eb7522f4e6e801a7afc9909ea8d3041575f3d029964c46590f096
         imagePullPolicy: IfNotPresent
         name: longhorn-driver-deployer
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
       initContainers:
       - command:
         - sh

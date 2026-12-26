@@ -20,6 +20,15 @@ tolerations:
     value: gvisor
     effect: NoSchedule
 
+# Node accounting (2026-12-26). The chart applies `resources` only to the
+# cert-manager-csi-driver container (observed 75 MiB steady state); its two
+# sidecars are patched in kustomization.yaml because the chart has no per-sidecar
+# resources value. Requests only.
+resources:
+  requests:
+    cpu: 10m
+    memory: 96Mi
+
 # Digest pins (spec 06 task 2.0), per component. Tag suffix, not the `digest`
 # field, because the digest field drops the tag from the rendered reference.
 image:

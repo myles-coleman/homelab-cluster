@@ -46,6 +46,12 @@ spec:
             - name: http
               containerPort: 8087
               protocol: TCP
+          # Node accounting (2026-12-26): observed 118 MiB steady state, and it
+          # shipped with no memory request so the scheduler treated it as free.
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
           # livenessProbe:
           #   exec:
           #     command:

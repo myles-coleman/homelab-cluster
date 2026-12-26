@@ -87,6 +87,7 @@ metadata:
 data:
   default-setting.yaml: |-
     replica-auto-balance: "least-effort"
+    system-managed-csi-components-resource-limits: "{\"csi-attacher\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"32Mi\"}},\"csi-provisioner\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"32Mi\"}},\"csi-resizer\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"32Mi\"}},\"csi-snapshotter\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"32Mi\"}},\"longhorn-csi-plugin\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"32Mi\"}},\"node-driver-registrar\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"16Mi\"}},\"longhorn-liveness-probe\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"16Mi\"}}}"
     priority-class: "longhorn-critical"
     disable-revision-counter: "{\"v1\":\"true\"}"
 ---
@@ -4467,6 +4468,10 @@ spec:
             fieldRef:
               fieldPath: spec.nodeName
         
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
       - name: pre-pull-share-manager-image
         imagePullPolicy: IfNotPresent
         image: docker.io/longhornio/longhorn-share-manager:v1.11.2@sha256:c11559e998ea982e6bac1637d66cc2aaab662a6b546709f2e54e2bfa50ffb0c3

@@ -180,6 +180,10 @@ spec:
               port: healthz
             initialDelaySeconds: 5
             timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 96Mi
       nodeSelector:
         kubernetes.io/os: linux
         sandbox.node/runtime: gvisor

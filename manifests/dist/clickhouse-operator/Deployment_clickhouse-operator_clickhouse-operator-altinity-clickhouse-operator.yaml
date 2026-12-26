@@ -96,7 +96,10 @@ spec:
         ports:
         - containerPort: 9999
           name: op-metrics
-        resources: {}
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
         securityContext: {}
         volumeMounts:
         - mountPath: /etc/clickhouse-operator
@@ -170,7 +173,10 @@ spec:
         ports:
         - containerPort: 8888
           name: ch-metrics
-        resources: {}
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
         securityContext: {}
         volumeMounts:
         - mountPath: /etc/clickhouse-operator

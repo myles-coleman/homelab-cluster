@@ -474,6 +474,31 @@ patches:
       - op: add
         path: /spec/volumeClaimTemplates/0/kind
         value: PersistentVolumeClaim
+  # The vendored clickhouse subchart hardcodes the operator Deployment with no
+  # resources and exposes no values key for them. Observed 2026-12-26:
+  # operator 20 MiB, metrics-exporter 9 MiB.
+  - target:
+      kind: Deployment
+      name: signoz-clickhouse-operator
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: signoz-clickhouse-operator
+      spec:
+        template:
+          spec:
+            containers:
+              - name: operator
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 32Mi
+              - name: metrics-exporter
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 16Mi
   # The chart hardcodes `docker.io/busybox:1.35` in its Helm test-hook Pod, and
   # no value overrides it. ArgoCD never applies the object (`helm.sh/hook:
   # test-success` is not an Argo hook, and it is absent from the Application's

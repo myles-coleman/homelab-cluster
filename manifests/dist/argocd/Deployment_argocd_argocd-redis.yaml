@@ -58,7 +58,10 @@ spec:
         - containerPort: 6379
           name: redis
           protocol: TCP
-        resources: {}
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

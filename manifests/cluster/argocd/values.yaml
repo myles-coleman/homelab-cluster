@@ -26,29 +26,68 @@ global:
     repository: quay.io/argoproj/argocd
     tag: v3.5.7@sha256:16df57da6f223808d204cd94c67c929b931fa01670b91b0b3a2298c4647de0db
 
+# Node accounting (2026-12-26). Every ArgoCD component shipped with no requests,
+# so the scheduler counted them as free and stacked them on node3 while it was
+# already at 99% of its 3125 MiB allocatable. Requests are measured against
+# observed steady state on 2026-12-26: controller 338 MiB, repo-server 101 MiB,
+# applicationset 39 MiB, server 35 MiB, notifications 33 MiB, dex 27 MiB,
+# redis 13 MiB. Requests only; the controller and repo-server are control-plane
+# singletons that must not be throttled mid-sync.
 server:
   replicas: 1
   metrics:
     enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
 
 controller:
   replicas: 1
   metrics:
     enabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
 
 repoServer:
   replicas: 1
   metrics:
     enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+applicationSet:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+
+notifications:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
 
 dex:
   metrics:
     enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
   image:
     repository: ghcr.io/dexidp/dex
     tag: v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
 
 redis:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
   image:
     repository: ecr-public.aws.com/docker/library/redis
     tag: 8.6.4-alpine@sha256:2cc044fc5a07c9b701f8f1255a309ae9ad7856e694ac03513bf3648c01e40763

@@ -1251,7 +1251,9 @@ spec:
             - containerPort: 9999
               name: op-metrics
           resources: 
-            {}
+            requests:
+              cpu: 10m
+              memory: 32Mi
           securityContext: 
             {}
 
@@ -1337,7 +1339,9 @@ spec:
             - containerPort: 8888
               name: ch-metrics
           resources: 
-            {}
+            requests:
+              cpu: 10m
+              memory: 16Mi
           securityContext: 
             {}
 

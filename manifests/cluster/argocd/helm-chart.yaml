@@ -32609,7 +32609,9 @@ spec:
               containerPort: 7000
               protocol: TCP
           resources:
-            {}
+            requests:
+              cpu: 10m
+              memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -32771,7 +32773,9 @@ spec:
             containerPort: 9001
             protocol: TCP
           resources:
-            {}
+            requests:
+              cpu: 10m
+              memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -33172,7 +33176,9 @@ spec:
           successThreshold: 1
           failureThreshold: 3
         resources:
-          {}
+          requests:
+            cpu: 50m
+            memory: 128Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -33192,7 +33198,9 @@ spec:
         imagePullPolicy: IfNotPresent
         name: copyutil
         resources:
-          {}
+          requests:
+            cpu: 50m
+            memory: 128Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -33654,7 +33662,9 @@ spec:
           successThreshold: 1
           failureThreshold: 3
         resources:
-          {}
+          requests:
+            cpu: 50m
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -33801,7 +33811,9 @@ spec:
           containerPort: 5558
           protocol: TCP
         resources:
-          {}
+          requests:
+            cpu: 10m
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -33834,7 +33846,9 @@ spec:
         - mountPath: /tmp
           name: dexconfig
         resources:
-          {}
+          requests:
+            cpu: 10m
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -33934,7 +33948,9 @@ spec:
           containerPort: 6379
           protocol: TCP
         resources:
-          {}
+          requests:
+            cpu: 10m
+            memory: 32Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -34311,7 +34327,9 @@ spec:
           successThreshold: 1
           failureThreshold: 3
         resources:
-          {}
+          requests:
+            cpu: 100m
+            memory: 512Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

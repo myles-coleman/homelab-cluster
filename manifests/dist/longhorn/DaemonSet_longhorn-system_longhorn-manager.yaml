@@ -76,6 +76,10 @@ spec:
             path: /v1/healthz
             port: 9502
             scheme: HTTPS
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
         securityContext:
           privileged: true
         volumeMounts:
