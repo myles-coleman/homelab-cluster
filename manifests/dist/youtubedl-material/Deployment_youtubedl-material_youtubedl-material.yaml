@@ -37,8 +37,8 @@ spec:
             cpu: 1000m
             memory: 2048Mi
           requests:
-            cpu: 500m
-            memory: 1024Mi
+            cpu: 100m
+            memory: 512Mi
         volumeMounts:
         - mountPath: /app/appdata
           name: appdata

@@ -20,9 +20,11 @@ spec:
           limits:
             memory: "1024Mi"
             cpu: "500m"
+          # Right-sized 2026-12-26: observed 3 MiB / ~0m steady state. The old
+          # 512Mi/250m request made an idle pod look like a quarter core.
           requests:
-            memory: "512Mi"
-            cpu: "250m"
+            memory: "128Mi"
+            cpu: "25m"
         args: ["--name", "BigolBeans42", "--persist", "--searchbot", "searchook", "--log", "--no-browser-downloads", "--dir", "/"]
         ports:
         - containerPort: 80

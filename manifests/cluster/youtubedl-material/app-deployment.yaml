@@ -30,9 +30,12 @@ spec:
           limits:
             memory: "2048Mi"
             cpu: "1000m"
+          # Right-sized 2026-12-26: observed 227 MiB / <10m steady state. The
+          # old 1 GiB / 500m request filled node4's headroom after node
+          # accounting was fixed; limits are unchanged.
           requests:
-            memory: "1024Mi"
-            cpu: "500m"
+            memory: "512Mi"
+            cpu: "100m"
         env:
         - name: ytdl_mongodb_connection_string
           value: "mongodb://ytdl-mongo-db:27017"

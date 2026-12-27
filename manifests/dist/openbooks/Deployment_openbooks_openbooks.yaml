@@ -33,8 +33,8 @@ spec:
             cpu: 500m
             memory: 1024Mi
           requests:
-            cpu: 250m
-            memory: 512Mi
+            cpu: 25m
+            memory: 128Mi
         volumeMounts:
         - mountPath: /books
           name: books-volume

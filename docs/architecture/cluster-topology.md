@@ -81,25 +81,46 @@ Still unaccounted after this pass:
   2026-12-26 — so account for them when estimating free memory even though the
   scheduler cannot.
 
-Rebalance plan after these requests land:
+Applying the new requests filled the scheduler: node1–node3 sat at 95–99% of
+memory requests and node4 hit 99% of its 3700m CPU requests, so the rolling
+argocd-application-controller and authentik-worker could not schedule. That
+also exposed old requests that overstated usage by 2–10×: several node4 media
+services requested 512 MiB/250m for 3–226 MiB and <10m actual, and Longhorn
+instance-manager pods request 444–480m CPU each against 30–127m actual.
+Longhorn only applies a `guaranteedInstanceManagerCPU` change after the
+instance managers restart with all volumes detached, so that setting was left
+alone.
 
-1. Apply the requests and watch `kubectl describe node node3`; requests should
-   now exceed the 3125 MiB allocatable, which is accurate for a node already
-   carrying ~3 GiB of real pods. That is the signal to stop placing new pods
-   there, not a regression.
-2. Move `open-webui` (~674 MiB, 1 GiB request) off node3 first — the largest
-   movable workload there. Prefer a `nodeAffinity` preferred term for node4
-   (8 GiB, ~1.8 GiB headroom) over a hard `nodeSelector` so it can fall back if
-   node4 is full or down. One workload per change.
-3. If node3 is still tight after that, move `radarr` (~278 MiB), `homepage`
-   (~129 MiB) or `lidarr` (~101 MiB) next, measuring node4 between moves.
-4. Do not switch `replicaAutoBalance` to `best-effort` to move Longhorn replicas
-   off node3: node3 has 65 GiB of disk headroom, but a rebuild storm can OOM the
-   tight memory budget. Rebuild a specific replica only after memory headroom
-   exists.
-5. node3's image filesystem hit 85% on 2026-12-26 and kubelet freed 9.3 GiB of
-   unused images. Watch for recurrence separately from Longhorn disk usage;
-   kubelet image GC is the mitigation unless active images/logs are the cause.
+The 2026-12-26 right-sizing pass lowers requests only (limits unchanged) to
+about 1.4–2× observed steady state:
+
+| Workload | Request before → after (memory / cpu) |
+| --- | --- |
+| youtubedl-material / ytdl-mongo-db | 1024/500 → 512Mi/100m · 512/250 → 256Mi/50m |
+| openbooks | 512/250 → 128Mi/25m |
+| youtube-proxy (materialious) | 512/250 → 256Mi/100m |
+| sonarr, sportarr, radarr, jellyseerr | 512/250 → 320Mi/50m |
+| prowlarr main container | 512/250 → 256Mi/100m (tailscale sidecar unchanged) |
+| calibre-web | 512/250 → 256Mi/50m |
+| qbittorrent main container | 512/250 → 256Mi/100m (tailscale sidecar unchanged) |
+| lidarr, searxng | 256/250 → 160Mi/50m |
+| copyparty | 256/100 → 128Mi/25m |
+| open-webui | 1024/250 → 768Mi/100m |
+
+`open-webui` moves to node4 via a preferred `nodeAffinity` (weight 100,
+fallback allowed if node4 is down). After the trims and the pending controller
+and worker pods schedule, node4 has ~1.3 GiB / ~1.2 CPU of request headroom and
+node3 ~1.2 GiB, enough for rolling updates again.
+
+Remaining notes:
+
+- Do not switch `replicaAutoBalance` to `best-effort` to move Longhorn replicas
+  off node3: node3 has 65 GiB of disk headroom, but a rebuild storm can OOM the
+  tight memory budget. Rebuild a specific replica only after memory headroom
+  exists.
+- node3's image filesystem hit 85% on 2026-12-26 and kubelet freed 9.3 GiB of
+  unused images. Watch for recurrence separately from Longhorn disk usage;
+  kubelet image GC is the mitigation unless active images/logs are the cause.
 
 ### Longhorn replica budget
 

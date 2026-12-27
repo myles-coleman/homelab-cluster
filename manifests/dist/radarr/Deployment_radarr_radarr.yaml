@@ -31,8 +31,8 @@ spec:
             cpu: 500m
             memory: 1024Mi
           requests:
-            cpu: 250m
-            memory: 512Mi
+            cpu: 50m
+            memory: 320Mi
         volumeMounts:
         - mountPath: /data
           name: data-volume
