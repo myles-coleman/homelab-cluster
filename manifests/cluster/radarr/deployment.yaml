@@ -30,9 +30,10 @@ spec:
           limits:
             memory: "1024Mi"
             cpu: "500m"
+          # Right-sized 2026-12-26: observed 282 MiB / <10m steady state.
           requests:
-            memory: "512Mi"
-            cpu: "250m"
+            memory: "320Mi"
+            cpu: "50m"
         env:
         - name: TZ
           value: "Etc/UTC"

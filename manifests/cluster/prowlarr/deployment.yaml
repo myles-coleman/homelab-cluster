@@ -151,9 +151,11 @@ spec:
           limits:
             memory: "1024Mi"
             cpu: "500m"
+          # Right-sized 2026-12-26: pod (main + tailscale) observed 221 MiB /
+          # <10m steady state; the sidecar keeps its 64Mi/50m request.
           requests:
-            memory: "512Mi"
-            cpu: "250m"
+            memory: "256Mi"
+            cpu: "100m"
         env:
         - name: TZ
           value: "Etc/UTC"

@@ -47,8 +47,8 @@ spec:
             cpu: 500m
             memory: 1Gi
           requests:
-            cpu: 100m
-            memory: 256Mi
+            cpu: 25m
+            memory: 128Mi
         volumeMounts:
         - mountPath: /cfg/copyparty.conf
           name: config-volume

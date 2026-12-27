@@ -18,6 +18,16 @@ spec:
       labels:
         app: open-webui
     spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - node4
+            weight: 100
       containers:
       - env:
         - name: TZ
@@ -74,8 +84,8 @@ spec:
             cpu: 1000m
             memory: 2048Mi
           requests:
-            cpu: 250m
-            memory: 1024Mi
+            cpu: 100m
+            memory: 768Mi
         startupProbe:
           failureThreshold: 30
           httpGet:

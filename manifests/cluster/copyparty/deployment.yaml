@@ -35,9 +35,10 @@ spec:
         ports:
         - containerPort: 3923
         resources:
+          # Right-sized 2026-12-26: observed 33 MiB / <10m steady state.
           requests:
-            memory: "256Mi"
-            cpu: "100m"
+            memory: "128Mi"
+            cpu: "25m"
           limits:
             memory: "1Gi"
             cpu: "500m"

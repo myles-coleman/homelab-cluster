@@ -25,6 +25,19 @@ spec:
       labels:
         app: open-webui
     spec:
+      # Node3 sat at 99% of its 3125 MiB allocatable after request accounting
+      # was fixed (2026-12-26). Node4 has 8 GiB; prefer it without a hard
+      # pin so the pod can fall back if node4 is down.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - node4
       containers:
       - name: open-webui
         # Pinned: the GHCR `:main` tag currently resolves to v0.9.5 (May 2026),
@@ -107,9 +120,10 @@ spec:
           limits:
             memory: "2048Mi"
             cpu: "1000m"
+          # Right-sized 2026-12-26: observed 678 MiB / <10m steady state.
           requests:
-            memory: "1024Mi"
-            cpu: "250m"
+            memory: "768Mi"
+            cpu: "100m"
         startupProbe:
           httpGet:
             path: /health
