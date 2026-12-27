@@ -52,7 +52,7 @@ spec:
         - name: EC2_ENDPOINT
           value: https://ec2.us-west-1.amazonaws.com
         - name: EC2_INSTANCE_TAG_NAME
-          value: game-reverse-proxy
+          value: game-reverse-proxies
         - name: PROBE_INTERVAL_SECONDS
           value: "20"
         - name: AUTHENTIK_ISSUER
