@@ -17,10 +17,10 @@ two instances.
 ## Adding a tile to the remote page
 
 Tiles are ordered media first — Jellyfin, Seerr — then Chat and Copyparty, because a phone is
-usually opened for the first two. Descriptions are one short sentence and say whether the app signs
-you in separately; `useEqualHeights` on the group keeps the row even when one wraps.
+usually opened for the first two. Descriptions are one short phrase and do not mention sign-in;
+`useEqualHeights` on the group keeps the row even when one wraps.
 
-A new tile is five conditions. If any one cannot be met, the app does not belong on this page.
+A new tile is four conditions. If any one cannot be met, the app does not belong on this page.
 
 1. **The `href` is a public hostname.** It must be `https://<name>.cowlab.org/`. No
    `.svc.cluster.local`, no node IP, no tailnet address, and no bare host without a certificate.
@@ -36,9 +36,6 @@ A new tile is five conditions. If any one cannot be met, the app does not belong
    than the tile renders, which would publish data to everyone past the gate; a monitor against a
    forward-auth host only ever sees the login page, and it is an outbound call this pod otherwise
    does not make.
-5. **The `description` says whether the app asks for its own sign-in.** The page is a launcher, not
-   single sign-on. An app behind the gate that still shows its own login (Seerr, Jellyfin) must say
-   so, so the tile does not read as a broken link.
 
 Then: edit `manifests/cluster/home-remote/config/services.yaml`, run `./scripts/render/render-dist.sh` and
 `task check`, and open a pull request. The config is a generated ConfigMap, so the pods roll by
