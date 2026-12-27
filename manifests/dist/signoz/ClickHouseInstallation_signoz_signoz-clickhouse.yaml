@@ -232,9 +232,11 @@ spec:
             successThreshold: 1
             timeoutSeconds: 1
           resources:
+            limits:
+              memory: 6Gi
             requests:
-              cpu: 100m
-              memory: 200Mi
+              cpu: 800m
+              memory: 1536Mi
           startupProbe:
             failureThreshold: 30
             httpGet:
@@ -275,6 +277,8 @@ spec:
           volumeMounts:
           - mountPath: /var/lib/clickhouse/user_scripts
             name: shared-binary-volume
+        nodeSelector:
+          kubernetes.io/hostname: node4
         priorityClassName: ""
         securityContext:
           fsGroup: 101
@@ -319,5 +323,5 @@ spec:
         - ReadWriteOnce
         resources:
           requests:
-            storage: 20Gi
+            storage: 80Gi
         storageClassName: longhorn

@@ -112,6 +112,15 @@ fallback allowed if node4 is down). After the trims and the pending controller
 and worker pods schedule, node4 has ~1.3 GiB / ~1.2 CPU of request headroom and
 node3 ~1.2 GiB, enough for rolling updates again.
 
+2026-12-27 follow-up: the ClickHouse sizing block in `signoz/values.yaml`
+(`nodeSelector` node4, requests, 6Gi limit, 80Gi claim) had been dropped by the
+#79 refactor when `config.d` files replaced the top of the `clickhouse:` map, so
+the chart defaults (200Mi request, no nodeSelector, 20Gi claim) were live. During
+the rollout ClickHouse rescheduled to node2 and its 1.7-1.9GiB RSS pushed that
+4GiB worker into kubelet starvation (load 154, 79Mi available, NodeStatusUnknown,
+`auth.cowlab.org` 503). Restored the block with measured requests 1536Mi / 800m,
+the 6Gi memory ceiling, the 80Gi claim and `nodeSelector` node4.
+
 Remaining notes:
 
 - Do not switch `replicaAutoBalance` to `best-effort` to move Longhorn replicas
