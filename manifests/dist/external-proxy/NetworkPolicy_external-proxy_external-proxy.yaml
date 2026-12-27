@@ -11,6 +11,12 @@ spec:
     to:
     - ipBlock:
         cidr: 10.40.0.10/32
+  - ports:
+    - port: 8096
+      protocol: TCP
+    to:
+    - ipBlock:
+        cidr: 10.0.0.150/32
   ingress:
   - from:
     - namespaceSelector:

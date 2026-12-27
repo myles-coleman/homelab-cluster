@@ -65,7 +65,7 @@ spec:
         fsGroup: 1000
       volumes:
       - configMap:
-          name: gatus-config-54cmc46gfk
+          name: gatus-config-6tmc67f7mb
         name: config
       - name: data
         persistentVolumeClaim:

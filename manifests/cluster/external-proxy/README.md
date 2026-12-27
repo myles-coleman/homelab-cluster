@@ -66,20 +66,37 @@ location / {
 The tailnet IP is stable per device; the pod needs no tailnet identity of its
 own and the upstream's `tailscale serve` continues to own the `*.ts.net` path.
 
-## Printer route
+## Routes
+
+### Printer
 
 `printer.cowlab.org` → `external-proxy` → `10.40.0.10:10088` (QIDI Q2 Fluidd).
 The printer lives on `br-printer` behind `protecli-vault`; the proxy's strict
 egress policy only allows that one address and port, and the Vault firewall
 allows only the five k3s node addresses to reach it.
 
-The host is gated by Authentik forward-auth (`homelab` group). This namespace has
-its own copies of the `authentik` and `authentik-error-page` Middleware (Traefik
-resolves `ExtensionRef` per route namespace), an `/outpost.goauthentik.io`
-callback HTTPRoute to `authentik-outpost`, and an entry for `external-proxy` in
-`authentik/referencegrant-outpost.yaml`. The application itself is declared in
-`homelab-terraform/modules/authentik/terragrunt.hcl` — the gate fails closed if
-the provider for `printer.cowlab.org` is missing.
+### Jellyfin
+
+`jellyfin.cowlab.org` → `external-proxy` → `10.0.0.150:8096` (Jellyfin OCI
+container on the homelab host). The container publishes 8096 on the host, and
+Traefik terminates TLS and the forward-auth gate before the request reaches this
+proxy. The pod egress policy allows only that host and port.
+
+Both hosts are gated by Authentik forward-auth (`homelab` group). This namespace
+has its own copies of the `authentik` and `authentik-error-page` Middleware
+(Traefik resolves `ExtensionRef` per route namespace), `/outpost.goauthentik.io`
+callback HTTPRoutes to `authentik-outpost` for each host, and an entry for
+`external-proxy` in `authentik/referencegrant-outpost.yaml`. The applications
+themselves are declared in `homelab-terraform/modules/authentik/terragrunt.hcl`
+— the gate fails closed if a provider is missing.
+
+Jellyfin's own login uses an OIDC provider (`jellyfin-sso`) bound to the same
+`homelab` group: the forward-auth gate stays in front, and the aussierk SSO
+plugin turns the Authentik identity into a Jellyfin session, mapping `homelab`
+to standard playback and `jellyfin-admins` to administrator. The
+`jellyfin.cowlab.org` Cloudflare tunnel CNAME remains so remote access reaches
+Traefik through the wildcard tunnel rule; no per-host tunnel ingress rule or
+Cloudflare Access application is involved.
 
 Unlike the source `http://10.40.0.10:10088/` URL, the cluster hostname needs no
 Tailscale client on the printer; it still terminates in the cluster's Traefik,

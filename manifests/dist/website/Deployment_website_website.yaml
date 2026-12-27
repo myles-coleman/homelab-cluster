@@ -97,7 +97,7 @@ spec:
           items:
           - key: default.conf
             path: default.conf
-          name: website-228cft542f
+          name: website-tfd7bbfd6c
         name: config
       - configMap:
           items:
@@ -107,7 +107,7 @@ spec:
             path: privacy.html
           - key: terms.html
             path: terms.html
-          name: website-228cft542f
+          name: website-tfd7bbfd6c
         name: html
       - emptyDir: {}
         name: tmp

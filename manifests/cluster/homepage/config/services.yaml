@@ -9,17 +9,19 @@
 #
 # `siteMonitor: true` on each entry is what gives these cards an up/down dot:
 # discovered services inherit Kubernetes pod state, but nothing in this cluster
-# runs these four, so Homepage has to probe them. It issues an unauthenticated
-# HEAD and then GET, which is why it works here — these hosts sit behind Traefik
-# only, and would need an internal URL if they were ever put behind forward-auth.
+# runs these, so Homepage has to probe them. It issues an unauthenticated HEAD
+# and then GET, which is why it works here — these hosts sit behind Traefik
+# only. A host behind Authentik forward-auth gets no siteMonitor: the probe
+# would only see the login redirect and report healthy regardless of the app.
 # Uptime Kuma keeps the history and alerting; this is just the at-a-glance dot.
 - Media:
     - Jellyfin:
         icon: jellyfin.svg
         href: https://jellyfin.cowlab.org/
-        description: Media Server
+        description: Media Server — Authentik sign-in
         weight: 10
-        siteMonitor: https://jellyfin.cowlab.org/
+        # Off-cluster on the homelab host; reached through the external-proxy
+        # namespace's HTTPRoute and gated by Authentik, so no siteMonitor.
 
 - Services:
     - Vaultwarden:

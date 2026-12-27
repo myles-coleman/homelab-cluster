@@ -25,7 +25,7 @@
     - Jellyfin:
         icon: jellyfin.svg
         href: https://jellyfin.cowlab.org/
-        description: Films and TV. Signs in separately.
+        description: Films and TV. Authentik single sign-on.
     - Seerr:
         icon: seerr.svg
         href: https://seerr.cowlab.org/

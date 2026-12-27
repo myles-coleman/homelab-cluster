@@ -1,8 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- ConfigMap_external-proxy_external-proxy-8cbg6d5t55.yaml
+- ConfigMap_external-proxy_external-proxy-m8hkg555bb.yaml
 - Deployment_external-proxy_external-proxy.yaml
+- HTTPRoute_external-proxy_jellyfin-outpost.yaml
+- HTTPRoute_external-proxy_jellyfin.yaml
 - HTTPRoute_external-proxy_printer-outpost.yaml
 - HTTPRoute_external-proxy_printer.yaml
 - Middleware_external-proxy_authentik-error-page.yaml

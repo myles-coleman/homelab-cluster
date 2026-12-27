@@ -78,7 +78,7 @@ spec:
           items:
           - key: default.conf
             path: default.conf
-          name: external-proxy-8cbg6d5t55
+          name: external-proxy-m8hkg555bb
         name: config
       - emptyDir: {}
         name: tmp
