@@ -90,10 +90,13 @@ callback HTTPRoutes to `authentik-outpost` for each host, and an entry for
 themselves are declared in `homelab-terraform/modules/authentik/terragrunt.hcl`
 — the gate fails closed if a provider is missing.
 
-Jellyfin still has its own login behind the gate: forward-auth is a perimeter
-check, not Jellyfin single sign-on. The `jellyfin.cowlab.org` Cloudflare tunnel
-CNAME remains so remote access reaches Traefik through the wildcard tunnel rule;
-no per-host tunnel ingress rule or Cloudflare Access application is involved.
+Jellyfin's own login uses an OIDC provider (`jellyfin-sso`) bound to the same
+`homelab` group: the forward-auth gate stays in front, and the aussierk SSO
+plugin turns the Authentik identity into a Jellyfin session, mapping `homelab`
+to standard playback and `jellyfin-admins` to administrator. The
+`jellyfin.cowlab.org` Cloudflare tunnel CNAME remains so remote access reaches
+Traefik through the wildcard tunnel rule; no per-host tunnel ingress rule or
+Cloudflare Access application is involved.
 
 Unlike the source `http://10.40.0.10:10088/` URL, the cluster hostname needs no
 Tailscale client on the printer; it still terminates in the cluster's Traefik,
