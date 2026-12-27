@@ -1,0 +1,32 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: minecraft-ingress
+  namespace: games
+spec:
+  ingress:
+  - from:
+    - ipBlock:
+        cidr: 10.0.0.0/24
+    - ipBlock:
+        cidr: 100.64.0.0/10
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: games-panel
+    ports:
+    - port: 25565
+      protocol: TCP
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: games-panel
+    ports:
+    - port: 25575
+      protocol: TCP
+    - port: 25565
+      protocol: UDP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: minecraft
+  policyTypes:
+  - Ingress

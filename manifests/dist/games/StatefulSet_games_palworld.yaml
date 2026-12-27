@@ -1,0 +1,120 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    app.kubernetes.io/name: palworld
+    app.kubernetes.io/part-of: games
+  name: palworld
+  namespace: games
+spec:
+  podManagementPolicy: OrderedReady
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: palworld
+  serviceName: palworld-headless
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: palworld
+        app.kubernetes.io/part-of: games
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: PUID
+          value: "1000"
+        - name: PGID
+          value: "1000"
+        - name: TZ
+          value: UTC
+        - name: PORT
+          value: "8211"
+        - name: PLAYERS
+          value: "4"
+        - name: SERVER_NAME
+          value: Palworld Server
+        - name: SERVER_DESCRIPTION
+          value: palworld server
+        - name: COMMUNITY
+          value: "false"
+        - name: REST_API_ENABLED
+          value: "true"
+        - name: REST_API_PORT
+          value: "8212"
+        - name: RCON_ENABLED
+          value: "false"
+        - name: ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: admin-password
+              name: palworld-secrets
+        - name: SERVER_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: server-password
+              name: palworld-secrets
+        image: thijsvanloef/palworld-server-docker:latest@sha256:dc140f4bc177ea5ccbf14df9658cb2c4bb42756d2986f7a59830740bc1ea4a97
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 6
+          periodSeconds: 30
+          tcpSocket:
+            port: rest
+          timeoutSeconds: 2
+        name: palworld
+        ports:
+        - containerPort: 8211
+          name: game
+          protocol: UDP
+        - containerPort: 8212
+          name: rest
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          periodSeconds: 10
+          tcpSocket:
+            port: rest
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: "2"
+            memory: 4Gi
+          requests:
+            cpu: 500m
+            memory: 3Gi
+        startupProbe:
+          failureThreshold: 60
+          periodSeconds: 5
+          tcpSocket:
+            port: rest
+          timeoutSeconds: 2
+        volumeMounts:
+        - mountPath: /palworld
+          name: data
+      nodeSelector:
+        games.node/role: game
+      securityContext:
+        fsGroup: 1000
+      terminationGracePeriodSeconds: 60
+      tolerations:
+      - effect: NoSchedule
+        key: games
+        operator: Equal
+        value: game
+      volumes: []
+  updateStrategy:
+    type: RollingUpdate
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        app.kubernetes.io/name: palworld
+        app.kubernetes.io/part-of: games
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 40Gi
+      storageClassName: local-path-retain

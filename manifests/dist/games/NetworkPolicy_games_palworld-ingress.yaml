@@ -1,0 +1,27 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: palworld-ingress
+  namespace: games
+spec:
+  ingress:
+  - from:
+    - ipBlock:
+        cidr: 10.0.0.0/24
+    - ipBlock:
+        cidr: 100.64.0.0/10
+    ports:
+    - port: 8211
+      protocol: UDP
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: games-panel
+    ports:
+    - port: 8212
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: palworld
+  policyTypes:
+  - Ingress

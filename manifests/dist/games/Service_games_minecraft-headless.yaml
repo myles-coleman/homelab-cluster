@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: minecraft
+  name: minecraft-headless
+  namespace: games
+spec:
+  clusterIP: None
+  ports:
+  - name: game
+    port: 25565
+    protocol: TCP
+    targetPort: game
+  selector:
+    app.kubernetes.io/name: minecraft

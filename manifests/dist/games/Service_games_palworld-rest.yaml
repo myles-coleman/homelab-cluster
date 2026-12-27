@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: palworld
+  name: palworld-rest
+  namespace: games
+spec:
+  ports:
+  - name: rest
+    port: 8212
+    protocol: TCP
+    targetPort: rest
+  selector:
+    app.kubernetes.io/name: palworld
+  type: ClusterIP

@@ -97,6 +97,26 @@ extra_ignore_differences["signoz"]='    - group: apps
       jqPathExpressions:
         - .spec.volumeClaimTemplates[].status
 '
+# spec 14: the panel is the runtime writer of StatefulSet replicas for the two
+# game servers. Ignore only /spec/replicas so ArgoCD self-heal does not undo a
+# start/stop; the runtime desired state lives in the games-runtime ConfigMap.
+extra_ignore_differences["games"]='    - group: apps
+      kind: StatefulSet
+      name: palworld
+      jsonPointers:
+        - /spec/replicas
+    - group: apps
+      kind: StatefulSet
+      name: minecraft
+      jsonPointers:
+        - /spec/replicas
+'
+
+# Per-service extra syncOptions emitted verbatim below ServerSideApply. This is
+# where games opts into RespectIgnoreDifferences so the ignored replicas field
+# is not applied on sync as well as diff.
+declare -A extra_sync_options
+extra_sync_options["games"]='      - RespectIgnoreDifferences=true'
 
 for resource in $resources; do
   echo "Generating Application for $resource..."
@@ -127,6 +147,11 @@ for resource in $resources; do
     - resources-finalizer.argocd.argoproj.io'
   if [ "$resource" = "argocd" ]; then
     finalizers_block='  # No resources-finalizer here: see the comment above this loop.'
+  fi
+  sync_options_block='      - ServerSideApply=true'
+  if [ -n "${extra_sync_options[$resource]:-}" ]; then
+    sync_options_block="${sync_options_block}
+${extra_sync_options[$resource]}"
   fi
   cat > "$BOOTSTRAP_DIR/$resource-app.yaml" << EOF
 apiVersion: argoproj.io/v1alpha1
@@ -173,7 +198,7 @@ ${extra_ignore_differences[$resource]:-}  source:
       prune: true
       selfHeal: true
     syncOptions:
-      - ServerSideApply=true
+${sync_options_block}
     retry:
       backoff:
         duration: 30s

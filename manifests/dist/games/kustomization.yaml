@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ExternalSecret_games_minecraft-secrets.yaml
+- ExternalSecret_games_palworld-secrets.yaml
+- Namespace_cluster_games.yaml
+- NetworkPolicy_games_games-default-deny.yaml
+- NetworkPolicy_games_games-egress.yaml
+- NetworkPolicy_games_minecraft-ingress.yaml
+- NetworkPolicy_games_palworld-ingress.yaml
+- RoleBinding_games_games-panel.yaml
+- Role_games_games-panel.yaml
+- Service_games_minecraft-game.yaml
+- Service_games_minecraft-headless.yaml
+- Service_games_minecraft-query.yaml
+- Service_games_minecraft-rcon.yaml
+- Service_games_palworld-game.yaml
+- Service_games_palworld-headless.yaml
+- Service_games_palworld-rest.yaml
+- StatefulSet_games_minecraft.yaml
+- StatefulSet_games_palworld.yaml

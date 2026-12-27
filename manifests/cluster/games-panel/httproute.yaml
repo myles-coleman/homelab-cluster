@@ -1,0 +1,43 @@
+# Admin-only game panel at games.cowlab.org.
+#
+# The error-page filter is first so it wraps the forward-auth gate, matching the
+# remote launcher and agent-sandbox pattern. No Cloudflare Tunnel record exists:
+# the host is reachable on the LAN/tailnet wildcard only.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: games-panel
+  namespace: games-panel
+  labels:
+    app.kubernetes.io/name: games-panel
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - games.cowlab.org
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authentik-error-page
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: authentik
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: games-panel
+          port: 8080
+          weight: 1

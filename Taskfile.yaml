@@ -124,6 +124,7 @@ tasks:
       - ./scripts/verify/test-verify-workflows.sh
       - ./scripts/verify/test-install-tool.sh
       - ./scripts/verify/test-generate-apps-changes.sh
+      - ./scripts/verify/test-generate-apps.sh
       - ./scripts/verify/test-pr-comment.sh
 
   helm:
