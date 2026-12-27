@@ -7,6 +7,33 @@ resources:
   # would fight the cert-manager Application in ArgoCD.
   - helm-chart.yaml
 
+patches:
+  # The chart renders `resources` for the csi-driver container only, leaving the
+  # two sidecars unaccounted to the scheduler. Observed 2026-12-26:
+  # node-driver-registrar 26 MiB, liveness-probe 30 MiB.
+  - target:
+      kind: DaemonSet
+      name: cert-manager-csi-driver
+    patch: |-
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: cert-manager-csi-driver
+      spec:
+        template:
+          spec:
+            containers:
+              - name: node-driver-registrar
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 32Mi
+              - name: liveness-probe
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 32Mi
+
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:
   - ../_prune-protection

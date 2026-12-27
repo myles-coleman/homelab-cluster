@@ -49,6 +49,10 @@ spec:
         ports:
         - containerPort: 8000
           name: http
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
         volumeMounts:
         - mountPath: /var/cache/nginx/
           name: nginx-cache

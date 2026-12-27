@@ -78,7 +78,10 @@ spec:
         image: docker.io/altinity/clickhouse-operator:0.21.2@sha256:cd9252644ce0a1a26feea66eb77edbfe91b10dec2634b7b8ad73fa3196551488
         imagePullPolicy: IfNotPresent
         name: operator
-        resources: null
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
         volumeMounts:
         - mountPath: /etc/clickhouse-operator
           name: etc-clickhouse-operator-folder
@@ -137,7 +140,10 @@ spec:
         ports:
         - containerPort: 8888
           name: metrics
-        resources: null
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
         volumeMounts:
         - mountPath: /etc/clickhouse-operator
           name: etc-clickhouse-operator-folder

@@ -2,6 +2,7 @@ apiVersion: v1
 data:
   default-setting.yaml: |-
     replica-auto-balance: "least-effort"
+    system-managed-csi-components-resource-limits: "{\"csi-attacher\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"32Mi\"}},\"csi-provisioner\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"32Mi\"}},\"csi-resizer\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"32Mi\"}},\"csi-snapshotter\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"32Mi\"}},\"longhorn-csi-plugin\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"32Mi\"}},\"node-driver-registrar\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"16Mi\"}},\"longhorn-liveness-probe\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"16Mi\"}}}"
     priority-class: "longhorn-critical"
     disable-revision-counter: "{\"v1\":\"true\"}"
 kind: ConfigMap

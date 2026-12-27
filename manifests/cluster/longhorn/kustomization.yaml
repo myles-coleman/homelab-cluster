@@ -9,6 +9,45 @@ resources:
   - aws-secret.yaml
   - recurring-job.yaml
 
+patches:
+  # The Longhorn chart exposes `longhornManager.resources` but no resources key
+  # for the driver-deployer or UI deployments. Observed 2026-12-26:
+  # longhorn-driver-deployer 10 MiB, longhorn-ui 3-4 MiB per replica.
+  - target:
+      kind: Deployment
+      name: longhorn-driver-deployer
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: longhorn-driver-deployer
+      spec:
+        template:
+          spec:
+            containers:
+              - name: longhorn-driver-deployer
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 32Mi
+  - target:
+      kind: Deployment
+      name: longhorn-ui
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: longhorn-ui
+      spec:
+        template:
+          spec:
+            containers:
+              - name: longhorn-ui
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 32Mi
+
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:
   - ../_prune-protection

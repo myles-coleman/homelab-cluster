@@ -94,7 +94,10 @@ spec:
         - containerPort: 9001
           name: metrics
           protocol: TCP
-        resources: {}
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

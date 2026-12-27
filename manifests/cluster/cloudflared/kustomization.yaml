@@ -14,6 +14,29 @@ patches:
       kind: Secret
       metadata:
         name: cloudflare-tunnel-cloudflare-tunnel-remote
+  # cloudflare-tunnel-remote 0.1.2 accepts `resources` in values.yaml but its
+  # Deployment template never renders it, so the pod shipped with no requests.
+  # Observed 23 MiB steady state on 2026-12-26.
+  - target:
+      kind: Deployment
+      name: cloudflare-tunnel-cloudflare-tunnel-remote
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: cloudflare-tunnel-cloudflare-tunnel-remote
+      spec:
+        template:
+          spec:
+            containers:
+              - name: cloudflared
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 64Mi
+                  limits:
+                    cpu: 100m
+                    memory: 128Mi
 
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:

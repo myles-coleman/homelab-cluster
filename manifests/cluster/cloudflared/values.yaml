@@ -8,14 +8,8 @@ cloudflare:
 # Replica count for high availability
 replicaCount: 1
 
-# Resource limits
-resources:
-  limits:
-    cpu: 100m
-    memory: 128Mi
-  requests:
-    cpu: 50m
-    memory: 64Mi
+# Resources live in kustomization.yaml: cloudflare-tunnel-remote 0.1.2 accepts
+# `resources` here but its Deployment template never renders it.
 
 # Digest pin (spec 06 task 2.0). Tag is `latest` today; task 3.0 replaces it with
 # a concrete version tag and keeps this digest.

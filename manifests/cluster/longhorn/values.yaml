@@ -39,6 +39,22 @@ persistence:
 # docs/architecture/cluster-topology.md.
 defaultSettings:
   replicaAutoBalance: "least-effort"
+  # Node accounting (2026-12-26). Longhorn's system-managed CSI sidecars and
+  # plugin shipped with no resource requests, so the scheduler counted them as
+  # free on every node. Observed steady state per pod: attacher 14-27 MiB,
+  # provisioner 16-19 MiB, resizer 13-21 MiB, snapshotter 13-20 MiB, and the
+  # plugin pod 34-47 MiB across its three containers. Full
+  # ResourceRequirements per component, as a JSON string.
+  systemManagedCSIComponentsResourceLimits: '{"csi-attacher":{"requests":{"cpu":"10m","memory":"32Mi"}},"csi-provisioner":{"requests":{"cpu":"10m","memory":"32Mi"}},"csi-resizer":{"requests":{"cpu":"10m","memory":"32Mi"}},"csi-snapshotter":{"requests":{"cpu":"10m","memory":"32Mi"}},"longhorn-csi-plugin":{"requests":{"cpu":"10m","memory":"32Mi"}},"node-driver-registrar":{"requests":{"cpu":"10m","memory":"16Mi"}},"longhorn-liveness-probe":{"requests":{"cpu":"10m","memory":"16Mi"}}}'
+
+# Node accounting (2026-12-26): the manager DaemonSet observed 146-222 MiB per
+# node; requests only. The driver-deployer and UI deployments have no resources
+# value in the chart, so they are patched in kustomization.yaml.
+longhornManager:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
 
 # Digest pins (spec 06 task 2.0). Only the components rendered by the active
 # services are pinned; the chart renders `repository:tag`, so the digest is a

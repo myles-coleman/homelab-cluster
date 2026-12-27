@@ -69,3 +69,8 @@ patches:
                   capabilities:
                     drop:
                       - ALL
+                # Node accounting (2026-12-26): observed 26 MiB steady state.
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi

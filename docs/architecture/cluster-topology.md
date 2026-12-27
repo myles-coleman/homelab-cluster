@@ -45,6 +45,62 @@ The rule that follows: **requests are the scheduler's only view of the truth, so
 a request that understates real usage is a scheduling bug, not a conservative
 choice.** Prefer a measured request with no limit over no request at all.
 
+### 2026-12-26 accounting cleanup and node3 rebalance plan
+
+The 2026-12-10 pass covered the five largest zero-request workloads. On
+2026-12-26 node3 was again at 96% memory use and 99% of allocatable requests
+(3104 of 3125 MiB) and had evicted five pods. The remaining unaccounted
+workloads now declare requests measured against steady state that day:
+
+| Workload | Request (per pod unless noted) |
+| --- | --- |
+| argocd controller / repo-server / server / applicationSet / notifications / dex / redis | 512 / 128 / 64 / 64 / 64 / 64 / 32 MiB |
+| longhorn-manager (DaemonSet) | 256 MiB |
+| longhorn-driver-deployer, longhorn-ui | 32 MiB |
+| Longhorn CSI sidecars + plugin (per component, via `systemManagedCSIComponentsResourceLimits`) | 32 MiB (16 MiB for registrar + liveness probe) |
+| clickhouse-operator (operator / metrics-exporter) | 32 / 16 MiB |
+| signoz-clickhouse-operator (operator / metrics-exporter) | 32 / 16 MiB |
+| bitwarden-cli | 128 MiB |
+| cloudflared | 64 MiB |
+| agent-sandbox-controller | 64 MiB |
+| cert-manager-csi-driver (driver / sidecars) | 96 / 32 MiB |
+
+All are requests only, except cloudflared's existing 128 MiB limit, which is
+kept in the kustomize patch because the vendored chart ignores `resources` in
+its values. The cloudflared chart 0.1.2, cert-manager-csi-driver sidecars,
+Longhorn driver-deployer/UI and the clickhouse subchart operator have no usable
+resources value, so those are patched in each service's `kustomization.yaml`.
+
+Still unaccounted after this pass:
+
+- `kube-system/kube-vip` and `kube-system/local-path-provisioner` are k3s-managed
+  in the [nixos](https://github.com/myles-coleman/nixos) repo, not here.
+- Longhorn instance-manager and engine-image pods have no per-pod request key in
+  longhorn 1.11.2. They follow volume engines/replicas rather than scheduler
+  placement — node3's instance-manager was 737 MiB and node4's 1012 MiB on
+  2026-12-26 — so account for them when estimating free memory even though the
+  scheduler cannot.
+
+Rebalance plan after these requests land:
+
+1. Apply the requests and watch `kubectl describe node node3`; requests should
+   now exceed the 3125 MiB allocatable, which is accurate for a node already
+   carrying ~3 GiB of real pods. That is the signal to stop placing new pods
+   there, not a regression.
+2. Move `open-webui` (~674 MiB, 1 GiB request) off node3 first — the largest
+   movable workload there. Prefer a `nodeAffinity` preferred term for node4
+   (8 GiB, ~1.8 GiB headroom) over a hard `nodeSelector` so it can fall back if
+   node4 is full or down. One workload per change.
+3. If node3 is still tight after that, move `radarr` (~278 MiB), `homepage`
+   (~129 MiB) or `lidarr` (~101 MiB) next, measuring node4 between moves.
+4. Do not switch `replicaAutoBalance` to `best-effort` to move Longhorn replicas
+   off node3: node3 has 65 GiB of disk headroom, but a rebuild storm can OOM the
+   tight memory budget. Rebuild a specific replica only after memory headroom
+   exists.
+5. node3's image filesystem hit 85% on 2026-12-26 and kubelet freed 9.3 GiB of
+   unused images. Watch for recurrence separately from Longhorn disk usage;
+   kubelet image GC is the mitigation unless active images/logs are the cause.
+
 ### Longhorn replica budget
 
 The default class sets `numberOfReplicas: 2`. A third replica is not affordable
