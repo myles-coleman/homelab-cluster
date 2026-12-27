@@ -62,6 +62,20 @@ spec:
   hostnames:
     - jellyfin.cowlab.org
   rules:
+    # Authentik's back-channel logout POST is server-to-server and carries no
+    # browser session cookie, so it must bypass forward-auth. The plugin
+    # validates the signed logout_token against Authentik's JWKS and enforces
+    # replay/claims checks on the endpoint.
+    - matches:
+        - path:
+            type: Exact
+            value: /sso/OIDC/BackchannelLogout/authentik
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: external-proxy
+          port: 80
+          weight: 1
     - matches:
         - path:
             type: PathPrefix

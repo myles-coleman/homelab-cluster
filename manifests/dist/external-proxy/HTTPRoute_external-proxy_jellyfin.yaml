@@ -19,6 +19,16 @@ spec:
       name: external-proxy
       port: 80
       weight: 1
+    matches:
+    - path:
+        type: Exact
+        value: /sso/OIDC/BackchannelLogout/authentik
+  - backendRefs:
+    - group: ""
+      kind: Service
+      name: external-proxy
+      port: 80
+      weight: 1
     filters:
     - extensionRef:
         group: traefik.io
