@@ -18,23 +18,22 @@
 # A menu needs no data path. If a tile needs one of the four keys above, that is
 # a different review, not a one-line edit.
 #
-# Each `description` says whether the app asks for its own sign-in, because
-# Seerr and Jellyfin both do. Descriptions are kept to one short sentence so a
-# narrow phone does not wrap them into a second line.
+# Descriptions are kept short so a narrow phone does not wrap them into a second
+# line.
 - cowlab:
     - Jellyfin:
         icon: jellyfin.svg
         href: https://jellyfin.cowlab.org/
-        description: Films and TV. Authentik single sign-on.
+        description: Films and TV
     - Seerr:
         icon: seerr.svg
         href: https://seerr.cowlab.org/
-        description: Request films and TV. Signs in separately.
+        description: Request films and TV
     - Chat:
         icon: open-webui.svg
         href: https://chat.cowlab.org/
-        description: AI chat. No separate sign-in.
+        description: Local LLM chat
     - Copyparty:
         icon: copyparty.svg
         href: https://copyparty.cowlab.org/
-        description: File sharing. No separate sign-in.
+        description: File sharing
