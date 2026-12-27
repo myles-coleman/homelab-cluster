@@ -76,6 +76,10 @@ spec:
         key: sandbox
         operator: Equal
         value: gvisor
+      - effect: NoSchedule
+        key: games
+        operator: Equal
+        value: game
       - effect: NoExecute
         key: node.kubernetes.io/not-ready
         operator: Exists

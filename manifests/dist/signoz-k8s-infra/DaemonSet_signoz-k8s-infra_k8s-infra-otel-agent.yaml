@@ -162,6 +162,10 @@ spec:
         key: sandbox
         operator: Equal
         value: gvisor
+      - effect: NoSchedule
+        key: games
+        operator: Equal
+        value: game
       volumes:
       - configMap:
           name: k8s-infra-otel-agent
