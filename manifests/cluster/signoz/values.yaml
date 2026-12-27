@@ -4,6 +4,26 @@ global:
 clickhouse:
   persistence:
     storageClass: longhorn
+    # 80Gi (spec 26): the 40Gi claim filled at ~3 GB/day and put the
+    # filesystem read-only. Restored 2026-12-27 after the refactor in #79
+    # accidentally dropped this block and the chart default (20Gi) came back.
+    size: 80Gi
+  # ClickHouse belongs on node4 (8GB): the only node with memory headroom for a
+  # multi-tens-of-GB dataset. This block was accidentally dropped in #79 when
+  # the config.d files replaced the top of `clickhouse:`; with chart defaults
+  # (200Mi request, no selector) ClickHouse rescheduled to node2 on 2026-12-26
+  # and pushed that 4GiB worker into kubelet starvation (load 154, 79Mi
+  # available, NodeStatusUnknown -> auth.cowlab.org 503). Requests are measured:
+  # 1.5-1.9GiB RSS and ~750m CPU under load; limits keep the original 6Gi
+  # ceiling. Do not lose this block again.
+  nodeSelector:
+    kubernetes.io/hostname: node4
+  resources:
+    requests:
+      cpu: 800m
+      memory: 1536Mi
+    limits:
+      memory: 6Gi
   # Digest pins (spec 06 task 2.0). The ClickHouse images reach the cluster
   # through a ClickHouseInstallation CR, so they live in no PodSpec and a
   # PodSpec-only scan cannot see them. The operator reads them from these
