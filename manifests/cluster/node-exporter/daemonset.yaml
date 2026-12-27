@@ -48,6 +48,12 @@ spec:
           operator: Equal
           value: gvisor
           effect: NoSchedule
+        # The games node is tainted for game server workloads only. Tolerate it
+        # so node_exporter collects the game guest's OS and pod metrics.
+        - key: games
+          operator: Equal
+          value: game
+          effect: NoSchedule
         # Match the other DaemonSets in this cluster for node conditions.
         - key: node.kubernetes.io/not-ready
           operator: Exists

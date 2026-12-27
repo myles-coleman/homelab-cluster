@@ -91,6 +91,12 @@ otelAgent:
       operator: Equal
       value: gvisor
       effect: NoSchedule
+    # The games node is tainted for game server workloads only. Tolerate it so
+    # the OpenTelemetry agent and kubelet metrics run on the game guest too.
+    - key: games
+      operator: Equal
+      value: game
+      effect: NoSchedule
   resources:
     # Extra headroom for the prometheus receiver scraping node_exporter.
     requests:

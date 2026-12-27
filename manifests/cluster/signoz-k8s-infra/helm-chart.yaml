@@ -808,6 +808,10 @@ spec:
           key: sandbox
           operator: Equal
           value: gvisor
+        - effect: NoSchedule
+          key: games
+          operator: Equal
+          value: game
       volumes:
         - name: otel-agent-config-vol
           configMap:
