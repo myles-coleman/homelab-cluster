@@ -1,0 +1,87 @@
+# Strict panel network posture. `_strict` supplies default-deny; this policy
+# adds the only allowed flows:
+#  * ingress from Traefik on 8080;
+#  * DNS, Kubernetes API, SigNoz query/OTLP, game adapter ports, and AWS EC2 API
+#    over public HTTPS (residual risk documented in the spec).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: games-panel-allow
+  namespace: games-panel
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: games-panel
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.128/25
+      ports:
+        - protocol: TCP
+          port: 6443
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: signoz
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: signoz
+      ports:
+        - protocol: TCP
+          port: 4318
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: games
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: palworld
+      ports:
+        - protocol: TCP
+          port: 8212
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: games
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: minecraft
+      ports:
+        - protocol: TCP
+          port: 25575
+        - protocol: TCP
+          port: 25565
+        - protocol: UDP
+          port: 25565
+    # EC2 API endpoints are public and rotate; this single HTTPS allowance is
+    # the minimum for the scoped proxy-control calls.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443

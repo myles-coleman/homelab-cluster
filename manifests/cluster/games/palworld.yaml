@@ -1,0 +1,135 @@
+# Palworld dedicated server, fresh world on games-node.
+#
+# Git owns the definition and replica default (`replicas: 0`). The game-panel is
+# the only runtime writer of replicas; the dedicated games ArgoCD Application
+# ignores /spec/replicas and sets RespectIgnoreDifferences=true.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: palworld
+  namespace: games
+  labels:
+    app.kubernetes.io/name: palworld
+    app.kubernetes.io/part-of: games
+spec:
+  serviceName: palworld-headless
+  replicas: 0
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: palworld
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: palworld
+        app.kubernetes.io/part-of: games
+    spec:
+      nodeSelector:
+        games.node/role: game
+      tolerations:
+        - key: games
+          operator: Equal
+          value: game
+          effect: NoSchedule
+      terminationGracePeriodSeconds: 60
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: palworld
+          # thijsvanloef/palworld-server-docker:latest, manifest-list digest read
+          # from Docker Hub on 2026-12-27. The tag resolves to linux/amd64 and
+          # linux/arm64; games-node is amd64. Renovate bumps the pin.
+          image: "thijsvanloef/palworld-server-docker:latest@sha256:dc140f4bc177ea5ccbf14df9658cb2c4bb42756d2986f7a59830740bc1ea4a97"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: game
+              containerPort: 8211
+              protocol: UDP
+            - name: rest
+              containerPort: 8212
+              protocol: TCP
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: "UTC"
+            - name: PORT
+              value: "8211"
+            # Conservative cap for the 6 GiB games-node; tune only after the
+            # measured-capacity proof in the spec task 1.10.
+            - name: PLAYERS
+              value: "4"
+            - name: SERVER_NAME
+              value: "Palworld Server"
+            - name: SERVER_DESCRIPTION
+              value: "palworld server"
+            - name: COMMUNITY
+              value: "false"
+            - name: REST_API_ENABLED
+              value: "true"
+            - name: REST_API_PORT
+              value: "8212"
+            - name: RCON_ENABLED
+              value: "false"
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: palworld-secrets
+                  key: admin-password
+            - name: SERVER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: palworld-secrets
+                  key: server-password
+          # REST is TCP 8212 and is only reachable from games-panel; the kubelet
+          # probes target it directly, matching the cluster's baseline pattern.
+          startupProbe:
+            tcpSocket:
+              port: rest
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: rest
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: rest
+            periodSeconds: 30
+            timeoutSeconds: 2
+            failureThreshold: 6
+          resources:
+            # Requests/limits deliberately keep only one heavy game on the node:
+            # games-node has ~5.1 GiB allocatable, so two 3 GiB requests cannot
+            # both schedule. Refine from the measured RSS in task 1.10.
+            requests:
+              cpu: 500m
+              memory: 3Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          volumeMounts:
+            - name: data
+              mountPath: /palworld
+      volumes: []
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app.kubernetes.io/name: palworld
+          app.kubernetes.io/part-of: games
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: local-path-retain
+        resources:
+          requests:
+            storage: 40Gi

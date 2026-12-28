@@ -1,0 +1,15 @@
+# Game servers run on the dedicated tainted amd64 games-node microVM. The images
+# use entrypoint privilege-dropping (PUID/PGID), so the measured Pod Security
+# profile is `baseline`; do not claim `restricted` until both images are measured
+# under it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: games
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: baseline
+    pod-security.kubernetes.io/audit-version: latest
+    pod-security.kubernetes.io/warn: baseline
+    pod-security.kubernetes.io/warn-version: latest

@@ -1,0 +1,38 @@
+# Least-privilege access for the game-panel ServiceAccount in the games
+# namespace. No secrets, pods/exec, pods/portforward, nodes, services or generic
+# API proxy.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: games-panel
+  namespace: games
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets/scale"]
+    verbs: ["update", "patch"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: games-panel
+  namespace: games
+subjects:
+  - kind: ServiceAccount
+    name: games-panel
+    namespace: games-panel
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: games-panel

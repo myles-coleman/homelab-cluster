@@ -45,6 +45,10 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: external-proxy
+    # The game panel (spec 14). Its outpost route lives in games-panel.
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: games-panel
   to:
     - group: ""
       kind: Service

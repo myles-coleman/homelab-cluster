@@ -1,0 +1,120 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    app.kubernetes.io/name: minecraft
+    app.kubernetes.io/part-of: games
+  name: minecraft
+  namespace: games
+spec:
+  podManagementPolicy: OrderedReady
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: minecraft
+  serviceName: minecraft-headless
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: minecraft
+        app.kubernetes.io/part-of: games
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: EULA
+          value: "TRUE"
+        - name: TZ
+          value: UTC
+        - name: TYPE
+          value: VANILLA
+        - name: VERSION
+          value: 1.21.11
+        - name: MEMORY
+          value: 2G
+        - name: SERVER_PORT
+          value: "25565"
+        - name: MAX_PLAYERS
+          value: "10"
+        - name: MOTD
+          value: A Minecraft Server
+        - name: ENABLE_RCON
+          value: "true"
+        - name: RCON_PORT
+          value: "25575"
+        - name: RCON_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: rcon-password
+              name: minecraft-secrets
+        - name: ENABLE_QUERY
+          value: "true"
+        - name: QUERY_PORT
+          value: "25565"
+        image: itzg/minecraft-server:latest@sha256:4f89881b79a977bd64c1eb1a432bdd709a6218c024c4d89a1c9251018bab948e
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 6
+          periodSeconds: 30
+          tcpSocket:
+            port: game
+          timeoutSeconds: 2
+        name: minecraft
+        ports:
+        - containerPort: 25565
+          name: game
+          protocol: TCP
+        - containerPort: 25565
+          name: query
+          protocol: UDP
+        - containerPort: 25575
+          name: rcon
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          periodSeconds: 10
+          tcpSocket:
+            port: game
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: "2"
+            memory: 4Gi
+          requests:
+            cpu: 500m
+            memory: 3Gi
+        startupProbe:
+          failureThreshold: 120
+          periodSeconds: 5
+          tcpSocket:
+            port: game
+          timeoutSeconds: 2
+        volumeMounts:
+        - mountPath: /data
+          name: data
+      nodeSelector:
+        games.node/role: game
+      securityContext:
+        fsGroup: 1000
+      terminationGracePeriodSeconds: 120
+      tolerations:
+      - effect: NoSchedule
+        key: games
+        operator: Equal
+        value: game
+      volumes: []
+  updateStrategy:
+    type: RollingUpdate
+  volumeClaimTemplates:
+  - metadata:
+      labels:
+        app.kubernetes.io/name: minecraft
+        app.kubernetes.io/part-of: games
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 20Gi
+      storageClassName: local-path-retain

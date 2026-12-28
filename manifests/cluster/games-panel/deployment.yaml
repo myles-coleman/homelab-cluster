@@ -1,0 +1,157 @@
+# Single-replica admin panel. `Recreate` guarantees one writer process at a time;
+# there is deliberately no leader-election sidecar.
+#
+# Digest published from the game-panel main branch (arm64 image). Renovate
+# updates the pin. Note: the repository/package is private; anonymous pulls are
+# rejected until the package is made public or an imagePullSecret is added.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: games-panel
+  namespace: games-panel
+  labels:
+    app.kubernetes.io/name: games-panel
+spec:
+  revisionHistoryLimit: 3
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: games-panel
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: games-panel
+    spec:
+      serviceAccountName: games-panel
+      automountServiceAccountToken: true
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: games-panel
+          image: "ghcr.io/myles-coleman/game-panel:main@sha256:10626e8cdaaaa17c86087cdbb38efaad41c15f99ceea14edd5aff62491c6745c"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: LISTEN_ADDR
+              value: ":8080"
+            - name: EXPECTED_ORIGIN
+              value: "https://games.cowlab.org"
+            - name: GAMES_NAMESPACE
+              value: "games"
+            - name: PANEL_NAMESPACE
+              value: "games-panel"
+            - name: STATE_CONFIGMAP
+              value: "games-runtime"
+            - name: PALWORLD_URL
+              value: "http://palworld-rest.games.svc.cluster.local:8212"
+            - name: PALWORLD_POD
+              value: "palworld-0"
+            - name: MINECRAFT_HOST
+              value: "minecraft-game.games.svc.cluster.local:25565"
+            - name: MINECRAFT_QUERY_HOST
+              value: "minecraft-query.games.svc.cluster.local:25565"
+            - name: MINECRAFT_RCON_HOST
+              value: "minecraft-rcon.games.svc.cluster.local:25575"
+            - name: MINECRAFT_POD
+              value: "minecraft-0"
+            - name: SIGNOZ_URL
+              value: "http://signoz.signoz.svc.cluster.local:8080"
+            - name: OTLP_URL
+              value: "http://signoz-otel-collector.signoz.svc.cluster.local:4318"
+            - name: AWS_REGION
+              value: "us-west-1"
+            - name: EC2_ENDPOINT
+              value: "https://ec2.us-west-1.amazonaws.com"
+            - name: EC2_INSTANCE_TAG_NAME
+              value: "game-reverse-proxies"
+            - name: PROBE_INTERVAL_SECONDS
+              value: "20"
+            - name: AUTHENTIK_ISSUER
+              valueFrom:
+                secretKeyRef:
+                  name: games-panel-secrets
+                  key: authentik-issuer
+            - name: AUTHENTIK_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: games-panel-secrets
+                  key: authentik-client-id
+            - name: AUTHENTIK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: games-panel-secrets
+                  key: authentik-client-secret
+            - name: SIGNOZ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: games-panel-secrets
+                  key: signoz-api-key
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: games-panel-secrets
+                  key: aws-access-key-id
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: games-panel-secrets
+                  key: aws-secret-access-key
+            - name: PALWORLD_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: games-panel-secrets
+                  key: palworld-admin-password
+            - name: MINECRAFT_RCON_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: games-panel-secrets
+                  key: minecraft-rcon-password
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 2
+            failureThreshold: 4
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 192Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

@@ -73,7 +73,17 @@ resources value, so those are patched in each service's `kustomization.yaml`.
 
 Still unaccounted after this pass:
 
-- `kube-system/kube-vip` and `kube-system/local-path-provisioner` are k3s-managed
+- **Game workloads (spec 14).** The tainted `games-node` amd64 guest (`10.0.0.152`,
+tailnet `100.120.188.70`) runs only the `games` namespace StatefulSets (`palworld`,
+`minecraft`) with nodeSelector `games.node/role=game` and toleration
+`games=game:NoSchedule`. Both default to `replicas: 0` in Git; the `games-panel`
+controls runtime replicas and stores desired state in the non-Git
+`games/games-runtime` ConfigMap. Game PVCs use `local-path-retain` on the guest
+volume; player traffic uses NodePorts `30211/udp` and `30469/tcp` forwarded by
+the EC2 reverse proxy, while REST/RCON/Query are internal ClusterIP Services
+reachable only from `games-panel`.
+
+`kube-system/kube-vip` and `kube-system/local-path-provisioner` are k3s-managed
   in the [nixos](https://github.com/myles-coleman/nixos) repo, not here.
 - Longhorn instance-manager and engine-image pods have no per-pod request key in
   longhorn 1.11.2. They follow volume engines/replicas rather than scheduler

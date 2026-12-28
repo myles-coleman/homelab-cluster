@@ -1,0 +1,152 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: games-panel
+  name: games-panel
+  namespace: games-panel
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: games-panel
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: games-panel
+    spec:
+      automountServiceAccountToken: true
+      containers:
+      - env:
+        - name: LISTEN_ADDR
+          value: :8080
+        - name: EXPECTED_ORIGIN
+          value: https://games.cowlab.org
+        - name: GAMES_NAMESPACE
+          value: games
+        - name: PANEL_NAMESPACE
+          value: games-panel
+        - name: STATE_CONFIGMAP
+          value: games-runtime
+        - name: PALWORLD_URL
+          value: http://palworld-rest.games.svc.cluster.local:8212
+        - name: PALWORLD_POD
+          value: palworld-0
+        - name: MINECRAFT_HOST
+          value: minecraft-game.games.svc.cluster.local:25565
+        - name: MINECRAFT_QUERY_HOST
+          value: minecraft-query.games.svc.cluster.local:25565
+        - name: MINECRAFT_RCON_HOST
+          value: minecraft-rcon.games.svc.cluster.local:25575
+        - name: MINECRAFT_POD
+          value: minecraft-0
+        - name: SIGNOZ_URL
+          value: http://signoz.signoz.svc.cluster.local:8080
+        - name: OTLP_URL
+          value: http://signoz-otel-collector.signoz.svc.cluster.local:4318
+        - name: AWS_REGION
+          value: us-west-1
+        - name: EC2_ENDPOINT
+          value: https://ec2.us-west-1.amazonaws.com
+        - name: EC2_INSTANCE_TAG_NAME
+          value: game-reverse-proxies
+        - name: PROBE_INTERVAL_SECONDS
+          value: "20"
+        - name: AUTHENTIK_ISSUER
+          valueFrom:
+            secretKeyRef:
+              key: authentik-issuer
+              name: games-panel-secrets
+        - name: AUTHENTIK_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              key: authentik-client-id
+              name: games-panel-secrets
+        - name: AUTHENTIK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              key: authentik-client-secret
+              name: games-panel-secrets
+        - name: SIGNOZ_API_KEY
+          valueFrom:
+            secretKeyRef:
+              key: signoz-api-key
+              name: games-panel-secrets
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              key: aws-access-key-id
+              name: games-panel-secrets
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              key: aws-secret-access-key
+              name: games-panel-secrets
+        - name: PALWORLD_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: palworld-admin-password
+              name: games-panel-secrets
+        - name: MINECRAFT_RCON_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: minecraft-rcon-password
+              name: games-panel-secrets
+        image: ghcr.io/myles-coleman/game-panel:main@sha256:10626e8cdaaaa17c86087cdbb38efaad41c15f99ceea14edd5aff62491c6745c
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 4
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 30
+          timeoutSeconds: 2
+        name: games-panel
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /readyz
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: 300m
+            memory: 192Mi
+          requests:
+            cpu: 25m
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        startupProbe:
+          failureThreshold: 12
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 5
+          timeoutSeconds: 2
+        volumeMounts:
+        - mountPath: /tmp
+          name: tmp
+      securityContext:
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: games-panel
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - emptyDir: {}
+        name: tmp

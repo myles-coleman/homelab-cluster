@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- Deployment_games-panel_games-panel.yaml
+- ExternalSecret_games-panel_games-panel-secrets.yaml
+- HTTPRoute_games-panel_games-panel-outpost.yaml
+- HTTPRoute_games-panel_games-panel.yaml
+- Middleware_games-panel_authentik-error-page.yaml
+- Middleware_games-panel_authentik.yaml
+- Namespace_cluster_games-panel.yaml
+- NetworkPolicy_games-panel_games-panel-allow.yaml
+- NetworkPolicy_games-panel_strict-default-deny.yaml
+- ServiceAccount_games-panel_games-panel.yaml
+- Service_games-panel_games-panel.yaml

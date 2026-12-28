@@ -67,6 +67,9 @@ resources:
 - open-webui
 - signoz
 - signoz-k8s-infra
+# spec 14 — game workloads on the tainted games-node and the admin-only control panel.
+- games
+- games-panel
 # Pod invariants enforced at admission. Cluster-scoped policies live in their own
 # service directory so they render into dist/ and deploy through ArgoCD like
 # every other object; sync wave 0 puts them ahead of the workloads they check.

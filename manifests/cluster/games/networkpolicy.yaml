@@ -1,0 +1,114 @@
+# Default-deny, then the paths the games actually need:
+#  * player game ports from LAN/tailnet (the games-node NodePort path);
+#  * Minecraft SLP/query from games-panel;
+#  * REST/RCON/Query only from games-panel;
+#  * DNS and public internet for the server images (games-node's hypervisor
+#    egress filter remains the LAN boundary).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: games-default-deny
+  namespace: games
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: palworld-ingress
+  namespace: games
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: palworld
+  policyTypes:
+    - Ingress
+  ingress:
+    # Player game traffic over the games-node NodePort (LAN and tailnet, including the EC2 proxy).
+    - from:
+        - ipBlock:
+            cidr: 10.0.0.0/24
+        - ipBlock:
+            cidr: 100.64.0.0/10
+      ports:
+        - protocol: UDP
+          port: 8211
+    # REST is internal-only and only the panel may call it.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: games-panel
+      ports:
+        - protocol: TCP
+          port: 8212
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: minecraft-ingress
+  namespace: games
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: minecraft
+  policyTypes:
+    - Ingress
+  ingress:
+    # Player traffic from LAN/tailnet over the NodePort and from games-panel for SLP.
+    - from:
+        - ipBlock:
+            cidr: 10.0.0.0/24
+        - ipBlock:
+            cidr: 100.64.0.0/10
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: games-panel
+      ports:
+        - protocol: TCP
+          port: 25565
+    # RCON and Query are internal-only and only the panel may call them.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: games-panel
+      ports:
+        - protocol: TCP
+          port: 25575
+        - protocol: UDP
+          port: 25565
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: games-egress
+  namespace: games
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Public internet only; the pod network, LAN, tailnet, metadata service and
+    # other private ranges are excluded here and by the hypervisor filter.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 10.42.0.0/16
+              - 10.43.0.0/16
+              - 100.64.0.0/10
+              - 169.254.169.254/32
+              - 172.16.0.0/12
+              - 192.168.0.0/16

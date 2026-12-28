@@ -36,6 +36,8 @@ resources:
 - open-webui-app.yaml
 - signoz-app.yaml
 - signoz-k8s-infra-app.yaml
+- games-app.yaml
+- games-panel-app.yaml
 - admission-policy-app.yaml
 - speedtest-app.yaml
 - node-exporter-app.yaml
