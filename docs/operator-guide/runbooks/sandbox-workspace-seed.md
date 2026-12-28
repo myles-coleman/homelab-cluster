@@ -4,6 +4,9 @@ Operator runbook for spec 35 FR-28/FR-29. The sandbox has no general internet, n
 and no Git credential; the six repositories are materialised into the workspace PVC from
 operator-side real-history clones and the `ai-skills` catalog is copied into
 `/home/agent/.agents/skills` (via `kubectl cp`) by `scripts/ops/seed-sandbox-workspace.sh`.
+`opencode.json` also loads the sandbox-specific instructions from the seeded nixos clone
+at `/home/agent/nixos/images/opencode-sandbox/AGENTS.md`; the seed script fails closed if
+that file is missing.
 
 ## Safety rules
 
@@ -43,10 +46,14 @@ operator-side real-history clones and the `ai-skills` catalog is copied into
    kubectl -n agent-sandbox exec <pod> -- du -sh /home/agent/nixos /home/agent/homelab-cluster /home/agent/homelab-terraform /home/agent/ai-artifacts-vault /home/agent/game-panel /home/agent/game-proxies
    ```
 
-5. Verify the skills were copied into the OpenCode-discovered compatibility path and are
-   not writable by uid 1000:
+5. Verify the sandbox instructions are present (OpenCode loads them via
+   `opencode.json`'s `instructions` array; in a new session, asking how to hand off a
+   change should mention submitting a patch to the validator), then verify the skills
+   were copied into the OpenCode-discovered compatibility path and are not writable by
+   uid 1000:
 
    ```bash
+   kubectl -n agent-sandbox exec <pod> -- test -f /home/agent/nixos/images/opencode-sandbox/AGENTS.md
    kubectl -n agent-sandbox exec <pod> -- find /home/agent/.agents/skills -maxdepth 2 -name SKILL.md | sort | wc -l
    kubectl -n agent-sandbox exec <pod> -- sh -c 'test ! -w /home/agent/.agents/skills'
    ```
