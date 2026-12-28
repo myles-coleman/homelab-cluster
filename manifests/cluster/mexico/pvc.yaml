@@ -8,7 +8,10 @@ metadata:
     # Selected by the dedicated Longhorn recurring job (retain 90 days, covering
     # trip end plus at least 30 days). The default shared backup-job only keeps
     # 14 days, which is too short for this trip's recovery window.
-    recurring-job.longhorn.io/mexico-backup-job: "true"
+    # Longhorn only syncs recurring-job labels from a PVC to its volume when
+    # the PVC is marked as the recurring job source.
+    recurring-job.longhorn.io/source: "enabled"
+    recurring-job.longhorn.io/mexico-backup-job: "enabled"
 spec:
   accessModes:
     - ReadWriteOnce

@@ -5,7 +5,7 @@ Operator runbook for the `mexico` namespace (spec 15). The app stores one SQLite
 
 ## Backup coverage
 
-- The PVC carries `recurring-job.longhorn.io/mexico-backup-job: "true"`.
+- The PVC carries `recurring-job.longhorn.io/source: "enabled"` (required for Longhorn to sync recurring-job labels from PVC to volume) and `recurring-job.longhorn.io/mexico-backup-job: "enabled"`.
 - `homelab-cluster/manifests/cluster/longhorn/recurring-job-mexico.yaml` defines the dedicated
   `mexico-backup-job` (daily 02:15, `retain: 90`). This is deliberately separate from the shared
   14-day `backup-job` so retention covers at least trip end plus 30 days.
@@ -17,7 +17,7 @@ Operator runbook for the `mexico` namespace (spec 15). The app stores one SQLite
   kubectl -n longhorn-system get backups.longhorn.io -l recurring-job=mexico-backup-job
   ```
 
-  Confirm the `mexico-data` volume carries the selector label and at least one backup exists
+  Confirm the `mexico-data` volume carries `recurring-job.longhorn.io/mexico-backup-job=enabled` (synced from the PVC) and at least one backup exists
   after the first 02:15 run. If the label is missing on the Longhorn volume, add it to the PVC
   manifest (already present) and re-sync the ArgoCD `mexico` Application.
 

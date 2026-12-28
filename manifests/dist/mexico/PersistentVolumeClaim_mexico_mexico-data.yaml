@@ -5,7 +5,8 @@ metadata:
     argocd.argoproj.io/sync-options: Prune=false
   labels:
     app.kubernetes.io/name: mexico
-    recurring-job.longhorn.io/mexico-backup-job: "true"
+    recurring-job.longhorn.io/mexico-backup-job: enabled
+    recurring-job.longhorn.io/source: enabled
   name: mexico-data
   namespace: mexico
 spec:
