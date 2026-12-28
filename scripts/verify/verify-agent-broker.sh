@@ -242,30 +242,33 @@ assert_token_scope() {
   sig="$(printf '%s.%s' "$header" "$payload" | openssl dgst -sha256 -sign "$dir/key.pem" | b64url)"
   jwt="$header.$payload.$sig"
 
-  inst="$(curl -sS -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
-    https://api.github.com/repos/myles-coleman/nixos/installation)"
-  id="$(printf '%s' "$inst" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
-  [ -n "$id" ] || fail "the App is not installed on nixos (FR-13)"
+  for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do
+    inst="$(curl -sS -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
+      "https://api.github.com/repos/myles-coleman/${repo}/installation")"
+    id="$(printf '%s' "$inst" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
+    [ -n "$id" ] || fail "the App is not installed on $repo (FR-13)"
 
-  resp="$(curl -sS -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
-    -H 'Content-Type: application/json' \
-    -d '{"repositories":["nixos"],"permissions":{"contents":"read"}}' \
-    "https://api.github.com/app/installations/$id/access_tokens")"
-  printf '%s' "$resp" | python3 -c '
+    resp="$(curl -sS -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
+      -H 'Content-Type: application/json' \
+      -d "{\"repositories\":[\"${repo}\"],\"permissions\":{\"contents\":\"read\"}}" \
+      "https://api.github.com/app/installations/$id/access_tokens")"
+    printf '%s' "$resp" | python3 -c '
 import datetime, json, sys
+repo = sys.argv[1]
 d = json.load(sys.stdin)
 repos = [r.get("name") for r in (d.get("repositories") or [])]
-if repos != ["nixos"]:
-    sys.exit("token repositories = %r, want exactly [nixos]" % (repos,))
+if repos != [repo]:
+    sys.exit("token repositories = %r, want exactly [%s]" % (repos, repo))
 if not d.get("token"):
     sys.exit("no token in response")
 exp = datetime.datetime.strptime(d["expires_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
 now = datetime.datetime.now(datetime.timezone.utc)
 if (exp - now).total_seconds() > 3600:
     sys.exit("token lifetime exceeds one hour")
-' || fail "installation token is not narrowed to one repository with a <=1h expiry (FR-13)"
+' "$repo" || fail "installation token for $repo is not narrowed with a <=1h expiry (FR-13)"
+  done
   rm -rf "$dir"
-  pass "installation token: one installation, exactly [nixos], under one hour"
+  pass "installation token: one repository per repo, under one hour, for all six"
 }
 
 # 10. FR-49 / FR-55 — both broker pods have the required posture and both images
