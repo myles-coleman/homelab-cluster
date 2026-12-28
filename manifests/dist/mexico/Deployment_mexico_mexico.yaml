@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: mexico
+  name: mexico
+  namespace: mexico
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mexico
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mexico
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: NODE_ENV
+          value: production
+        - name: PORT
+          value: "3000"
+        - name: HOST
+          value: 0.0.0.0
+        - name: DB_PATH
+          value: /data/mexico.sqlite
+        - name: SNAPSHOT_DIR
+          value: /data/snapshots
+        - name: SNAPSHOT_RETAIN
+          value: "5"
+        - name: ALLOWED_ORIGIN
+          value: https://mexico.cowlab.org
+        - name: AUTHENTIK_ISSUER
+          value: https://auth.cowlab.org/application/o/mexico/
+        - name: AUTHENTIK_CLIENT_ID
+          value: mexico
+        - name: AUTHENTIK_JWKS_URL
+          value: https://auth.cowlab.org/application/o/mexico/jwks/
+        - name: WS_MAX_AGE_MS
+          value: "900000"
+        image: ghcr.io/myles-coleman/mexico-trip:v0.1.0@sha256:6a09f4c52e51a5b0352b3c6ce72f2e4a9a1e9d021386955b0a949ef3e2f8d7b1
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 4
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 30
+          timeoutSeconds: 2
+        name: mexico
+        ports:
+        - containerPort: 3000
+          name: http
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: 500m
+            memory: 384Mi
+          requests:
+            cpu: 25m
+            memory: 96Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        startupProbe:
+          failureThreshold: 12
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 5
+          timeoutSeconds: 2
+        volumeMounts:
+        - mountPath: /data
+          name: data
+        - mountPath: /tmp
+          name: tmp
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: mexico-data
+      - emptyDir: {}
+        name: tmp

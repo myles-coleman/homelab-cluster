@@ -49,6 +49,10 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: games-panel
+    # The Mexico trip itinerary (spec 15). Its outpost route lives in mexico.
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: mexico
   to:
     - group: ""
       kind: Service

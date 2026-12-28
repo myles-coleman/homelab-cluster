@@ -1,0 +1,112 @@
+# Single-replica itinerary app. The Longhorn RWO volume must never be mounted by
+# two pods: use exact maxSurge: 0 / maxUnavailable: 1 so a rolling update stops
+# the old pod before the new one starts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mexico
+  namespace: mexico
+  labels:
+    app.kubernetes.io/name: mexico
+spec:
+  revisionHistoryLimit: 3
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mexico
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mexico
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mexico
+          # Digest placeholder from the build plan; replace with the digest
+          # emitted by publish-image.yml after the GHCR package is published.
+          image: "ghcr.io/myles-coleman/mexico-trip:v0.1.0@sha256:6a09f4c52e51a5b0352b3c6ce72f2e4a9a1e9d021386955b0a949ef3e2f8d7b1"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "3000"
+            - name: HOST
+              value: "0.0.0.0"
+            - name: DB_PATH
+              value: /data/mexico.sqlite
+            - name: SNAPSHOT_DIR
+              value: /data/snapshots
+            - name: SNAPSHOT_RETAIN
+              value: "5"
+            - name: ALLOWED_ORIGIN
+              value: "https://mexico.cowlab.org"
+            - name: AUTHENTIK_ISSUER
+              value: "https://auth.cowlab.org/application/o/mexico/"
+            - name: AUTHENTIK_CLIENT_ID
+              value: "mexico"
+            - name: AUTHENTIK_JWKS_URL
+              value: "https://auth.cowlab.org/application/o/mexico/jwks/"
+            - name: WS_MAX_AGE_MS
+              value: "900000"
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 2
+            failureThreshold: 4
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mexico-data
+        - name: tmp
+          emptyDir: {}
