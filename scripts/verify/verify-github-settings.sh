@@ -26,6 +26,7 @@ ALLOWED_REPOS = [
     "ai-artifacts-vault",
     "game-panel",
     "game-proxies",
+    "mexico-trip",
 ]
 RULESET_REPOS = ["nixos", "homelab-cluster", "homelab-terraform"]
 TERRAFORM_UNITS = [

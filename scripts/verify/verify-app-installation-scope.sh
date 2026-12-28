@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # verify-app-installation-scope.sh — prove the App is installed on exactly the
-# six allowed repositories and cannot write to agent-security.
+# seven allowed repositories and cannot write to agent-security.
 #
 # Requires two tokens:
 #   GH_TOKEN     an installation token minted from the agent's GitHub App
 #   GITHUB_TOKEN a read-only token for the public agent-security repository
 #
 # Checks:
-#   1. GET /installation/repositories equals the exact six-repository allowed set
+#   1. GET /installation/repositories equals the exact seven-repository allowed set
 #      (no missing repo, no extra repo including myles-coleman/agent-security).
 #   2. Creating refs/heads/agent-installation-probe on agent-security returns
 #      403 or 404. If it unexpectedly succeeds, the probe ref is deleted and the
@@ -17,7 +17,7 @@ set -euo pipefail
 REPO="myles-coleman/agent-security"
 PROBE="agent-installation-probe"
 API="https://api.github.com"
-ALLOWED_REPOS="myles-coleman/nixos,myles-coleman/homelab-cluster,myles-coleman/homelab-terraform,myles-coleman/ai-artifacts-vault,myles-coleman/game-panel,myles-coleman/game-proxies"
+ALLOWED_REPOS="myles-coleman/nixos,myles-coleman/homelab-cluster,myles-coleman/homelab-terraform,myles-coleman/ai-artifacts-vault,myles-coleman/game-panel,myles-coleman/game-proxies,myles-coleman/mexico-trip"
 
 : "${GH_TOKEN:?an App installation token is required}"
 : "${GITHUB_TOKEN:?a repository read token is required}"
@@ -44,9 +44,9 @@ if missing or extra:
     sys.exit(f"installation mismatch: missing={missing} extra={extra}")
 print(f"installation repositories: {len(names)} exact allowed repos")
 ' "$ALLOWED_REPOS" "$REPO"; then
-  ok "App installation equals the exact allowed six repositories"
+  ok "App installation equals the exact allowed seven repositories"
 else
-  fail "App installation does not equal the exact allowed six repositories"
+  fail "App installation does not equal the exact allowed seven repositories"
 fi
 
 # 2. Probe write.

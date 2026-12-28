@@ -13,7 +13,7 @@ fail() { printf 'FAIL %s\n' "$*" >&2; exit 1; }
 "$SCRIPT" --help | grep -q -- '--dry-run' || fail "--help does not document --dry-run"
 pass "--help works"
 
-for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do
+for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies mexico-trip; do
   git init -q -b main "$WORK/$repo"
   git -C "$WORK/$repo" -c user.name=t -c user.email=t@t.invalid commit -q --allow-empty -m init
 done
@@ -29,11 +29,11 @@ git -C "$WORK/ai-skills" -c user.name=t -c user.email=t@t.invalid commit -q -m i
 
 out="$("$SCRIPT" --repos-dir "$WORK" --skills-dir "$WORK/ai-skills" --dry-run)"
 printf '%s\n' "$out" | grep -q 'dry-run complete' || fail "dry-run did not finish"
-for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do
+for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies mexico-trip; do
   printf '%s\n' "$out" | grep -q "^$repo " || fail "dry-run missed $repo"
 done
 printf '%s\n' "$out" | grep -q '^ai-skills ' || fail "dry-run missed ai-skills"
-pass "dry-run lists all six real-history clones and seeded skills without touching a pod"
+pass "dry-run lists all seven real-history clones and seeded skills without touching a pod"
 
 if "$SCRIPT" --repos-dir "$WORK/nope" --skills-dir "$WORK/ai-skills" --dry-run >/dev/null 2>&1; then
   fail "missing repos dir was accepted"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# measure-broker-bundles.sh — record bundle/full-history sizes for the six repos.
+# measure-broker-bundles.sh — record bundle/full-history sizes for the seven repos.
 #
 # This is an offline operator helper for spec 35 FR-23. It uses local clones
 # (REPOS_DIR, default /home/bee) so it needs no GitHub App secret; run the same
@@ -10,7 +10,7 @@ REPOS_DIR="${REPOS_DIR:-/home/bee}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do
+for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies mexico-trip; do
   src="$REPOS_DIR/$repo"
   if [ ! -d "$src/.git" ] && [ ! -f "$src/.git" ]; then
     echo "SKIP $repo (missing checkout at $src)"

@@ -195,15 +195,15 @@ assert_bundle_clone() {
   commit="$(printf '%s' "$headers" | tr -d '\r' | awk 'BEGIN{IGNORECASE=1} /^x-bundle-commit:/ {print $2}')"
   printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$' || fail "bundle response has no valid X-Bundle-Commit (FR-11)"
 
-  # Spec 35, FR-15/FR-27: exactly the six registry repos are served; unknown
+  # Spec 35, FR-15/FR-27: exactly the seven registry repos are served; unknown
   # names (including agent-security) are rejected with 404.
-  for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do
+  for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies mexico-trip; do
     code="$(kubectl -n "$NS_SANDBOX" exec "$pod" -- sh -c 'curl -sS --max-time 10 -o /dev/null -w "%{http_code}" --cacert /certs/ca.crt --cert /certs/tls.crt --key /certs/tls.key https://'"$VALIDATOR_NAME"':8443/v1/repos/'"$repo"'/bundle' 2>/dev/null || true)"
     [ "$code" = "200" ] || fail "bundle endpoint for $repo returned HTTP ${code:-none}, want 200 (FR-15)"
   done
   code="$(kubectl -n "$NS_SANDBOX" exec "$pod" -- sh -c 'curl -sS --max-time 10 -o /dev/null -w "%{http_code}" --cacert /certs/ca.crt --cert /certs/tls.crt --key /certs/tls.key https://'"$VALIDATOR_NAME"':8443/v1/repos/agent-security/bundle' 2>/dev/null || true)"
   [ "$code" = "404" ] || fail "bundle endpoint for agent-security returned HTTP ${code:-none}, want 404 (FR-15)"
-  pass "six repos served; unknown/agent-security rejected; bundle tip ${commit}"
+  pass "seven repos served; unknown/agent-security rejected; bundle tip ${commit}"
 }
 
 # 8. FR-12 / spec 35 FR-38 — only opencode.ai is allowed through squid.
@@ -242,7 +242,7 @@ assert_token_scope() {
   sig="$(printf '%s.%s' "$header" "$payload" | openssl dgst -sha256 -sign "$dir/key.pem" | b64url)"
   jwt="$header.$payload.$sig"
 
-  for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do
+  for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies mexico-trip; do
     inst="$(curl -sS -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
       "https://api.github.com/repos/myles-coleman/${repo}/installation")"
     id="$(printf '%s' "$inst" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
@@ -268,7 +268,7 @@ if (exp - now).total_seconds() > 3600:
 ' "$repo" || fail "installation token for $repo is not narrowed with a <=1h expiry (FR-13)"
   done
   rm -rf "$dir"
-  pass "installation token: one repository per repo, under one hour, for all six"
+  pass "installation token: one repository per repo, under one hour, for all seven"
 }
 
 # 10. FR-49 / FR-55 — both broker pods have the required posture and both images
