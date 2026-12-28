@@ -28,6 +28,7 @@ pass "sandbox config keeps Strata default, adds opt-in opencode-go, denies web t
 
 # ExternalSecret + sandbox env wiring.
 grep -q 'secretKey: opencode-api-key' "$ESO" || fail "ExternalSecret has no opencode-api-key"
+if grep -q 'REPLACE_WITH_' "$ESO"; then fail "ExternalSecret still contains a placeholder UUID"; fi
 grep -q 'name: OPENCODE_API_KEY' "$SANDBOX" || fail "sandbox pod has no OPENCODE_API_KEY env"
 grep -q 'key: opencode-api-key' "$SANDBOX" || fail "sandbox env does not source opencode-api-key"
 pass "ESO and sandbox pod wire OPENCODE_API_KEY"
