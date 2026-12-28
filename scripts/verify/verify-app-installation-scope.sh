@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
-# verify-app-installation-scope.sh — prove agent-security is outside the App.
+# verify-app-installation-scope.sh — prove the App is installed on exactly the
+# six allowed repositories and cannot write to agent-security.
 #
 # Requires two tokens:
 #   GH_TOKEN     an installation token minted from the agent's GitHub App
 #   GITHUB_TOKEN a read-only token for the public agent-security repository
 #
 # Checks:
-#   1. GET /installation/repositories does not include myles-coleman/agent-security.
-#   2. Creating refs/heads/agent-installation-probe there returns 403 or 404.
-#      If it unexpectedly succeeds, the probe ref is deleted and the check fails.
+#   1. GET /installation/repositories equals the exact six-repository allowed set
+#      (no missing repo, no extra repo including myles-coleman/agent-security).
+#   2. Creating refs/heads/agent-installation-probe on agent-security returns
+#      403 or 404. If it unexpectedly succeeds, the probe ref is deleted and the
+#      check fails.
 set -euo pipefail
 
 REPO="myles-coleman/agent-security"
 PROBE="agent-installation-probe"
 API="https://api.github.com"
+ALLOWED_REPOS="myles-coleman/nixos,myles-coleman/homelab-cluster,myles-coleman/homelab-terraform,myles-coleman/ai-artifacts-vault,myles-coleman/game-panel,myles-coleman/game-proxies"
 
 : "${GH_TOKEN:?an App installation token is required}"
 : "${GITHUB_TOKEN:?a repository read token is required}"
@@ -30,14 +34,19 @@ listing="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
 
 if printf '%s' "$listing" | python3 -c '
 import json, sys
-repo = sys.argv[1]
+allowed = set(sys.argv[1].split(","))
+repo = sys.argv[2]
 data = json.load(sys.stdin)
 names = {r["full_name"] for r in data.get("repositories", [])}
-sys.exit(0 if repo not in names else 1)
-' "$REPO"; then
-  ok "$REPO is not in the App installation"
+missing = sorted(allowed - names)
+extra = sorted(names - allowed)
+if missing or extra:
+    sys.exit(f"installation mismatch: missing={missing} extra={extra}")
+print(f"installation repositories: {len(names)} exact allowed repos")
+' "$ALLOWED_REPOS" "$REPO"; then
+  ok "App installation equals the exact allowed six repositories"
 else
-  fail "$REPO IS in the App installation; the trust boundary is broken"
+  fail "App installation does not equal the exact allowed six repositories"
 fi
 
 # 2. Probe write.
@@ -70,4 +79,4 @@ case "$code" in
     ;;
 esac
 
-printf 'PASS %d/2 agent-security is outside the App installation\n' "$pass"
+printf 'PASS %d/2 App installation is the exact allowed set and excludes agent-security\n' "$pass"

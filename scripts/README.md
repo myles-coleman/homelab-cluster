@@ -9,7 +9,7 @@ through `task`; the paths below are the direct entry points.
 | `verify/` | Read-only checks, dry-runs, and their fixtures | `verify-dist.py`, `verify-admission-policy.sh`, `audit-pss.py`, `check-netpol-components.sh`, `verify-agent-broker.sh`, `verify-app-installation-scope.sh`, `verify-github-settings.sh`, `verify-runbooks.sh`, `verify-workflows.sh`, `test-conftest.sh`, `test-report-new-unpinned-images.sh`, `test-install-tool.sh`, `test-generate-apps-changes.sh`, `test-generate-apps.sh`, `test-pr-comment.sh`, `test-verify-workflows.sh` |
 | `ops/` | Operator-run maintenance commands | `apply-rulesets.sh`, `onboard-user.sh`, `pin-digests.sh`, `report-new-unpinned-images.sh` |
 | `ci/` | Workflow-only helpers | `install-tool.sh`, `generate-apps-changes.sh`, `pr-comment.sh`, `conftest-summary.py` |
-| `rulesets/` | Canonical ruleset JSON applied by `ops/apply-rulesets.sh` | `homelab-cluster-main.json`, `nixos-main.json` |
+| `rulesets/` | Canonical ruleset JSON applied by `ops/apply-rulesets.sh` | `homelab-cluster-main.json`, `homelab-terraform-main.json`, `nixos-main.json` |
 
 Shared configuration stays at this level:
 
