@@ -5,6 +5,11 @@
 # {env:...} at config load (packages/opencode/src/config/variable.ts), and
 # STRATA_API_KEY comes from the ESO secret, so no credential is ever written to a
 # ConfigMap.
+#
+# The sandbox-specific instructions file lives in the seeded nixos clone and is
+# loaded last via `instructions`; without it OpenCode only sees each repository's
+# own AGENTS.md and an agent may try to open a PR directly instead of submitting a
+# patch to the validator.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -14,6 +19,9 @@ data:
   opencode.json: |
     {
       "$schema": "https://opencode.ai/config.json",
+      "instructions": [
+        "/home/agent/nixos/images/opencode-sandbox/AGENTS.md"
+      ],
       "provider": {
         "strata": {
           "npm": "@ai-sdk/openai-compatible",

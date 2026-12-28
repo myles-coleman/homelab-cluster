@@ -57,6 +57,12 @@ for repo in "${REPOS[@]}"; do
     || { echo "operator checkout has no local main branch: $src" >&2; exit 1; }
 done
 
+# OpenCode loads this file via opencode.json's `instructions` array; keep it in
+# the seeded nixos clone so agents see the patch-submission handoff, not just
+# each repository's own AGENTS.md.
+INSTRUCTIONS="$REPOS_DIR/nixos/images/opencode-sandbox/AGENTS.md"
+[ -f "$INSTRUCTIONS" ] || { echo "missing sandbox instructions: $INSTRUCTIONS" >&2; exit 1; }
+
 if [ "$SKIP_SKILLS" -eq 0 ]; then
   [ -d "$SKILLS_DIR/skills" ] || { echo "missing ai-skills catalog: $SKILLS_DIR/skills" >&2; exit 1; }
 fi

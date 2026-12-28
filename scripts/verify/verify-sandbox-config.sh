@@ -24,7 +24,9 @@ grep -q '{env:OPENCODE_API_KEY}' "$CONFIG" || fail "OPENCODE_API_KEY env substit
 grep -q '"webfetch": false' "$CONFIG" || fail "webfetch is not disabled"
 grep -q '"websearch": false' "$CONFIG" || fail "websearch is not disabled"
 if grep -q '"mcp"' "$CONFIG"; then fail "unexpected MCP config in sandbox"; fi
-pass "sandbox config keeps Strata default, adds opt-in opencode-go, denies web tools, no MCP"
+grep -q '"/home/agent/nixos/images/opencode-sandbox/AGENTS.md"' "$CONFIG" \
+  || fail "sandbox config does not load the sandbox-specific AGENTS.md"
+pass "sandbox config keeps Strata default, adds opt-in opencode-go, denies web tools, no MCP, and loads sandbox AGENTS.md"
 
 # ExternalSecret + sandbox env wiring.
 grep -q 'secretKey: opencode-api-key' "$ESO" || fail "ExternalSecret has no opencode-api-key"

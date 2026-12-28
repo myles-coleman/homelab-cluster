@@ -3,6 +3,9 @@ data:
   opencode.json: |
     {
       "$schema": "https://opencode.ai/config.json",
+      "instructions": [
+        "/home/agent/nixos/images/opencode-sandbox/AGENTS.md"
+      ],
       "provider": {
         "strata": {
           "npm": "@ai-sdk/openai-compatible",
