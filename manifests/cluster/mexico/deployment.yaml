@@ -35,9 +35,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mexico
-          # Published arm64 image from mexico-trip main commit 2060ada
+          # Published arm64 image from mexico-trip main commit 9fab191
           # (public GHCR package; manifest list digest from publish-image.yml).
-          image: "ghcr.io/myles-coleman/mexico-trip:2060adad1938d513ab9b292f138900c0c7209f98@sha256:ff4b8f19e018c15aa33e3ba64a8f846775f771b18c6ea4dfc355cc95e8bdca8f"
+          image: "ghcr.io/myles-coleman/mexico-trip:9fab1914a2e7e46f2bfb9ef0e2549ffdfd76079f@sha256:60b4d11fa960997735b05753ac38014328a21b60182b69f40f533498b1904c18"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
