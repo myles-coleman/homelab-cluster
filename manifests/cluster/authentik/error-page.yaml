@@ -9,6 +9,10 @@
 # against that host and reaches the Authentik outpost route that already exists
 # there. No hostname, no JavaScript, and no per-application change are needed.
 #
+# The same static Service also answers the exact service-worker script paths
+# (see sw-guard.js below and the HTTPRoutes that reference it), because those
+# update fetches must succeed even when the Authentik session has expired.
+#
 # The image is the unprivileged nginx variant: it runs as UID 101 and listens on
 # 8080, so the Deployment can set runAsNonRoot and a read-only root filesystem
 # without granting NET_BIND_SERVICE.
@@ -32,10 +36,60 @@ data:
         return 200 'ok';
       }
 
+      # Service-worker script paths routed here by an HTTPRoute's exact-match
+      # rule (bypassing forward auth) so a worker update can always complete,
+      # even after the Authentik session has expired. See sw-guard.js below.
+      location = /sw.js {
+        alias /usr/share/nginx/html/sw-guard.js;
+        default_type text/javascript;
+        add_header Cache-Control "no-cache" always;
+        add_header Service-Worker-Allowed "/" always;
+        add_header X-Content-Type-Options "nosniff" always;
+      }
+
+      location = /service-worker.js {
+        alias /usr/share/nginx/html/sw-guard.js;
+        default_type text/javascript;
+        add_header Cache-Control "no-cache" always;
+        add_header Service-Worker-Allowed "/" always;
+        add_header X-Content-Type-Options "nosniff" always;
+      }
+
       location / {
         try_files $uri /index.html;
       }
     }
+  # Replacement service worker for apps whose own worker precaches the app
+  # shell and serves it for navigation. That fallback is what hides an expired
+  # Authentik session: the shell renders, its API/WebSocket calls fail, and the
+  # browser never navigates through Traefik's forward-auth redirect. This
+  # script has no fetch handler, so navigations go to the network and reach
+  # Authentik; on activation it deletes the old precache and reloads controlled
+  # pages once when switching away from a caching worker. It stays registered
+  # as a quiet no-op so the app's own register() call does not loop.
+  sw-guard.js: |
+    self.addEventListener("install", () => {
+      self.skipWaiting();
+    });
+
+    self.addEventListener("activate", (event) => {
+      event.waitUntil(
+        (async () => {
+          const keys = await caches.keys();
+          const replacedCachedWorker = keys.length > 0;
+          await Promise.all(keys.map((key) => caches.delete(key)));
+          await self.clients.claim();
+          if (!replacedCachedWorker) return;
+          const clients = await self.clients.matchAll({
+            type: "window",
+            includeUncontrolled: true,
+          });
+          await Promise.all(
+            clients.map((client) => client.navigate(client.url).catch(() => {}))
+          );
+        })()
+      );
+    });
   index.html: |
     <!doctype html>
     <html lang="en">
@@ -183,6 +237,10 @@ spec:
               mountPath: /usr/share/nginx/html/index.html
               subPath: index.html
               readOnly: true
+            - name: sw-guard
+              mountPath: /usr/share/nginx/html/sw-guard.js
+              subPath: sw-guard.js
+              readOnly: true
             - name: tmp
               mountPath: /tmp
             - name: cache
@@ -204,6 +262,12 @@ spec:
             items:
               - key: index.html
                 path: index.html
+        - name: sw-guard
+          configMap:
+            name: authentik-error-page
+            items:
+              - key: sw-guard.js
+                path: sw-guard.js
         - name: tmp
           emptyDir: {}
         - name: cache

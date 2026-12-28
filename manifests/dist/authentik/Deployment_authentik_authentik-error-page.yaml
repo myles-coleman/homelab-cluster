@@ -54,6 +54,10 @@ spec:
           name: html
           readOnly: true
           subPath: index.html
+        - mountPath: /usr/share/nginx/html/sw-guard.js
+          name: sw-guard
+          readOnly: true
+          subPath: sw-guard.js
         - mountPath: /tmp
           name: tmp
         - mountPath: /var/cache/nginx
@@ -82,6 +86,12 @@ spec:
             path: index.html
           name: authentik-error-page
         name: html
+      - configMap:
+          items:
+          - key: sw-guard.js
+            path: sw-guard.js
+          name: authentik-error-page
+        name: sw-guard
       - emptyDir: {}
         name: tmp
       - emptyDir: {}

@@ -43,6 +43,7 @@ tasks:
       - ./scripts/verify/verify-dist.py
       - ./scripts/verify/verify-dist.py --check-protected
       - ./scripts/verify/verify-sandbox-config.sh
+      - ./scripts/verify/verify-service-worker-guard.sh
 
   verify:
     desc: Apply the invariants to the committed dist/ without rendering

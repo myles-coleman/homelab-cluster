@@ -69,3 +69,43 @@ enabled only for `Middleware` as `ExtensionRef`).
 - Host is `<service>.cowlab.org`; the wildcard record resolves it with no DNS change.
 - Verify with `kubectl get httproute -n <namespace>` showing `Accepted=True` and
   `ResolvedRefs=True`.
+
+## Service workers behind Authentik forward auth
+
+A gated app whose service worker precaches the app shell and answers navigation
+requests from that cache (Workbox `NavigationRoute` / `createHandlerBoundToURL`,
+the default of many Vite PWA builds) hides an expired Authentik session. After
+the proxy provider's `access_token_validity` (currently 8h in
+`homelab-terraform/modules/authentik/providers.tf`) lapses, the cached shell
+still loads instead of a navigation to Traefik; its API or WebSocket calls fail
+against the forward-auth redirect, which the UI reports as a connection error.
+Unregistering the worker is only a manual workaround.
+
+The shared guard lives in `manifests/cluster/authentik/error-page.yaml`
+(`sw-guard.js`). Affected HTTPRoutes add an unfiltered, exact-match `/sw.js`
+and `/service-worker.js` rule before their `PathPrefix /` rule, pointing at the
+`authentik-error-page` Service (cross-namespace permission is the separate
+`allow-service-worker-guard` ReferenceGrant in `authentik`). Those paths return
+a no-op worker with no `fetch` handler: when the browser's regular worker
+update fetch picks it up, it deletes the old caches, reloads controlled pages
+once, and from then on navigations go to the network and hit the normal
+Authentik redirect even while the session is expired.
+
+Currently routed through the guard:
+
+- `sandbox.cowlab.org` — OpenCode web UI (`/sw.js`, Workbox precache with a
+  navigation fallback to `/index.html`).
+- `chat.cowlab.org` — Open WebUI PWA (also `openwebui.cowlab.org`, the legacy
+  host, so an old worker there can be replaced too).
+- `printer.cowlab.org` — Fluidd PWA behind `external-proxy`.
+
+Exception: `mexico.cowlab.org` is deliberately a PWA with offline storage. Its
+own service worker (`/service-worker.js`) is network-first with an explicit
+auth-expiry gate and preserves the IndexedDB outbox, so it is **not** routed
+through this guard. Do not override its worker script.
+
+When onboarding another gated app, check whether it registers a service worker
+(devtools Application → Service Workers, or sniff `/sw.js` / `/service-worker.js`)
+and add the same exact-path guard rule plus its namespace to the
+`allow-service-worker-guard` ReferenceGrant if it caches the app shell for
+navigation.

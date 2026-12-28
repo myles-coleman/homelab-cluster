@@ -134,6 +134,13 @@ Two things to know:
 
 The wildcard DNS `*.cowlab.org` already points to the Traefik load balancer (10.0.0.99), so your service will be accessible at `https://<service-name>.cowlab.org` automatically.
 
+If the service is gated by Authentik and ships a PWA service worker that caches
+the app shell for navigations, add the shared exact-path `/sw.js` and
+`/service-worker.js` guard rule described in
+[`docs/reference/manifest-patterns.md`](../reference/manifest-patterns.md#service-workers-behind-authentik-forward-auth).
+Without it an expired session is hidden behind the cached shell until the
+worker is manually unregistered.
+
 ### 6. Create kustomization.yaml
 
 ```yaml

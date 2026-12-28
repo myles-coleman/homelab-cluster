@@ -24,6 +24,20 @@ spec:
   - backendRefs:
     - group: ""
       kind: Service
+      name: authentik-error-page
+      namespace: authentik
+      port: 80
+      weight: 1
+    matches:
+    - path:
+        type: Exact
+        value: /sw.js
+    - path:
+        type: Exact
+        value: /service-worker.js
+  - backendRefs:
+    - group: ""
+      kind: Service
       name: open-webui
       port: 8080
       weight: 1

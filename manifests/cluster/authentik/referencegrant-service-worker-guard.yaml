@@ -1,0 +1,33 @@
+# Permits a protected HTTPRoute to send its service-worker script paths
+# (`/sw.js`, `/service-worker.js`) to the static guard Service in this namespace.
+#
+# Those exact-path rules intentionally carry no Authentik forward-auth filter:
+# when a browser's service worker updates its script, that fetch is not a
+# navigation and would otherwise follow an expired-session redirect to HTML,
+# leaving the old precached app shell in control. The guard script is public
+# and contains no application data, just a no-op worker that clears an old
+# precache and stops intercepting navigations.
+#
+# Kept separate from `allow-outpost-routes` so the login-callback grant stays
+# scoped to `authentik-outpost` and only apps that route worker scripts here
+# gain access to `authentik-error-page`.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: allow-service-worker-guard
+  namespace: authentik
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: agent-sandbox
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: open-webui
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: external-proxy
+  to:
+    - group: ""
+      kind: Service
+      name: authentik-error-page
