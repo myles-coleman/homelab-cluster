@@ -14,6 +14,8 @@ resources:
   # Cross-namespace backend reference for the login callback routes on
   # protected hosts.
   - referencegrant-outpost.yaml
+  # Cross-namespace backend reference for service-worker guard script routes.
+  - referencegrant-service-worker-guard.yaml
 
 patches:
   # The chart renders its own Secret from the placeholders in values.yaml. Override

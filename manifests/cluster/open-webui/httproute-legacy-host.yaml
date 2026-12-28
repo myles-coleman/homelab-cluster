@@ -25,6 +25,27 @@ spec:
   hostnames:
     - openwebui.cowlab.org
   rules:
+    # Service-worker script guard. Exact-match paths reach the shared static
+    # Service WITHOUT the Authentik filter on purpose: a browser's worker update
+    # fetch is not a navigation, so an expired-session redirect to HTML would
+    # fail and leave the old precached app shell controlling navigations. The
+    # replacement worker clears that cache and has no fetch handler, so the
+    # next navigation reaches Traefik and redirects to Authentik. Exact matches
+    # win over the PathPrefix / rule regardless of order; keep it first.
+    - matches:
+        - path:
+            type: Exact
+            value: /sw.js
+        - path:
+            type: Exact
+            value: /service-worker.js
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: authentik-error-page
+          namespace: authentik
+          port: 80
+          weight: 1
     - matches:
         - path:
             type: PathPrefix
