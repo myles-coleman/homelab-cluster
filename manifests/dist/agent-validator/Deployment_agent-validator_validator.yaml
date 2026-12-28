@@ -43,7 +43,7 @@ spec:
         - --audit-retention=96h
         - --otlp-endpoint=http://signoz-k8s-infra:4318
         - --otlp-service=agent-validator
-        image: ghcr.io/myles-coleman/agent-broker-validator@sha256:9bbba523e3420d4436d5d5e16b654b7f8943c34adc9dfb620d93c85ad35e1ba9
+        image: ghcr.io/myles-coleman/agent-broker-validator@sha256:805a16b2e7928098a267ec29f7b810caa581b947ce9ea59c92292adfa40ec5a1
         imagePullPolicy: IfNotPresent
         livenessProbe:
           httpGet:

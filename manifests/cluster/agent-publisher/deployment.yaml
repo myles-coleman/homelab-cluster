@@ -43,7 +43,7 @@ spec:
       containers:
         - name: publisher
           # Pinned to the digest built from merge 5e9a4eb in myles-coleman/agent-security by image-publish.
-          image: ghcr.io/myles-coleman/agent-broker-publisher@sha256:a3a0c3652de5f256473cc60ddf56daa174463ff032a3ac567df8c7c0e344bf47
+          image: ghcr.io/myles-coleman/agent-broker-publisher@sha256:2f50a6247f59f065a24f8f07cd8c5ca54f6005bc4e4e8762e21353f46d53bcb1
           imagePullPolicy: IfNotPresent
           args:
             - --listen=:8443
