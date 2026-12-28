@@ -46,7 +46,7 @@ spec:
           value: https://auth.cowlab.org/application/o/mexico/jwks/
         - name: WS_MAX_AGE_MS
           value: "900000"
-        image: ghcr.io/myles-coleman/mexico-trip:04997dd875ff86200edce4682e79262660271ca5@sha256:60288559e291c4983ef81b7575dad5b841460f5cb129032eadfcee16e7d23879
+        image: ghcr.io/myles-coleman/mexico-trip:2060adad1938d513ab9b292f138900c0c7209f98@sha256:ff4b8f19e018c15aa33e3ba64a8f846775f771b18c6ea4dfc355cc95e8bdca8f
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 4
