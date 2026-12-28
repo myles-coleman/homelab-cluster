@@ -105,11 +105,15 @@ extra_ignore_differences["games"]='    - group: apps
       name: palworld
       jsonPointers:
         - /spec/replicas
+      jqPathExpressions:
+        - .spec.volumeClaimTemplates[].status
     - group: apps
       kind: StatefulSet
       name: minecraft
       jsonPointers:
         - /spec/replicas
+      jqPathExpressions:
+        - .spec.volumeClaimTemplates[].status
 '
 
 # Per-service extra syncOptions emitted verbatim below ServerSideApply. This is

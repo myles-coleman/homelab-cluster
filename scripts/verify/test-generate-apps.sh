@@ -53,6 +53,12 @@ if grep -q -- '- /spec/replicas' "$games" && ! grep -q 'kind: Deployment' "$game
   ok "games ignore rule is scoped to StatefulSets"
 fi
 
+if [ "$(grep -c 'volumeClaimTemplates\[\]\.status' "$games" || true)" -eq 2 ]; then
+  ok "games StatefulSets ignore API-defaulted volumeClaimTemplates status"
+else
+  bad "games StatefulSets missing volumeClaimTemplates status ignore"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "test-generate-apps: FAILED" >&2
   exit 1
