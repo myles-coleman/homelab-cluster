@@ -95,7 +95,7 @@ spec:
             secretKeyRef:
               key: minecraft-rcon-password
               name: games-panel-secrets
-        image: ghcr.io/myles-coleman/game-panel:main@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        image: ghcr.io/myles-coleman/game-panel:main@sha256:10626e8cdaaaa17c86087cdbb38efaad41c15f99ceea14edd5aff62491c6745c
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 4

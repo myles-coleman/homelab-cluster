@@ -16,10 +16,7 @@ Create secure-note items with these custom fields (field names, never values):
 | SigNoz viewer key | `api-key` | `games-panel` (`SIGNOZ_API_KEY`) |
 | EC2 proxy control | `access-key-id`, `secret-access-key` | `games-panel` (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`) |
 
-Replace the placeholder UUIDs in `manifests/cluster/games/external-secrets.yaml`
-and `manifests/cluster/games-panel/external-secret.yaml` with the real item
-UUIDs after creating the items. Record only UUIDs, item names and field names
-in proofs — never secret values.
+The Vaultwarden items are named `Game Panel - Palworld credentials`, `Game Panel - Minecraft credentials`, `Game Panel - Authentik provider`, `Game Panel - SigNoz viewer` and `Game Panel - EC2 proxy control`; their item UUIDs are recorded in `manifests/cluster/games/external-secrets.yaml` and `manifests/cluster/games-panel/external-secret.yaml`. Record only UUIDs, item names and field names in proofs — never secret values.
 
 ## Bootstrap
 
@@ -28,11 +25,16 @@ in proofs — never secret values.
 
    ```bash
    cd modules/authentik
-   tofu output -json games_panel_authentik_credentials
+   DISCORD_WEBHOOK_URL='https://discord.com/api/webhooks/1/placeholder' \
+   TF_VAR_authentik_token='placeholder' \
+   terragrunt output -json games_panel_authentik_credentials
    ```
 
-   Store `client_id`, `client_secret` and `issuer` in the Authentik item in
-   Vaultwarden (never paste them into a shell history or proof artifact).
+   Copy `client_id` and `issuer` from the output and the provider
+   `client_secret` from the Authentik provider UI (`Game Panel` / slug `games`)
+   into the Authentik item in Vaultwarden (never paste them into a shell history
+   or proof artifact). `tofu output` does not work at the repo root because the
+   unit state is managed by Terragrunt in S3.
 2. Create the dedicated SigNoz service-account API key (viewer role, not the
    exporter/admin key), put it in the SigNoz viewer item, and rotate it on the
    same cadence as the dashboard key.

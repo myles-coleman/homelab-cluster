@@ -1,9 +1,9 @@
 # Single-replica admin panel. `Recreate` guarantees one writer process at a time;
 # there is deliberately no leader-election sidecar.
 #
-# The image digest is populated by the game-panel publish workflow before the
-# first deploy; until then the tag is deliberately `main` with a placeholder
-# digest that verify-dist accepts only after the real publish updates it.
+# Digest published from the game-panel main branch (arm64 image). Renovate
+# updates the pin. Note: the repository/package is private; anonymous pulls are
+# rejected until the package is made public or an imagePullSecret is added.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -35,7 +35,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: games-panel
-          image: "ghcr.io/myles-coleman/game-panel:main@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          image: "ghcr.io/myles-coleman/game-panel:main@sha256:10626e8cdaaaa17c86087cdbb38efaad41c15f99ceea14edd5aff62491c6745c"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
