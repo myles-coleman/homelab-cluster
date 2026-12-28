@@ -194,17 +194,32 @@ assert_bundle_clone() {
   # HTTP/2 lowercases header names, so match case-insensitively.
   commit="$(printf '%s' "$headers" | tr -d '\r' | awk 'BEGIN{IGNORECASE=1} /^x-bundle-commit:/ {print $2}')"
   printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$' || fail "bundle response has no valid X-Bundle-Commit (FR-11)"
-  pass "bundle clones to one parentless commit with a full tree; served tip ${commit}"
+
+  # Spec 35, FR-15/FR-27: exactly the six registry repos are served; unknown
+  # names (including agent-security) are rejected with 404.
+  for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do
+    code="$(kubectl -n "$NS_SANDBOX" exec "$pod" -- sh -c 'curl -sS --max-time 10 -o /dev/null -w "%{http_code}" --cacert /certs/ca.crt --cert /certs/tls.crt --key /certs/tls.key https://'"$VALIDATOR_NAME"':8443/v1/repos/'"$repo"'/bundle' 2>/dev/null || true)"
+    [ "$code" = "200" ] || fail "bundle endpoint for $repo returned HTTP ${code:-none}, want 200 (FR-15)"
+  done
+  code="$(kubectl -n "$NS_SANDBOX" exec "$pod" -- sh -c 'curl -sS --max-time 10 -o /dev/null -w "%{http_code}" --cacert /certs/ca.crt --cert /certs/tls.crt --key /certs/tls.key https://'"$VALIDATOR_NAME"':8443/v1/repos/agent-security/bundle' 2>/dev/null || true)"
+  [ "$code" = "404" ] || fail "bundle endpoint for agent-security returned HTTP ${code:-none}, want 404 (FR-15)"
+  pass "six repos served; unknown/agent-security rejected; bundle tip ${commit}"
 }
 
-# 8. FR-12 — the sandbox still has no internet path.
+# 8. FR-12 / spec 35 FR-38 — only opencode.ai is allowed through squid.
 assert_no_internet() {
   local pod
   pod="$(sandbox_pod)"
   if kubectl -n "$NS_SANDBOX" exec "$pod" -- curl -sS --max-time 5 -o /dev/null https://github.com >/dev/null 2>&1; then
-    fail "sandbox reached github.com; FR-12 egress isolation is broken"
+    fail "sandbox reached github.com directly; FR-12 egress isolation is broken"
   fi
-  pass "sandbox cannot reach github.com"
+  if kubectl -n "$NS_SANDBOX" exec "$pod" -- sh -c 'curl -sS --max-time 10 -x "$HTTPS_PROXY" -o /dev/null https://github.com' >/dev/null 2>&1; then
+    fail "squid allowed github.com; spec 35 allowlist is wider than opencode.ai"
+  fi
+  if ! kubectl -n "$NS_SANDBOX" exec "$pod" -- sh -c 'curl -sS --max-time 15 -x "$HTTPS_PROXY" -o /dev/null https://opencode.ai/' >/dev/null 2>&1; then
+    fail "squid did not allow https://opencode.ai/ through the proxy"
+  fi
+  pass "sandbox reaches only opencode.ai through squid; github.com is denied"
 }
 
 # 9. FR-13 / FR-40 — the App really narrows a token to one repository with a

@@ -28,6 +28,8 @@ spec:
         - --app-id-file=/app-secret/app-id
         - --app-key-file=/app-secret/private-key.pem
         - --work-dir=/tmp
+        - --max-bundle-bytes=67108864
+        - --max-history-bytes=67108864
         - --audit-log-file=/var/log/agent-broker/audit.ndjson
         - --audit-retention=96h
         image: ghcr.io/myles-coleman/agent-broker-publisher@sha256:a3a0c3652de5f256473cc60ddf56daa174463ff032a3ac567df8c7c0e344bf47
@@ -54,7 +56,7 @@ spec:
         resources:
           limits:
             cpu: 500m
-            memory: 512Mi
+            memory: 1Gi
           requests:
             cpu: 50m
             memory: 128Mi
@@ -94,7 +96,7 @@ spec:
           defaultMode: 288
           secretName: github-app
       - emptyDir:
-          sizeLimit: 1Gi
+          sizeLimit: 2Gi
         name: scratch
       - emptyDir:
           sizeLimit: 100Mi

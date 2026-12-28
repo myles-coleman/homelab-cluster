@@ -56,6 +56,9 @@ spec:
             - --app-id-file=/app-secret/app-id
             - --app-key-file=/app-secret/private-key.pem
             - --work-dir=/tmp
+            # Spec 35, FR-24: aligned shared bundle/history limit.
+            - --max-bundle-bytes=67108864
+            - --max-history-bytes=67108864
             # Audit trail (spec 30, FR-51). The publisher's root filesystem is
             # read-only, so the records go on the emptyDir below; stdout NDJSON is
             # still the primary path and ships through filelog.
@@ -90,7 +93,7 @@ spec:
               memory: 128Mi
             limits:
               cpu: "500m"
-              memory: 512Mi
+              memory: 1Gi
           volumeMounts:
             - name: server-tls
               mountPath: /certs
@@ -117,7 +120,8 @@ spec:
         # read-only and this is bounded.
         - name: scratch
           emptyDir:
-            sizeLimit: 1Gi
+            # Sized from the measured six-repo bundle baseline in spec 35 FR-23.
+            sizeLimit: 2Gi
         # The root filesystem is read-only, so the audit log needs a writable
         # mount. Deliberately emptyDir, not a PVC: stdout NDJSON is the shipped
         # copy and the filelog path does not depend on this volume surviving.

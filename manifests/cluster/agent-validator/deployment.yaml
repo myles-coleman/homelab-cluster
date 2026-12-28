@@ -95,6 +95,9 @@ spec:
             - --publisher-key-file=/publisher-client/tls.key
             - --publisher-ca-file=/publisher-client/ca.crt
             - --cache-ttl=5m
+            # Spec 35, FR-24/FR-25: shared aligned bundle limit and global cache budget.
+            - --cache-max-bytes=134217728
+            - --max-bundle-bytes=67108864
             - --work-dir=/tmp
             # Audit trail (spec 30, FR-51). One NDJSON record per request is
             # appended here on the PVC below so it outlives the pod; the same
@@ -132,10 +135,10 @@ spec:
           resources:
             requests:
               cpu: "50m"
-              memory: 64Mi
+              memory: 256Mi
             limits:
               cpu: "500m"
-              memory: 256Mi
+              memory: 512Mi
           volumeMounts:
             - name: server-tls
               mountPath: /certs
