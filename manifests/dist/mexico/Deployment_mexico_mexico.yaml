@@ -39,11 +39,20 @@ spec:
         - name: ALLOWED_ORIGIN
           value: https://mexico.cowlab.org
         - name: AUTHENTIK_ISSUER
-          value: https://auth.cowlab.org/application/o/mexico/
+          valueFrom:
+            secretKeyRef:
+              key: authentik-issuer
+              name: mexico-secrets
         - name: AUTHENTIK_CLIENT_ID
-          value: mexico
-        - name: AUTHENTIK_JWKS_URL
-          value: https://auth.cowlab.org/application/o/mexico/jwks/
+          valueFrom:
+            secretKeyRef:
+              key: authentik-client-id
+              name: mexico-secrets
+        - name: AUTHENTIK_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              key: authentik-client-secret
+              name: mexico-secrets
         - name: WS_MAX_AGE_MS
           value: "900000"
         image: ghcr.io/myles-coleman/mexico-trip:2060adad1938d513ab9b292f138900c0c7209f98@sha256:ff4b8f19e018c15aa33e3ba64a8f846775f771b18c6ea4dfc355cc95e8bdca8f

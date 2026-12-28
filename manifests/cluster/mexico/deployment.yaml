@@ -59,11 +59,20 @@ spec:
             - name: ALLOWED_ORIGIN
               value: "https://mexico.cowlab.org"
             - name: AUTHENTIK_ISSUER
-              value: "https://auth.cowlab.org/application/o/mexico/"
+              valueFrom:
+                secretKeyRef:
+                  name: mexico-secrets
+                  key: authentik-issuer
             - name: AUTHENTIK_CLIENT_ID
-              value: "mexico"
-            - name: AUTHENTIK_JWKS_URL
-              value: "https://auth.cowlab.org/application/o/mexico/jwks/"
+              valueFrom:
+                secretKeyRef:
+                  name: mexico-secrets
+                  key: authentik-client-id
+            - name: AUTHENTIK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: mexico-secrets
+                  key: authentik-client-secret
             - name: WS_MAX_AGE_MS
               value: "900000"
           startupProbe:
