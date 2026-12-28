@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - Deployment_mexico_mexico.yaml
+- ExternalSecret_mexico_mexico-secrets.yaml
 - HTTPRoute_mexico_mexico-outpost.yaml
 - HTTPRoute_mexico_mexico.yaml
 - Middleware_mexico_authentik-error-page.yaml

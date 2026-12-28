@@ -8,8 +8,16 @@ Operator runbook for `mexico.cowlab.org` access (spec 15).
   `mexico-trip` group. There is no `any_authenticated` or open-enrollment access and no app login
   screen or app-issued cookie.
 - **Identity check:** the app reads `X-authentik-name`, `X-authentik-email`, `X-authentik-uid`,
-  and `X-authentik-jwt`; it verifies the JWT via JWKS (signature, issuer, audience/client id, and
-  expiry) and rejects missing/invalid identity with 401/403.
+  and `X-authentik-jwt`. Authentik proxy providers have no `signing_key` and `/jwks/` is empty;
+  the outpost JWT is HS256 signed with the provider `client_secret`. The app verifies that
+  signature, issuer, audience/client id, and expiry and rejects missing/invalid identity with
+  401/403. (RS/ES JWKS verification remains supported as a fallback.)
+- **Secret flow:** the provider `client_secret` is stored in Vaultwarden item
+  `Mexico Trip - Authentik provider` UUID `08bc1713-5f6b-43df-8cd9-c2831e6b8784` (fields
+  `issuer`, `client-id`, `client-secret`) and synced to the `mexico-secrets` ExternalSecret as
+  `AUTHENTIK_ISSUER`, `AUTHENTIK_CLIENT_ID`, and `AUTHENTIK_CLIENT_SECRET`. Never commit the
+  values. Rotate by updating Vaultwarden, waiting for ESO refresh, and restarting the `mexico`
+  Deployment; keep the old value until login succeeds.
 - **WebSocket cap:** every WebSocket connection is closed after 15 minutes
   (`WS_MAX_AGE_MS=900000`), forcing re-authentication through Traefik forward-auth on reconnect.
   This cap does **not** make the underlying Authentik session shorter.
