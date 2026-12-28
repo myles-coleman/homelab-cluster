@@ -3,21 +3,20 @@ data:
   squid.conf: |
     acl step1 at_step SslBump1
 
-    # ── no destinations are allowed (2026-11-04) ───────────────────────────────
-    # The sandbox has no internet at all. Its workspace is seeded by the operator at
-    # a pinned revision, it holds no repository write credential, and it hands work
-    # back as patch files. Its only network peers are this proxy (which now denies
-    # everything) and the model endpoint, which is reached by IP literal and does
-    # not go through the proxy at all.
+    # ── one approved host: opencode.ai (spec 35, FR-38) ───────────────────────
+    # The sandbox still has no DNS and no general internet. Its workspace is
+    # seeded by the operator, it holds no repository write credential, and the
+    # validator/Strata are reached outside the proxy. The model provider path is
+    # the single approved hostname below: opencode.ai, matched by CONNECT
+    # destination and by TLS SNI, with peek-then-splice (no decryption). Every
+    # other destination remains denied and logged.
     #
-    # Denying here rather than simply removing the proxy keeps the attempt visible:
-    # squid logs every request, so a prompt-injected agent trying to phone home
-    # produces a log line instead of a silent no-op.
-    #
-    # Restoring fetch capability is a deliberate config change: re-add a
-    # `dstdomain` + `ssl::server_name` ACL pair and the matching `http_access allow`
-    # lines above the deny. Do not make it a runtime toggle — the whole point is
-    # that the sandbox cannot widen its own egress.
+    # This is a standing egress channel: squid cannot restrict paths or methods
+    # on the allowed host, even while Strata is the selected model. That residual
+    # risk is documented in the sandbox-opencode-go runbook.
+    acl opencode_dst dstdomain opencode.ai
+    acl opencode_sni ssl::server_name opencode.ai
+    http_access allow CONNECT opencode_dst opencode_sni
     http_access deny all
 
     # Peek at the ClientHello for SNI, then splice without decrypting.

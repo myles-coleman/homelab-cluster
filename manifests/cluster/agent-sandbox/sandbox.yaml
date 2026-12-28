@@ -106,6 +106,13 @@ spec:
                 secretKeyRef:
                   name: opencode-sandbox-secrets
                   key: strata-api-key
+            # Dedicated spend-limited OpenCode Go key for the opt-in hosted model.
+            # The config references {env:OPENCODE_API_KEY}; never inline it.
+            - name: OPENCODE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: opencode-sandbox-secrets
+                  key: opencode-api-key
             # No git credential here (spec 21, Unit 1). The sandbox used to carry a
             # fine-grained PAT with Contents: write, which is also the merge
             # permission — and a merge runs `deploy.yaml` as a user with passwordless
