@@ -1057,10 +1057,10 @@ data:
     #   token: username@pam!Token ID
     #   secret: secret
   services.yaml: |
-    # The four apps that work from outside, and nothing else.
+    # The five apps that work from outside, and nothing else.
     #
     # Order is deliberate: media first (the two things a phone is most likely opened
-    # for), then chat and files.
+    # for), then chat, files and the trip planner.
     #
     # Deliberately absent from every entry, and the point of this file:
     #
@@ -1096,6 +1096,13 @@ data:
             icon: copyparty.svg
             href: https://copyparty.cowlab.org/
             description: File sharing
+        # Documented exception to the remote-homepage checklist (condition 3): the
+        # Authentik application stays bound to `mexico-trip`, not `homelab`. The
+        # tile only advertises the URL; clicking it still enforces that gate.
+        - Mexico Trip:
+            icon: mdi-airplane
+            href: https://mexico.cowlab.org/
+            description: Trip itinerary
   settings.yaml: |
     title: Cowlab
 
@@ -1104,7 +1111,7 @@ data:
     # here is cheaper than a household member discovering it at the tile.
     description: Everything you can reach from anywhere. Seerr and Jellyfin ask you to sign in.
 
-    # One group and no tabs: this is a launcher for four links, not a cluster map.
+    # One group and no tabs: this is a launcher for five links, not a cluster map.
     # `layout` keys are group names and their order is the group order; a group a
     # service is filed under must appear here or it renders untabbed and last.
     #
@@ -1112,7 +1119,7 @@ data:
     # where descriptions wrap: without it a two-line description makes one card
     # taller than its neighbours and the row looks ragged on a phone.
     #
-    # `fullWidth` drops the centred max-width container so four cards use the whole
+    # `fullWidth` drops the centred max-width container so five cards use the whole
     # window instead of a column of it — on a desktop that is the difference between
     # a small cluster in the middle and a page that looks like it belongs there.
     layout:
@@ -1147,5 +1154,5 @@ data:
     # tile checklist does not cover.
 kind: ConfigMap
 metadata:
-  name: home-remote-c8m54gbbm7
+  name: home-remote-55f5c4fk42
   namespace: home-remote
