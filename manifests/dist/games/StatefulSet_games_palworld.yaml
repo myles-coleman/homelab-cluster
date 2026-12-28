@@ -102,7 +102,6 @@ spec:
         key: games
         operator: Equal
         value: game
-      volumes: []
   updateStrategy:
     type: RollingUpdate
   volumeClaimTemplates:

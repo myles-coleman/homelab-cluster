@@ -119,7 +119,6 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /palworld
-      volumes: []
   volumeClaimTemplates:
     - metadata:
         name: data
