@@ -1,0 +1,14 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: mexico-backup-job
+  namespace: longhorn-system
+spec:
+  concurrency: 1
+  cron: 15 2 * * *
+  groups: []
+  labels: {}
+  name: mexico-backup-job
+  parameters: {}
+  retain: 90
+  task: backup

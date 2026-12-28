@@ -29,6 +29,9 @@ spec:
   - group: gateway.networking.k8s.io
     kind: HTTPRoute
     namespace: games-panel
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: mexico
   to:
   - group: ""
     kind: Service

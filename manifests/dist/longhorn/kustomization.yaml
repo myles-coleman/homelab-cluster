@@ -42,6 +42,7 @@ resources:
 - Namespace_cluster_longhorn.yaml
 - PriorityClass_cluster_longhorn-critical.yaml
 - RecurringJob_longhorn-system_backup-job.yaml
+- RecurringJob_longhorn-system_mexico-backup-job.yaml
 - RoleBinding_longhorn-system_longhorn.yaml
 - Role_longhorn-system_longhorn.yaml
 - ServiceAccount_longhorn-system_longhorn-service-account.yaml

@@ -1,0 +1,18 @@
+# Dedicated backup schedule for the mexico trip SQLite volume. The shared
+# backup-job retains 14 days, which does not guarantee coverage through trip
+# end plus 30 days; this job keeps 90 days and is selected by the PVC label
+# `recurring-job.longhorn.io/mexico-backup-job: "true"`.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: mexico-backup-job
+  namespace: longhorn-system
+spec:
+  name: mexico-backup-job
+  cron: "15 2 * * *"
+  task: "backup"
+  groups: []
+  retain: 90
+  concurrency: 1
+  labels: {}
+  parameters: {}

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mexico-data
+  namespace: mexico
+  labels:
+    app.kubernetes.io/name: mexico
+    # Selected by the dedicated Longhorn recurring job (retain 90 days, covering
+    # trip end plus at least 30 days). The default shared backup-job only keeps
+    # 14 days, which is too short for this trip's recovery window.
+    recurring-job.longhorn.io/mexico-backup-job: "true"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 5Gi
