@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# seed-sandbox-workspace.sh — seed six repo clones and the ai-skills catalog.
+# seed-sandbox-workspace.sh — seed seven repo clones and the ai-skills catalog.
 #
 # Operator-run helper for spec 35 FR-28/FR-29. It clones from operator-side
 # checkouts (never inside the sandbox), removes the clone's origin remote so no
@@ -16,7 +16,7 @@ SKILLS_DIR="${AI_SKILLS_DIR:-/home/bee/ai-skills}"
 DRY_RUN=0
 FORCE=0
 SKIP_SKILLS=0
-REPOS=(nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies)
+REPOS=(nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies mexico-trip)
 
 usage() {
   cat <<'EOF'
@@ -113,7 +113,7 @@ fi
 tar -C "$STAGE" -cf - "${REPOS[@]}" | kubectl -n "$NAMESPACE" exec -i "$POD" -- \
   tar -xf - -C /home/agent
 kubectl -n "$NAMESPACE" exec "$POD" -- find /home/agent -maxdepth 1 -mindepth 1 -type d \
-  \( -name nixos -o -name homelab-cluster -o -name homelab-terraform -o -name ai-artifacts-vault -o -name game-panel -o -name game-proxies \) \
+  \( -name nixos -o -name homelab-cluster -o -name homelab-terraform -o -name ai-artifacts-vault -o -name game-panel -o -name game-proxies -o -name mexico-trip \) \
   -printf '%f\n' | sort
 
 if [ "$SKIP_SKILLS" -eq 0 ]; then
@@ -130,4 +130,4 @@ if [ "$SKIP_SKILLS" -eq 0 ]; then
   kubectl -n "$NAMESPACE" exec "$POD" -- chmod -R a-w /home/agent/.agents/skills
   echo "seeded ai-skills into /home/agent/.agents/skills on $NAMESPACE/$POD"
 fi
-echo "seeded six repositories into /home/agent on $NAMESPACE/$POD"
+echo "seeded seven repositories into /home/agent on $NAMESPACE/$POD"
