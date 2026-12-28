@@ -35,11 +35,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mexico
-          # Published arm64 image from mexico-trip commit 1c47c9c (PR #6: single
-          # service worker registration with working update flow, Airbnb home
-          # base at San Jerónimo 76 via migration 003).
+          # Published arm64 image from mexico-trip commit 941a787 (PR #7:
+          # cousins dinners TBD Jan 2/3, 5 travelers, 12-hour time display via
+          # migration 004).
           # Public GHCR package; manifest list digest from publish-image.yml.
-          image: "ghcr.io/myles-coleman/mexico-trip:1c47c9ca99d7d99799aa24bd942be1046179335d@sha256:d4fb6b0dbc1ca843835e1d0d760a1871e8c10af7f36f2cdacccd5c3a8bbb4e47"
+          image: "ghcr.io/myles-coleman/mexico-trip:941a78702d9255632a811aa018f0a1d759a3626e@sha256:89655c7b339529a89c9367636d462ea9243ab6143b0b657917193ac3b18899a4"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
