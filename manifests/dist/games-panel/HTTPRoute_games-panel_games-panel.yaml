@@ -1,6 +1,14 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  annotations:
+    gethomepage.dev/description: Palworld + Minecraft admin (Authentik-gated)
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Services
+    gethomepage.dev/icon: mdi-gamepad-variant
+    gethomepage.dev/name: Game Panel
+    gethomepage.dev/pod-selector: app.kubernetes.io/name=games-panel
+    gethomepage.dev/weight: "40"
   labels:
     app.kubernetes.io/name: games-panel
   name: games-panel
