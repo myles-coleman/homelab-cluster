@@ -1,7 +1,7 @@
 # Sandbox Workspace Seeding
 
-Operator runbook for spec 35 FR-28/FR-29. The sandbox has no internet and no Git
-credential; the six repositories are materialised into the workspace PVC from
+Operator runbook for spec 35 FR-28/FR-29. The sandbox has no general internet, no DNS,
+and no Git credential; the six repositories are materialised into the workspace PVC from
 operator-side real-history clones by `scripts/ops/seed-sandbox-workspace.sh`.
 
 ## Safety rules
