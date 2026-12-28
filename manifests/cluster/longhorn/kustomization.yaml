@@ -8,6 +8,7 @@ resources:
   - httproute-outpost.yaml
   - aws-secret.yaml
   - recurring-job.yaml
+  - recurring-job-mexico.yaml
 
 patches:
   # The Longhorn chart exposes `longhornManager.resources` but no resources key
