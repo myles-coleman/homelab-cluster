@@ -1,0 +1,53 @@
+# Sandbox Workspace Seeding
+
+Operator runbook for spec 35 FR-28/FR-29. The sandbox has no internet and no Git
+credential; the six repositories are materialised into the workspace PVC from
+operator-side real-history clones by `scripts/ops/seed-sandbox-workspace.sh`.
+
+## Safety rules
+
+- Seed from the operator host, never by adding egress or a credential to the sandbox.
+- Private repos (`ai-artifacts-vault`, `game-panel`, `game-proxies`) come from operator
+  checkouts; public repos use the same local-clone path so the result is uniform.
+- The script clones with `git clone --no-hardlinks --branch main`, removes the `origin`
+  remote from the staged copy, and streams the working tree + `.git` into
+  `/home/agent/<repo>`. It refuses to overwrite existing directories unless `--force`.
+- The script excludes transient caches by using a clean local clone, not by copying the
+  operator's dirty checkout. The staged clone has real history, so the agent's
+  `BASE_COMMIT=$(git rev-parse HEAD)` is a real `main` commit for seeded clones.
+
+## Procedure
+
+1. Update the operator checkouts and confirm each has a local `main`.
+2. Run a dry run and record the six commits and sizes; verify the footprint leaves at
+   least 2x headroom in the 20Gi `opencode-workspace` PVC:
+
+   ```bash
+   ./scripts/ops/seed-sandbox-workspace.sh --repos-dir /home/bee --dry-run
+   ```
+
+3. Resolve the sandbox pod and run the seed (add `--pod` if multiple pods exist):
+
+   ```bash
+   kubectl -n agent-sandbox get pod -l app=opencode-sandbox
+   ./scripts/ops/seed-sandbox-workspace.sh --repos-dir /home/bee
+   ```
+
+4. Verify the clones and the absence of a remote credential:
+
+   ```bash
+   kubectl -n agent-sandbox exec <pod> -- sh -c 'for r in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do echo "$r $(git -C /home/agent/$r rev-parse HEAD) $(git -C /home/agent/$r remote)"; done'
+   kubectl -n agent-sandbox exec <pod> -- du -sh /home/agent/nixos /home/agent/homelab-cluster /home/agent/homelab-terraform /home/agent/ai-artifacts-vault /home/agent/game-panel /home/agent/game-proxies
+   ```
+
+5. Confirm the PVC headroom: total seeded bytes must be at most half of 20Gi. If a
+   measured footprint exceeds that threshold, update
+   `manifests/cluster/agent-sandbox/pvc.yaml` in a reviewed change before expanding the
+   seed set; never change the PVC casually.
+
+## Stale-base and synthetic bundles
+
+Seeded clones have real history: use `BASE_COMMIT=$(git rev-parse HEAD)`. A repository
+fetched from `GET /v1/repos/<repo>/bundle` has a synthetic parentless commit; read the
+real tip from the `X-Bundle-Commit` response header instead. See
+`nixos/images/opencode-sandbox/AGENTS.md` for the literal commands.

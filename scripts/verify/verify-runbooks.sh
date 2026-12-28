@@ -65,7 +65,7 @@ ROTATION="$RUNBOOKS/agent-mtls-rotation.md"
 ENCRYPTION="$RUNBOOKS/agent-secret-encryption.md"
 
 PASS=0
-TOTAL=20
+TOTAL=23
 
 pass() { PASS=$((PASS + 1)); printf 'PASS %2d/%d  %s\n' "$PASS" "$TOTAL" "$*"; }
 fail() { printf 'FAIL %2d/%d  %s\n' "$((PASS + 1))" "$TOTAL" "$*" >&2; exit 1; }
@@ -151,6 +151,19 @@ awk 'tolower($0) ~ /signoz/ && (tolower($0) ~ /filter/ || index($0, "|") > 0) { 
      END { exit(found ? 0 : 1) }' "$ROTATION" \
   || fail "rotation runbook has no line containing a SigNoz query with a filter"
 pass "rotation runbook documents a SigNoz query with a filter"
+
+# 21. Spec 35 sandbox runbooks exist and are linked from AGENTS.md.
+[ -f "$RUNBOOKS/sandbox-workspace-seed.md" ] \
+  || fail "sandbox workspace seeding runbook missing"
+pass "sandbox workspace seeding runbook exists"
+
+[ -f "$RUNBOOKS/sandbox-opencode-go.md" ] \
+  || fail "sandbox opencode-go runbook missing"
+pass "sandbox opencode-go runbook exists"
+
+grep -qF 'sandbox-opencode-go.md' "$ROOT/AGENTS.md" \
+  || fail "AGENTS.md does not link sandbox-opencode-go.md"
+pass "AGENTS.md links sandbox-opencode-go.md"
 
 [ "$PASS" -eq "$TOTAL" ] \
   || { echo "verify-runbooks: internal error: ran $PASS of $TOTAL checks" >&2; exit 1; }
