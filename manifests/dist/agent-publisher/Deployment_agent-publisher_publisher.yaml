@@ -31,7 +31,7 @@ spec:
         - --max-bundle-bytes=67108864
         - --audit-log-file=/var/log/agent-broker/audit.ndjson
         - --audit-retention=96h
-        image: ghcr.io/myles-coleman/agent-broker-publisher@sha256:2f50a6247f59f065a24f8f07cd8c5ca54f6005bc4e4e8762e21353f46d53bcb1
+        image: ghcr.io/myles-coleman/agent-broker-publisher@sha256:b6eadd60c9e5b109ab3255d605d7a4cec5b7ff97f205a42d183b19e6f8945132
         imagePullPolicy: IfNotPresent
         livenessProbe:
           httpGet:

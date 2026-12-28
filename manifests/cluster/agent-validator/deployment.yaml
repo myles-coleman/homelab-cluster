@@ -78,8 +78,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: validator
-          # Pinned to the digest built from merge 5e9a4eb in myles-coleman/agent-security by image-publish.
-          image: ghcr.io/myles-coleman/agent-broker-validator@sha256:805a16b2e7928098a267ec29f7b810caa581b947ce9ea59c92292adfa40ec5a1
+          # Pinned to the digest built from merge 22d3f49 in myles-coleman/agent-security by image-publish.
+          image: ghcr.io/myles-coleman/agent-broker-validator@sha256:8efd747219ed2944ab2136597671528ce1763653e62e596a29f95836d0d546aa
           imagePullPolicy: IfNotPresent
           args:
             - --listen=:8443
