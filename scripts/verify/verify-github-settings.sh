@@ -19,6 +19,30 @@ import subprocess
 import sys
 
 OWNER = "myles-coleman"
+ALLOWED_REPOS = [
+    "nixos",
+    "homelab-cluster",
+    "homelab-terraform",
+    "ai-artifacts-vault",
+    "game-panel",
+    "game-proxies",
+]
+RULESET_REPOS = ["nixos", "homelab-cluster", "homelab-terraform"]
+TERRAFORM_UNITS = [
+    "argocd-configure",
+    "argocd-install",
+    "authentik",
+    "cloudflare",
+    "s3-backups",
+    "signoz-alerts",
+    "signoz-dashboards/agent-traces",
+    "signoz-dashboards/homelab-overview",
+    "signoz-dashboards/network-speeds",
+    "signoz-dashboards/pi5-thermal",
+    "signoz-dashboards/sandbox-runtime",
+    "signoz-dashboards/strata-endpoint",
+    "tailscale",
+]
 CI = "--ci" in sys.argv
 BEHAVIOURAL = "--behavioural" in sys.argv
 results = []
@@ -99,7 +123,7 @@ def rule_params(rs, rule):
 
 
 # FR-41 / FR-42: rulesets and bypass actors
-for repo in ("nixos", "homelab-cluster"):
+for repo in RULESET_REPOS:
     try:
         rs = ruleset(repo)
     except RuntimeError as exc:
@@ -132,6 +156,12 @@ for repo in ("nixos", "homelab-cluster"):
               "FR-41 nixos: required build-x86 checks")
         check(any(c.startswith("build-arm (") for c in contexts),
               "FR-41 nixos: required build-arm checks")
+    elif repo == "homelab-terraform":
+        expected_contexts = {"Bootstrap (format, validate)", "Test CI helper scripts"}
+        expected_contexts.update(f"Validate ({unit})" for unit in TERRAFORM_UNITS)
+        missing = expected_contexts - set(contexts)
+        check(not missing, "FR-41 homelab-terraform: required PR validation checks",
+              "missing " + ", ".join(sorted(missing)) if missing else "")
     else:
         check("test" in contexts, "FR-41 homelab-cluster: required check test")
     bypass = rs.get("bypass_actors", [])
@@ -147,6 +177,10 @@ for repo in ("nixos", "homelab-cluster"):
         if repo == "nixos":
             check(all(b.get("actor_type") != "DeployKey" for b in bypass),
                   "FR-42 nixos: no deploy-key bypass")
+        elif repo == "homelab-terraform":
+            check(len(bypass) == 1 and bypass[0].get("actor_type") == "User" and
+                  bypass[0].get("actor_id") == 44505855,
+                  "FR-42 homelab-terraform: operator-only bypass actor")
         else:
             check(any(b.get("actor_type") == "DeployKey" and b.get("actor_id") is None and
                       b.get("bypass_mode") == "always" for b in bypass),
@@ -273,7 +307,7 @@ else:
                   and perms.get("metadata") == "read" and len(perms) == 3,
                   "FR-39 App permissions are contents:write, pull_requests:write, metadata:read",
                   json.dumps(perms, sort_keys=True))
-            for repo in ("nixos", "homelab-cluster"):
+            for repo in ALLOWED_REPOS:
                 inst = json.loads(subprocess.run(
                     ["curl", "-sS", "-H", f"Authorization: Bearer {jwt}",
                      "-H", "Accept: application/vnd.github+json",

@@ -36,6 +36,8 @@ spec:
         - --publisher-key-file=/publisher-client/tls.key
         - --publisher-ca-file=/publisher-client/ca.crt
         - --cache-ttl=5m
+        - --cache-max-bytes=134217728
+        - --max-bundle-bytes=67108864
         - --work-dir=/tmp
         - --audit-log-file=/var/log/agent-broker/audit.ndjson
         - --audit-retention=96h
@@ -65,10 +67,10 @@ spec:
         resources:
           limits:
             cpu: 500m
-            memory: 256Mi
+            memory: 512Mi
           requests:
             cpu: 50m
-            memory: 64Mi
+            memory: 256Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

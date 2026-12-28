@@ -34,7 +34,7 @@ jobs:
           app-id: ${{ secrets.AGENT_APP_ID }}
           private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
           owner: myles-coleman
-      - name: Assert the installation excludes agent-security
+      - name: Assert the installation equals the exact allowed set
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GITHUB_TOKEN: ${{ github.token }}

@@ -27,6 +27,19 @@ data:
               "name": "Qwen3.8 Flash Next (Strata)"
             }
           }
+        },
+        "opencode-go": {
+          "npm": "@ai-sdk/openai-compatible",
+          "name": "OpenCode Go",
+          "options": {
+            "baseURL": "https://opencode.ai/zen/go/v1",
+            "apiKey": "{env:OPENCODE_API_KEY}"
+          },
+          "models": {
+            "deepseek-v4.1-flash": {
+              "name": "DeepSeek V4.1 Flash (OpenCode Go)"
+            }
+          }
         }
       },
       "model": "strata/qwen3.8-flash-next",

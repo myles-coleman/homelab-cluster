@@ -194,17 +194,32 @@ assert_bundle_clone() {
   # HTTP/2 lowercases header names, so match case-insensitively.
   commit="$(printf '%s' "$headers" | tr -d '\r' | awk 'BEGIN{IGNORECASE=1} /^x-bundle-commit:/ {print $2}')"
   printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$' || fail "bundle response has no valid X-Bundle-Commit (FR-11)"
-  pass "bundle clones to one parentless commit with a full tree; served tip ${commit}"
+
+  # Spec 35, FR-15/FR-27: exactly the six registry repos are served; unknown
+  # names (including agent-security) are rejected with 404.
+  for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do
+    code="$(kubectl -n "$NS_SANDBOX" exec "$pod" -- sh -c 'curl -sS --max-time 10 -o /dev/null -w "%{http_code}" --cacert /certs/ca.crt --cert /certs/tls.crt --key /certs/tls.key https://'"$VALIDATOR_NAME"':8443/v1/repos/'"$repo"'/bundle' 2>/dev/null || true)"
+    [ "$code" = "200" ] || fail "bundle endpoint for $repo returned HTTP ${code:-none}, want 200 (FR-15)"
+  done
+  code="$(kubectl -n "$NS_SANDBOX" exec "$pod" -- sh -c 'curl -sS --max-time 10 -o /dev/null -w "%{http_code}" --cacert /certs/ca.crt --cert /certs/tls.crt --key /certs/tls.key https://'"$VALIDATOR_NAME"':8443/v1/repos/agent-security/bundle' 2>/dev/null || true)"
+  [ "$code" = "404" ] || fail "bundle endpoint for agent-security returned HTTP ${code:-none}, want 404 (FR-15)"
+  pass "six repos served; unknown/agent-security rejected; bundle tip ${commit}"
 }
 
-# 8. FR-12 — the sandbox still has no internet path.
+# 8. FR-12 / spec 35 FR-38 — only opencode.ai is allowed through squid.
 assert_no_internet() {
   local pod
   pod="$(sandbox_pod)"
   if kubectl -n "$NS_SANDBOX" exec "$pod" -- curl -sS --max-time 5 -o /dev/null https://github.com >/dev/null 2>&1; then
-    fail "sandbox reached github.com; FR-12 egress isolation is broken"
+    fail "sandbox reached github.com directly; FR-12 egress isolation is broken"
   fi
-  pass "sandbox cannot reach github.com"
+  if kubectl -n "$NS_SANDBOX" exec "$pod" -- sh -c 'curl -sS --max-time 10 -x "$HTTPS_PROXY" -o /dev/null https://github.com' >/dev/null 2>&1; then
+    fail "squid allowed github.com; spec 35 allowlist is wider than opencode.ai"
+  fi
+  if ! kubectl -n "$NS_SANDBOX" exec "$pod" -- sh -c 'curl -sS --max-time 15 -x "$HTTPS_PROXY" -o /dev/null https://opencode.ai/' >/dev/null 2>&1; then
+    fail "squid did not allow https://opencode.ai/ through the proxy"
+  fi
+  pass "sandbox reaches only opencode.ai through squid; github.com is denied"
 }
 
 # 9. FR-13 / FR-40 — the App really narrows a token to one repository with a
@@ -227,30 +242,33 @@ assert_token_scope() {
   sig="$(printf '%s.%s' "$header" "$payload" | openssl dgst -sha256 -sign "$dir/key.pem" | b64url)"
   jwt="$header.$payload.$sig"
 
-  inst="$(curl -sS -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
-    https://api.github.com/repos/myles-coleman/nixos/installation)"
-  id="$(printf '%s' "$inst" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
-  [ -n "$id" ] || fail "the App is not installed on nixos (FR-13)"
+  for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do
+    inst="$(curl -sS -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
+      "https://api.github.com/repos/myles-coleman/${repo}/installation")"
+    id="$(printf '%s' "$inst" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
+    [ -n "$id" ] || fail "the App is not installed on $repo (FR-13)"
 
-  resp="$(curl -sS -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
-    -H 'Content-Type: application/json' \
-    -d '{"repositories":["nixos"],"permissions":{"contents":"read"}}' \
-    "https://api.github.com/app/installations/$id/access_tokens")"
-  printf '%s' "$resp" | python3 -c '
+    resp="$(curl -sS -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
+      -H 'Content-Type: application/json' \
+      -d "{\"repositories\":[\"${repo}\"],\"permissions\":{\"contents\":\"read\"}}" \
+      "https://api.github.com/app/installations/$id/access_tokens")"
+    printf '%s' "$resp" | python3 -c '
 import datetime, json, sys
+repo = sys.argv[1]
 d = json.load(sys.stdin)
 repos = [r.get("name") for r in (d.get("repositories") or [])]
-if repos != ["nixos"]:
-    sys.exit("token repositories = %r, want exactly [nixos]" % (repos,))
+if repos != [repo]:
+    sys.exit("token repositories = %r, want exactly [%s]" % (repos, repo))
 if not d.get("token"):
     sys.exit("no token in response")
 exp = datetime.datetime.strptime(d["expires_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
 now = datetime.datetime.now(datetime.timezone.utc)
 if (exp - now).total_seconds() > 3600:
     sys.exit("token lifetime exceeds one hour")
-' || fail "installation token is not narrowed to one repository with a <=1h expiry (FR-13)"
+' "$repo" || fail "installation token for $repo is not narrowed with a <=1h expiry (FR-13)"
+  done
   rm -rf "$dir"
-  pass "installation token: one installation, exactly [nixos], under one hour"
+  pass "installation token: one repository per repo, under one hour, for all six"
 }
 
 # 10. FR-49 / FR-55 — both broker pods have the required posture and both images

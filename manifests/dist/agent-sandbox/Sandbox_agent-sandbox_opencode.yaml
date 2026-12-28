@@ -32,6 +32,11 @@ spec:
             secretKeyRef:
               key: strata-api-key
               name: opencode-sandbox-secrets
+        - name: OPENCODE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              key: opencode-api-key
+              name: opencode-sandbox-secrets
         - name: HTTP_PROXY
           value: http://10.43.0.250:3128
         - name: HTTPS_PROXY

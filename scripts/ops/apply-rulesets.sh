@@ -57,6 +57,11 @@ if repo == "nixos":
         ok(f"required check {context}", context in contexts)
     ok("required build-x86 checks", any(c.startswith("build-x86 (") for c in contexts))
     ok("required build-arm checks", any(c.startswith("build-arm (") for c in contexts))
+elif repo == "homelab-terraform":
+    for context in ("Bootstrap (format, validate)", "Test CI helper scripts"):
+        ok(f"required check {context}", context in contexts)
+    ok("required Validate matrix checks",
+       any(c.startswith("Validate (") for c in contexts))
 else:
     ok("required check test", "test" in contexts)
 
@@ -69,6 +74,10 @@ if deploy:
     ok("deploy key bypass actor with actor_id null",
        any(b.get("actor_type") == "DeployKey" and b.get("actor_id") is None and
            b.get("bypass_mode") == "always" for b in bypass))
+elif repo == "homelab-terraform":
+    ok("homelab-terraform bypass is operator-only",
+       len(bypass) == 1 and bypass[0].get("actor_type") == "User" and
+       bypass[0].get("actor_id") == 44505855)
 
 failed = False
 for i, (name, condition) in enumerate(checks, 1):
@@ -83,4 +92,6 @@ apply nixos scripts/rulesets/nixos-main.json
 verify nixos no
 apply homelab-cluster scripts/rulesets/homelab-cluster-main.json
 verify homelab-cluster yes
+apply homelab-terraform scripts/rulesets/homelab-terraform-main.json
+verify homelab-terraform no
 echo "OK: rulesets applied and verified"
