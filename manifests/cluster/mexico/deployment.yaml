@@ -35,10 +35,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mexico
-          # Published arm64 image from mexico-trip commit 5907508 (PR #8:
-          # copy address and open in maps actions across the app).
+          # Published arm64 image from mexico-trip commit 4cb170e (PR #9:
+          # item copy/maps targets resolve to each item's own place instead of
+          # the area pin or Airbnb address).
           # Public GHCR package; manifest list digest from publish-image.yml.
-          image: "ghcr.io/myles-coleman/mexico-trip:59075082d7ca0c3c80a1b69339d6de1b19faf51b@sha256:1461295a6e99be820ecc6ac1032d8ce1d156553c4c6c3fc46014ce696482e01a"
+          image: "ghcr.io/myles-coleman/mexico-trip:4cb170ebe445c09e3ebaca5fa72489a8bc3d0ed3@sha256:264d66d1f6b75bc9a0288e83e57f8c4303a97bd24111a4ea9c46017347425d49"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
