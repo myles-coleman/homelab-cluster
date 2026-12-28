@@ -10,6 +10,18 @@ metadata:
   namespace: games-panel
   labels:
     app.kubernetes.io/name: games-panel
+  annotations:
+    # Portal tile (portal.cowlab.org, discovery is annotation-driven).
+    # `pod-selector` gives the card its status dot from the panel pod; no
+    # siteMonitor because the host is Authentik-gated (a probe would only see
+    # the login redirect).
+    gethomepage.dev/description: Palworld + Minecraft admin (Authentik-gated)
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Services
+    gethomepage.dev/icon: mdi-gamepad-variant
+    gethomepage.dev/name: Game Panel
+    gethomepage.dev/pod-selector: "app.kubernetes.io/name=games-panel"
+    gethomepage.dev/weight: "40"
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
