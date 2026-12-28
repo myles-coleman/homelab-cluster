@@ -17,20 +17,33 @@ for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-pane
   git init -q -b main "$WORK/$repo"
   git -C "$WORK/$repo" -c user.name=t -c user.email=t@t.invalid commit -q --allow-empty -m init
 done
+mkdir -p "$WORK/ai-skills/skills/example-skill"
+printf -- '---\nname: example-skill\ndescription: test\n---\n' > "$WORK/ai-skills/skills/example-skill/SKILL.md"
+git init -q -b main "$WORK/ai-skills"
+git -C "$WORK/ai-skills" add -A
+git -C "$WORK/ai-skills" -c user.name=t -c user.email=t@t.invalid commit -q -m init
 
-out="$("$SCRIPT" --repos-dir "$WORK" --dry-run)"
+out="$("$SCRIPT" --repos-dir "$WORK" --skills-dir "$WORK/ai-skills" --dry-run)"
 printf '%s\n' "$out" | grep -q 'dry-run complete' || fail "dry-run did not finish"
 for repo in nixos homelab-cluster homelab-terraform ai-artifacts-vault game-panel game-proxies; do
   printf '%s\n' "$out" | grep -q "^$repo " || fail "dry-run missed $repo"
 done
-pass "dry-run lists all six real-history clones without touching a pod"
+printf '%s\n' "$out" | grep -q '^ai-skills ' || fail "dry-run missed ai-skills"
+pass "dry-run lists all six real-history clones and seeded skills without touching a pod"
 
-if "$SCRIPT" --repos-dir "$WORK/nope" --dry-run >/dev/null 2>&1; then
+if "$SCRIPT" --repos-dir "$WORK/nope" --skills-dir "$WORK/ai-skills" --dry-run >/dev/null 2>&1; then
   fail "missing repos dir was accepted"
 fi
-pass "missing repos dir fails closed"
+if "$SCRIPT" --repos-dir "$WORK" --skills-dir "$WORK/nope" --dry-run >/dev/null 2>&1; then
+  fail "missing ai-skills dir was accepted"
+fi
+pass "missing repos or skills dir fails closed"
 
-# A dry-run must not contain any credential-bearing remote in the output.
+if "$SCRIPT" --repos-dir "$WORK" --skills-dir "$WORK/ai-skills" --skip-skills --dry-run | grep -q '^ai-skills '; then
+  fail "--skip-skills still reported ai-skills"
+fi
+pass "--skip-skills is supported"
+
 if printf '%s' "$out" | grep -qE 'https://|@github'; then
   fail "dry-run output leaked remote credentials/url"
 fi
