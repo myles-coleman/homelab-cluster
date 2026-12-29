@@ -305,8 +305,9 @@ else:
                 text=True, capture_output=True, check=True).stdout)
             perms = app.get("permissions", {})
             check(perms.get("contents") == "write" and perms.get("pull_requests") == "write"
-                  and perms.get("metadata") == "read" and len(perms) == 3,
-                  "FR-39 App permissions are contents:write, pull_requests:write, metadata:read",
+                  and perms.get("checks") == "read" and perms.get("actions") == "read"
+                  and perms.get("metadata") == "read" and len(perms) == 5,
+                  "FR-39 App permissions are contents:write, pull_requests:write, checks:read, actions:read, metadata:read",
                   json.dumps(perms, sort_keys=True))
             for repo in ALLOWED_REPOS:
                 inst = json.loads(subprocess.run(
