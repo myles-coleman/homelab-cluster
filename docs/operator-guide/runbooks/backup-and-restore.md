@@ -1,5 +1,39 @@
 # Longhorn Backup & Restore
 
+## Backup policy and exclusions
+
+- `backup-job` (`manifests/cluster/longhorn/recurring-job.yaml`) backs up every
+  volume in the default recurring-job group daily at 02:00 local time and keeps
+  14 days. `mexico-data` opts out via its PVC labels and uses the dedicated
+  90-day `mexico-backup-job` (see [`mexico-trip-backup-restore.md`](mexico-trip-backup-restore.md)).
+- The Signoz ClickHouse volume (`restored-ch`, 80 GiB) is deliberately
+  **excluded** from Longhorn backups. Its PVC manifest
+  (`manifests/cluster/signoz/clickhouse-pvc.yaml`) sets
+  `recurring-job.longhorn.io/source: "enabled"` and
+  `recurring-job-group.longhorn.io/default: "disabled"`; the explicit disabled
+  label is required, otherwise Longhorn falls back to the default group when a
+  volume has no recurring-job labels. The volume is high-churn observability
+  telemetry (~53 GiB live, ~136k incremental blocks / ~159 GiB in S3). On every
+  backup prune, Longhorn's block cleanup lists each two-character block prefix
+  individually, which was ~56k S3 LIST requests per day and most of the AWS
+  request bill; backups also took hours. Dashboards, alerts and configuration
+  live in Git/Terraform; the telemetry itself is not a source of truth. If a
+  recovery copy is needed, add a dedicated low-frequency `RecurringJob` (for
+  example weekly with `retain: 1`) and select it from the PVC labels instead of
+  re-enabling the daily default group.
+- Verify the volume label after syncing the `signoz` Application:
+
+  ```bash
+  kubectl -n longhorn-system get volumes.longhorn.io restored-ch \
+    -o jsonpath='{.metadata.labels}' | tr ',' '\n' | grep recurring-job
+  # expect recurring-job-group.longhorn.io/default: disabled (not enabled)
+  ```
+
+  If the label is missing, confirm the PVC has
+  `recurring-job.longhorn.io/source: enabled` and force a sync of the `signoz`
+  Application. Do not add an S3 lifecycle expiration rule to the Longhorn backup
+  prefix: incremental backups share blocks and lifecycle deletion corrupts them.
+
 ## Overview
 Restore a Longhorn PVC from an S3 backup
 

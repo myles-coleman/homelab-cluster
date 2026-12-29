@@ -1,0 +1,31 @@
+# Opt the live ClickHouse data volume out of Longhorn's shared daily backup-job.
+#
+# Longhorn assigns every volume to the `default` recurring-job group unless the
+# volume has a recurring-job label of its own. Pointing this PVC at the explicit
+# `default: disabled` group label keeps it out of `backup-job`; the
+# `recurring-job.longhorn.io/source: enabled` label makes Longhorn sync those
+# labels onto the `restored-ch` volume.
+#
+# Why excluded: the ClickHouse volume is ~53 GiB of high-churn observability
+# telemetry and grows to ~136k incremental backup blocks (~159 GiB in S3).
+# Longhorn's block cleanup walks each two-character S3 block prefix on every
+# backup prune, which produced ~56k S3 LIST requests per day and dominated the
+# AWS bill. Dashboards, alerts and config live in Git/Terraform; the telemetry
+# data is not a source of truth. If a recovery copy is ever required, add a
+# dedicated low-frequency RecurringJob and point this label at it instead.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-volumeclaim-template-chi-signoz-clickhouse-cluster-0-0-0
+  labels:
+    recurring-job.longhorn.io/source: "enabled"
+    recurring-job-group.longhorn.io/default: "disabled"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  volumeMode: Filesystem
+  volumeName: restored-ch
+  resources:
+    requests:
+      storage: 80Gi

@@ -9,6 +9,7 @@ resources:
   - externalsecrets/clickhouse-operator-secret.yaml
   - externalsecrets/clickhouse-admin-secret.yaml
   - externalsecrets/signoz-secrets.yaml
+  - clickhouse-pvc.yaml
 
 patches:
   # The chart renders this Secret with the default operator credentials in

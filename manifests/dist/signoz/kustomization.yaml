@@ -21,6 +21,7 @@ resources:
 - HTTPRoute_signoz_signoz.yaml
 - Job_signoz_signoz-telemetrystore-migrator.yaml
 - Namespace_cluster_signoz.yaml
+- PersistentVolumeClaim_signoz_data-volumeclaim-template-chi-signoz-clickhouse-cluster-0-0-0.yaml
 - RoleBinding_signoz_signoz-clickhouse-operator.yaml
 - Role_signoz_signoz-clickhouse-operator.yaml
 - ServiceAccount_signoz_signoz-clickhouse-operator.yaml
