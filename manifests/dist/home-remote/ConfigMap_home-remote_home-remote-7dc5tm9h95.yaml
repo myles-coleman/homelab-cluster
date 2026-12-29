@@ -1102,7 +1102,7 @@ data:
         - Mexico Trip:
             icon: mdi-airplane
             href: https://mexico.cowlab.org/
-            description: Trip itinerary
+            description: Mexico trip itinerary
   settings.yaml: |
     title: Cowlab
 
@@ -1154,5 +1154,5 @@ data:
     # tile checklist does not cover.
 kind: ConfigMap
 metadata:
-  name: home-remote-55f5c4fk42
+  name: home-remote-7dc5tm9h95
   namespace: home-remote
