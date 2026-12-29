@@ -86,6 +86,14 @@ exports the volumes attached on its node, so all four DaemonSet pods must stay
 annotated and `longhorn-system` must stay in the Prometheus namespace allowlist
 in `manifests/cluster/signoz-k8s-infra/values.yaml`.
 
+cert-manager Certificate metrics (`certmanager_certificate_expiration_timestamp_seconds`,
+`certmanager_certificate_ready_status`) are scraped from the `cert-manager`
+controller pod on port 9402. The chart already emits `prometheus.io` annotations;
+a Kustomize patch in `manifests/cluster/cert-manager/kustomization.yaml` adds
+`signoz.io/scrape` for the SigNoz receiver, and `cert-manager` is in the same
+Prometheus namespace allowlist. These back the agent mTLS leaf/CA expiry and
+Certificate-not-Ready alerts in `homelab-terraform/modules/signoz-alerts`.
+
 ## Gatus checks
 
 The monitor list is `manifests/cluster/gatus/config/config.yaml` and rolls the

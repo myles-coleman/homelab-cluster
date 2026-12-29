@@ -24,6 +24,9 @@ spec:
         prometheus.io/path: /metrics
         prometheus.io/port: "9402"
         prometheus.io/scrape: "true"
+        signoz.io/path: /metrics
+        signoz.io/port: "9402"
+        signoz.io/scrape: "true"
       labels:
         app: cert-manager
         app.kubernetes.io/component: controller

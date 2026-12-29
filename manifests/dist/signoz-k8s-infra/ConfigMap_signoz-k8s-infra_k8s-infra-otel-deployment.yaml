@@ -91,6 +91,7 @@ data:
                 names:
                 - node-exporter
                 - longhorn-system
+                - cert-manager
               role: pod
             relabel_configs:
             - action: keep

@@ -7,6 +7,29 @@ resources:
   - certificates.yaml
   - secrets.yaml
 
+patches:
+  # The cert-manager controller exports Certificate expiry/readiness metrics
+  # (certmanager_certificate_*) on port 9402. The chart sets prometheus.io
+  # annotations, but the SigNoz otel-agent prometheus receiver discovers pods by
+  # signoz.io/scrape; add those annotations and keep cert-manager in the
+  # signoz-k8s-infra namespace allowlist. Only the controller exposes the
+  # Certificate metrics.
+  - target:
+      kind: Deployment
+      name: cert-manager
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: cert-manager
+      spec:
+        template:
+          metadata:
+            annotations:
+              signoz.io/scrape: "true"
+              signoz.io/port: "9402"
+              signoz.io/path: /metrics
+
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:
   - ../_prune-protection
