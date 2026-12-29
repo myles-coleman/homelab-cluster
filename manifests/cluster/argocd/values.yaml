@@ -108,12 +108,18 @@ notifications:
   # Only health degradation and failed syncs notify. OutOfSync alone is normal
   # between a Git push and the next sync, and every Application already has
   # automated sync + self-heal.
+  # `operationState` is nil for an Application that has never synced or has no
+  # current operation, and the expression engine errors when dereferencing a
+  # field on nil. Guard it exactly like the upstream on-sync-failed catalog
+  # trigger; `oncePer` limits repeat notifications to one per synced revision.
   triggers:
     trigger.on-health-degraded: |
       - when: app.status.health.status == 'Degraded'
+        oncePer: app.status.operationState?.syncResult?.revision
         send: [argocd-health-degraded-discord]
     trigger.on-sync-failed: |
-      - when: app.status.operationState.phase in ['Error', 'Failed']
+      - when: app.status.operationState != nil and app.status.operationState.phase in ['Error', 'Failed']
+        oncePer: app.status.operationState?.syncResult?.revision
         send: [argocd-sync-failed-discord]
 
   # Global subscription for every Application. The webhook recipient is the
