@@ -187,7 +187,7 @@ The follow-up changes are split across two repositories:
     (first merged pass) then OOM-killed the container on node4 at 23:08 and
     kept the cgroup at its max (`memory.events max` climbing in thousands) on
     NFS page cache. Lowering `SessionsCountLimit` to 3 dropped anon RSS to
-    ~130–140 MiB; the container limit is 768 MiB, request stays 256 MiB
+    ~130–140 MiB; the container limit was 768 MiB, request stays 256 MiB
     because the old request understated non-reclaimable memory. qBittorrent
     was rescheduled to node4 during the ArgoCD rollout.
   - radarr and youtubedl-material get a preferred `nodeAffinity` for node4
@@ -206,6 +206,16 @@ The follow-up changes are split across two repositories:
   during recovery; `pvc-9520eb39` (mexico-data, detached) remains
   detached/unknown, and stale stopped replica records on node3 are left for
   Longhorn's controller to reap.
+
+2026-12-29 qBittorrent OOM recurrence: the 768 MiB limit from #365 still
+OOM-killed the container every 4–6 min during active downloads (exit 137;
+`anon` rose from ~200 MiB to >650 MiB while `memory.current` sat at the
+ceiling). A live `Session\GlobalDLSpeedLimit=32768` (32 MiB/s) on the config
+PVC kept anon at ~180–270 MiB for 9 min, but the pod was then evicted from
+node3 under node memory pressure (`available < 300 MiB`). The container limit
+is now 1 GiB and qBittorrent has a preferred `nodeAffinity` for node4, the
+8 GiB worker (same soft-pin pattern as radarr/open-webui/youtubedl-material).
+The 256 MiB request is unchanged so node4 request headroom still fits it.
 
 Remaining notes:
 
