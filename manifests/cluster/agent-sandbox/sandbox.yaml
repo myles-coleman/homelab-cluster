@@ -44,14 +44,19 @@ spec:
           operator: Equal
           value: gvisor
           effect: NoSchedule
-      # No DNS in this pod, so the broker is reached by a fixed name resolved from
-      # this static mapping. The Service's clusterIP is pinned to match (see
-      # agent-validator/service.yaml) and the validator's server certificate
-      # carries exactly this DNS SAN (spec 30, FR-7/FR-8).
+      # No DNS in this pod, so the broker and the local Whisper transcriber are
+      # reached by fixed names resolved from this static mapping. The validator
+      # Service's clusterIP is pinned to match (see agent-validator/service.yaml)
+      # and the validator's server certificate carries exactly this DNS SAN
+      # (spec 30, FR-7/FR-8). The transcriber keeps its tailnet MagicDNS name so
+      # its Tailscale-issued TLS certificate matches the HTTPS URL.
       hostAliases:
         - ip: "10.43.30.10"
           hostnames:
             - validator.agent.internal
+        - ip: "100.127.170.8"
+          hostnames:
+            - bee-gpu-server.tail6d2e9b.ts.net
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -137,7 +142,7 @@ spec:
             #   kubectl get svc -n signoz-k8s-infra k8s-infra-otel-agent
             # and update this value and NO_PROXY if the Service is recreated.
             - name: NO_PROXY
-              value: 10.43.0.250,100.127.170.8,10.43.78.178,validator.agent.internal,10.43.30.10,localhost,127.0.0.1
+              value: 10.43.0.250,100.127.170.8,10.43.78.178,validator.agent.internal,10.43.30.10,bee-gpu-server.tail6d2e9b.ts.net,localhost,127.0.0.1
             # Observability (spec 02, Unit 1). Only OTEL_EXPORTER_OTLP_ENDPOINT is
             # read: it gates BOTH the trace and the log exporter, while per-signal
             # endpoint vars, protocol vars and OTEL_TRACES_EXPORTER are ignored.
@@ -204,6 +209,15 @@ spec:
         - name: opencode-config
           configMap:
             name: opencode-sandbox-config
+            # Project the plugin files into a subdirectory while keeping
+            # opencode.json at the config root. Read-only, root-owned files.
+            items:
+              - key: opencode.json
+                path: opencode.json
+              - key: whisper-dictation.plugin.toml
+                path: plugins/whisper-dictation/plugin.toml
+              - key: whisper-dictation.init.js
+                path: plugins/whisper-dictation/init.js
         - name: tmp
           emptyDir:
             # Bounded so a runaway agent cannot fill the node's disk.

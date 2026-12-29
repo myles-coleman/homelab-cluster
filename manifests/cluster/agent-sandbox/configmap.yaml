@@ -6,6 +6,11 @@
 # STRATA_API_KEY comes from the ESO secret, so no credential is ever written to a
 # ConfigMap.
 #
+# The dictation plugin is projected into ~/.config/opencode/plugins/whisper-dictation
+# by the volume `items` map in sandbox.yaml, and the transcription provider points at
+# the tailnet-only transcript-tool (bee-gpu-server:443, see NetworkPolicy). No secret
+# is needed for the tailnet-only transcriber.
+#
 # The sandbox-specific instructions file lives in the seeded nixos clone and is
 # loaded last via `instructions`; without it OpenCode only sees each repository's
 # own AGENTS.md and an agent may try to open a PR directly instead of submitting a
@@ -21,6 +26,25 @@ data:
       "$schema": "https://opencode.ai/config.json",
       "instructions": [
         "/home/agent/nixos/images/opencode-sandbox/AGENTS.md"
+      ],
+      "providers": {
+        "whisper-local": {
+          "name": "Local Whisper (bee-gpu-server)",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": {
+            "baseURL": "https://bee-gpu-server.tail6d2e9b.ts.net/v1"
+          },
+          "models": {
+            "large-v3-turbo": {
+              "name": "Whisper large-v3-turbo (local)",
+              "type": "transcription",
+              "package": "@opencode/ai/protocols/openai-transcription"
+            }
+          }
+        }
+      },
+      "plugins": [
+        "./plugins/whisper-dictation"
       ],
       "provider": {
         "strata": {
@@ -72,3 +96,286 @@ data:
         "question": "deny"
       }
     }
+
+  whisper-dictation.plugin.toml: |
+    id = "whisper-dictation"
+    name = "Whisper Dictation"
+    version = "1.0.0"
+    contract = "1.22"
+    entry = "init.js"
+    description = "Record from the microphone and transcribe with local Whisper"
+    capabilities = ["microphone"]
+  whisper-dictation.init.js: |
+    const plugin = require("@opencode/plugin")
+
+    const PROVIDER_ID = "whisper-local"
+    const MODEL_ID = "large-v3-turbo"
+    const MAX_SECONDS = 120
+    const REQUEST_TIMEOUT_SECONDS = 120
+
+    function encodeBase64(bytes) {
+      if (bytes && typeof bytes.toBase64 === "function") return bytes.toBase64()
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+      let out = ""
+      for (let i = 0; i < bytes.length; i += 3) {
+        const b0 = bytes[i] & 255
+        const has1 = i + 1 < bytes.length
+        const has2 = i + 2 < bytes.length
+        const b1 = has1 ? bytes[i + 1] & 255 : 0
+        const b2 = has2 ? bytes[i + 2] & 255 : 0
+        out += alphabet.charAt(b0 >> 2)
+        out += alphabet.charAt(((b0 & 3) << 4) | (b1 >> 4))
+        out += has1 ? alphabet.charAt(((b1 & 15) << 2) | (b2 >> 6)) : "="
+        out += has2 ? alphabet.charAt(b2 & 63) : "="
+      }
+      return out
+    }
+
+    function messageOf(err) {
+      if (!err) return "unknown error"
+      if (typeof err === "string") return err
+      if (typeof err.message === "string" && err.message) return err.message
+      return String(err)
+    }
+
+    function shorten(text) {
+      const value = String(text || "")
+      return value.length > 240 ? value.slice(0, 237) + "..." : value
+    }
+
+    module.exports = plugin.defineWindow((ctx) => {
+      const Audio = ctx.GetService("Audio")
+      const Server = ctx.GetService("Server")
+      const Composer = ctx.GetService("Composer")
+      const Toast = ctx.GetService("Toast")
+      const changed = ctx.CreateSignal()
+
+      let state = "idle"
+      let detail = ""
+      let capture = null
+      let disposed = false
+      let pill = null
+
+      function refresh() {
+        if (pill) pill.Refresh()
+        changed.Fire()
+      }
+
+      function setState(next, reason) {
+        state = next
+        detail = reason || ""
+        refresh()
+      }
+
+      function idle() {
+        capture = null
+        setState("idle")
+      }
+
+      function fail(reason) {
+        const message = shorten(messageOf(reason))
+        capture = null
+        setState("error", message)
+        try {
+          Toast.Error("Dictation failed", message)
+        } catch (_err) {
+          // A missing toast surface must not hide the pill's error state.
+        }
+      }
+
+      async function startRecording() {
+        if (disposed || state === "starting" || state === "recording" || state === "transcribing") return
+        setState("starting")
+        let handle
+        try {
+          handle = await Audio.StartCaptureAsync({
+            format: "wav",
+            sampleRate: 16000,
+            channels: 1,
+            maxSeconds: MAX_SECONDS,
+          })
+        } catch (err) {
+          fail("Microphone unavailable or permission denied: " + messageOf(err))
+          return
+        }
+        if (disposed) {
+          if (handle) {
+            try {
+              handle.Cancel()
+            } catch (_err) {
+              // Capture is already being torn down with the plugin.
+            }
+          }
+          return
+        }
+        if (!handle) {
+          fail("Microphone unavailable or permission denied")
+          return
+        }
+        capture = handle
+        setState("recording")
+      }
+
+      async function stopAndTranscribe() {
+        const handle = capture
+        capture = null
+        if (!handle) {
+          idle()
+          return
+        }
+        setState("transcribing")
+        let bytes
+        try {
+          bytes = await handle.StopAsync()
+        } catch (err) {
+          fail("Recording failed: " + messageOf(err))
+          return
+        }
+        if (!bytes || bytes.length === 0) {
+          idle()
+          try {
+            Toast.Info("No audio recorded", "Try recording again.")
+          } catch (_err) {
+            // Ignore missing toast surface.
+          }
+          return
+        }
+        let data
+        try {
+          data = encodeBase64(bytes)
+        } catch (err) {
+          fail("Could not encode recording: " + messageOf(err))
+          return
+        }
+        let res
+        try {
+          res = await Server.RequestAsync(
+            "POST",
+            "/api/experimental/generate/transcription",
+            {
+              model: { providerID: PROVIDER_ID, id: MODEL_ID },
+              audio: { data: data, mime: "audio/wav", name: "dictation.wav" },
+            },
+            { timeout: REQUEST_TIMEOUT_SECONDS },
+          )
+        } catch (err) {
+          fail("Transcription request failed: " + messageOf(err))
+          return
+        }
+        if (disposed) return
+        if (!res || !res.ok) {
+          const why = res && (res.error || res.text) ? res.error || res.text : "server rejected the request"
+          fail("Transcription request failed: " + shorten(why))
+          return
+        }
+        const body = res.json && typeof res.json === "object" ? res.json.data || res.json : null
+        const text = body && typeof body.text === "string" ? body.text.trim() : ""
+        if (!text) {
+          idle()
+          try {
+            Toast.Info("No speech detected", "Whisper returned an empty transcript.")
+          } catch (_err) {
+            // Ignore missing toast surface.
+          }
+          return
+        }
+        if (!Composer.Active()) {
+          fail("No active composer to insert into")
+          return
+        }
+        try {
+          Composer.InsertText(text)
+          Composer.Focus()
+        } catch (err) {
+          fail("Could not insert transcript: " + messageOf(err))
+          return
+        }
+        setState("idle")
+      }
+
+      function toggle() {
+        if (state === "recording") {
+          task.spawn(() => stopAndTranscribe())
+        } else if (state === "idle" || state === "error") {
+          task.spawn(() => startRecording())
+        }
+      }
+
+      function cancel() {
+        const handle = capture
+        capture = null
+        if (handle) {
+          try {
+            handle.Cancel()
+          } catch (_err) {
+            // Nothing else to stop.
+          }
+        }
+        if (state === "starting" || state === "recording") setState("idle")
+      }
+
+      ctx.Disposing.Connect(() => {
+        disposed = true
+        const handle = capture
+        capture = null
+        if (handle) {
+          try {
+            handle.Cancel()
+          } catch (_err) {
+            // Best-effort cancel during teardown.
+          }
+        }
+      })
+
+      ctx.AddCommand({
+        id: "cancel",
+        title: "Whisper: Cancel dictation",
+        run: cancel,
+      })
+
+      pill = ctx.AddComposerPill({
+        id: "dictate",
+        order: 10,
+        show: () => {
+          if (state === "starting") {
+            return {
+              label: "Allow mic...",
+              icon: "outline-audio",
+              tone: "accent",
+              title: "Waiting for microphone permission",
+            }
+          }
+          if (state === "recording") {
+            return {
+              label: "Stop dictation",
+              icon: "stop",
+              tone: "danger",
+              title: "Recording; tap to stop and transcribe with local Whisper",
+            }
+          }
+          if (state === "transcribing") {
+            return {
+              label: "Transcribing...",
+              icon: "outline-wave-audio",
+              tone: "accent",
+              title: "Transcribing locally on bee-gpu-server",
+            }
+          }
+          if (state === "error") {
+            return {
+              label: "Retry dictation",
+              icon: "outline-hexagonal-warning",
+              tone: "danger",
+              title: detail || "Dictation failed",
+            }
+          }
+          return {
+            label: "Dictate",
+            icon: "outline-audio",
+            tone: "accent",
+            title: "Record and transcribe with local Whisper",
+          }
+        },
+        run: () => toggle(),
+      })
+    })

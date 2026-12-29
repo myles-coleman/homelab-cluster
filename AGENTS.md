@@ -92,6 +92,7 @@ task tools       # compare local kustomize/helm versions with tools.env
 - CA and GitHub App key rotation: [runbook](docs/operator-guide/runbooks/agent-mtls-rotation.md), [encryption record](docs/operator-guide/runbooks/agent-secret-encryption.md); rotate on the 90-day cadence or on suspected exposure.
 - Sandbox workspace seeding: [runbook](docs/operator-guide/runbooks/sandbox-workspace-seed.md).
 - Sandbox hosted model (`opencode-go/deepseek-v4.1-flash`) key and egress: [runbook](docs/operator-guide/runbooks/sandbox-opencode-go.md).
+- Sandbox dictation / local Whisper transcription: [runbook](docs/operator-guide/runbooks/sandbox-dictation.md).
 - Game panel and game servers (spec 14): operations [runbook](docs/operator-guide/runbooks/game-panel.md), credential rotation [runbook](docs/operator-guide/runbooks/game-panel-credentials.md). The panel is the only writer of `games` StatefulSet replicas; `games/games-runtime` is outside Git and never belongs in `manifests/cluster/`.
 - The agent sandbox is untrusted. Do not add egress, credentials, or writable mounts to it without
   a spec and a security review.
