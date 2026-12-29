@@ -4,9 +4,12 @@ resources:
 - ClusterRoleBinding_cluster_agent-sandbox-controller.yaml
 - ClusterRole_cluster_agent-sandbox-controller.yaml
 - ConfigMap_agent-sandbox_opencode-sandbox-config.yaml
+- ConfigMap_agent-sandbox_sandbox-dictation-kg2fc29km7.yaml
 - CustomResourceDefinition_cluster_sandboxes.agents.x-k8s.io.yaml
 - Deployment_agent-sandbox-system_agent-sandbox-controller.yaml
+- Deployment_agent-sandbox_sandbox-dictation.yaml
 - ExternalSecret_agent-sandbox_opencode-sandbox-secrets.yaml
+- HTTPRoute_agent-sandbox_sandbox-dictation.yaml
 - HTTPRoute_agent-sandbox_sandbox-outpost.yaml
 - HTTPRoute_agent-sandbox_sandbox.yaml
 - Middleware_agent-sandbox_authentik.yaml
@@ -17,10 +20,12 @@ resources:
 - NetworkPolicy_agent-sandbox_default-deny.yaml
 - NetworkPolicy_agent-sandbox_opencode-sandbox-egress.yaml
 - NetworkPolicy_agent-sandbox_opencode-sandbox-ingress.yaml
+- NetworkPolicy_agent-sandbox_sandbox-dictation-ingress.yaml
 - PersistentVolumeClaim_agent-sandbox_opencode-workspace.yaml
 - RuntimeClass_cluster_gvisor.yaml
 - Sandbox_agent-sandbox_opencode.yaml
 - ServiceAccount_agent-sandbox-system_agent-sandbox-controller.yaml
 - Service_agent-sandbox-system_agent-sandbox-controller.yaml
 - Service_agent-sandbox_opencode-sandbox.yaml
+- Service_agent-sandbox_sandbox-dictation.yaml
 - StorageClass_cluster_local-path-retain.yaml

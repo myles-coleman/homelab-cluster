@@ -1,0 +1,708 @@
+apiVersion: v1
+data:
+  app.css: |
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f5f4;
+      --surface: #ffffff;
+      --text: #1c1917;
+      --muted: #57534e;
+      --border: #d6d3d1;
+      --accent: #2563eb;
+      --accent-text: #ffffff;
+      --danger: #dc2626;
+      --ok: #15803d;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0b0c;
+        --surface: #171717;
+        --text: #f5f5f5;
+        --muted: #a3a3a3;
+        --border: #303030;
+        --accent: #60a5fa;
+        --accent-text: #0b0b0c;
+        --danger: #f87171;
+        --ok: #4ade80;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .shell {
+      width: min(100%, 640px);
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    .top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 8px 0 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .back {
+      flex-shrink: 0;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.95rem;
+      padding: 8px 2px;
+      white-space: nowrap;
+    }
+
+    .back:hover {
+      text-decoration: underline;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 20px;
+      box-shadow: 0 8px 24px rgb(0 0 0 / 8%);
+    }
+
+    .status {
+      min-height: 1.5rem;
+      font-weight: 600;
+      font-size: 1.05rem;
+    }
+
+    .status[data-state="error"] {
+      color: var(--danger);
+    }
+
+    .status[data-state="ok"] {
+      color: var(--ok);
+    }
+
+    .timer {
+      margin: 6px 0 18px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.25rem;
+    }
+
+    .record {
+      width: 100%;
+      min-height: 64px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font: 600 1.15rem/1.2 inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .record:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .record.recording {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .record:focus-visible,
+    .copy:focus-visible,
+    .back:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .hint {
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    #transcript-wrap {
+      margin-top: 20px;
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      font: inherit;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .copy {
+      min-height: 44px;
+      padding: 0 20px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font: 600 0.95rem/1 inherit;
+      cursor: pointer;
+    }
+
+    .copy:hover {
+      border-color: var(--accent);
+    }
+
+    .copied {
+      color: var(--ok);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  app.js: |
+    "use strict";
+
+    const MAX_SECONDS = 120;
+    const PROVIDER_ID = "whisper-local";
+    const MODEL_ID = "large-v3-turbo";
+    const TRANSCRIBE_PATH = "/api/experimental/generate/transcription";
+    const HANDOFF_PATH = "/api/experimental/fs/write?location%5Bdirectory%5D=%2Fhome%2Fagent&path=.local%2Fshare%2Fopencode%2Fdictation-result.json";
+    const MIME_CANDIDATES = [
+      "audio/webm;codecs=opus",
+      "audio/webm",
+      "audio/mp4",
+      "audio/mp4;codecs=mp4a.40.2",
+      "audio/ogg;codecs=opus",
+    ];
+
+    const statusEl = document.getElementById("status");
+    const timerEl = document.getElementById("timer");
+    const recordEl = document.getElementById("record");
+    const hintEl = document.getElementById("hint");
+    const transcriptWrap = document.getElementById("transcript-wrap");
+    const transcriptEl = document.getElementById("transcript");
+    const copyEl = document.getElementById("copy");
+    const copiedEl = document.getElementById("copied");
+
+    let state = "idle";
+    let mediaRecorder = null;
+    let stream = null;
+    let chunks = [];
+    let startedAt = 0;
+    let timerId = null;
+    let autoStopId = null;
+
+    function setStatus(message, nextState) {
+      statusEl.textContent = message;
+      if (nextState) {
+        statusEl.dataset.state = nextState;
+      }
+    }
+
+    function formatElapsed(ms) {
+      const seconds = Math.max(0, Math.floor(ms / 1000));
+      return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    }
+
+    function updateUI() {
+      recordEl.disabled = state === "starting" || state === "transcribing";
+      recordEl.classList.toggle("recording", state === "recording");
+      if (state === "idle") {
+        recordEl.textContent = transcriptEl.value ? "Record again" : "Record";
+      } else if (state === "starting") {
+        recordEl.textContent = "Starting…";
+      } else if (state === "recording") {
+        recordEl.textContent = "Stop & transcribe";
+      } else if (state === "transcribing") {
+        recordEl.textContent = "Transcribing…";
+      } else if (state === "error") {
+        recordEl.textContent = "Try again";
+      }
+    }
+
+    function setState(next) {
+      state = next;
+      updateUI();
+    }
+
+    function stopStream() {
+      if (stream) {
+        for (const track of stream.getTracks()) {
+          track.stop();
+        }
+        stream = null;
+      }
+    }
+
+    function clearTimers() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      if (autoStopId !== null) {
+        clearTimeout(autoStopId);
+        autoStopId = null;
+      }
+    }
+
+    function pickMimeType() {
+      if (typeof window.MediaRecorder === "undefined") {
+        return "";
+      }
+      if (typeof window.MediaRecorder.isTypeSupported === "function") {
+        for (const candidate of MIME_CANDIDATES) {
+          if (window.MediaRecorder.isTypeSupported(candidate)) {
+            return candidate;
+          }
+        }
+      }
+      return "";
+    }
+
+    function extensionFor(mime) {
+      const base = String(mime || "").split(";")[0].trim().toLowerCase();
+      if (base === "audio/mp4" || base === "audio/m4a" || base === "audio/x-m4a") return "m4a";
+      if (base === "audio/ogg" || base === "audio/opus") return "ogg";
+      if (base === "audio/wav" || base === "audio/x-wav") return "wav";
+      return "webm";
+    }
+
+    function showError(message) {
+      clearTimers();
+      stopStream();
+      setStatus(message, "error");
+      setState("error");
+    }
+
+    async function startRecording() {
+      if (state === "starting" || state === "recording" || state === "transcribing") {
+        return;
+      }
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+        showError("Microphone capture is not available in this browser. Use HTTPS and a current browser.");
+        return;
+      }
+      setState("starting");
+      setStatus("Waiting for microphone permission…", "idle");
+      copiedEl.hidden = true;
+      let nextStream;
+      try {
+        nextStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+      } catch (err) {
+        const reason = err && err.name ? `${err.name}: ${err.message || "microphone access was denied"}` : String(err);
+        showError(`Microphone unavailable or permission denied (${reason}).`);
+        return;
+      }
+      if (state !== "starting") {
+        for (const track of nextStream.getTracks()) track.stop();
+        return;
+      }
+      stream = nextStream;
+      const mime = pickMimeType();
+      try {
+        mediaRecorder = mime
+          ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 32000 })
+          : new MediaRecorder(stream);
+      } catch (err) {
+        showError(`Could not start recording (${err && err.message ? err.message : String(err)}).`);
+        return;
+      }
+      chunks = [];
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          chunks.push(event.data);
+        }
+      };
+      mediaRecorder.onerror = (event) => {
+        const err = event && event.error ? event.error : "recorder error";
+        showError(`Recording failed (${err && err.message ? err.message : String(err)}).`);
+      };
+      mediaRecorder.onstop = () => {
+        const recorder = mediaRecorder;
+        mediaRecorder = null;
+        clearTimers();
+        stopStream();
+        const finalMime = (recorder && recorder.mimeType) || mime || "audio/webm";
+        const blob = new Blob(chunks, { type: finalMime });
+        chunks = [];
+        if (state !== "recording" && state !== "transcribing") {
+          return;
+        }
+        if (!blob.size) {
+          showError("No audio was recorded. Try again.");
+          return;
+        }
+        transcribeBlob(blob);
+      };
+
+      startedAt = Date.now();
+      timerEl.textContent = "0:00";
+      mediaRecorder.start(1000);
+      setState("recording");
+      setStatus("Recording… tap Stop when finished", "recording");
+      hintEl.textContent = `Recording up to ${Math.floor(MAX_SECONDS / 60)}:${String(MAX_SECONDS % 60).padStart(2, "0")}. The clip never leaves the sandbox and tailnet.`;
+      timerId = setInterval(() => {
+        const elapsed = Date.now() - startedAt;
+        timerEl.textContent = formatElapsed(elapsed);
+        if (elapsed >= MAX_SECONDS * 1000 && state === "recording") {
+          stopRecording();
+        }
+      }, 250);
+      autoStopId = setTimeout(() => {
+        if (state === "recording") stopRecording();
+      }, MAX_SECONDS * 1000);
+    }
+
+    function stopRecording() {
+      if (state !== "recording" || !mediaRecorder) {
+        return;
+      }
+      setState("transcribing");
+      setStatus("Transcribing locally on bee-gpu-server…", "idle");
+      try {
+        mediaRecorder.stop();
+      } catch (err) {
+        showError(`Could not stop recording (${err && err.message ? err.message : String(err)}).`);
+      }
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = typeof reader.result === "string" ? reader.result : "";
+          const comma = result.indexOf(",");
+          if (comma < 0) {
+            reject(new Error("could not encode audio"));
+            return;
+          }
+          resolve(result.slice(comma + 1));
+        };
+        reader.onerror = () => reject(reader.error || new Error("could not read audio"));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function readJsonResponse(response) {
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        return null;
+      }
+      try {
+        return await response.json();
+      } catch (_err) {
+        return null;
+      }
+    }
+
+    async function transcribeBlob(blob) {
+      setState("transcribing");
+      setStatus("Transcribing locally on bee-gpu-server…", "idle");
+      hintEl.textContent = "Whisper is running on bee-gpu-server. This usually takes a couple of seconds.";
+      let body;
+      try {
+        const data = await blobToBase64(blob);
+        body = {
+          model: { providerID: PROVIDER_ID, id: MODEL_ID },
+          audio: {
+            data,
+            mime: blob.type || "audio/webm",
+            name: `dictation.${extensionFor(blob.type)}`,
+          },
+        };
+      } catch (err) {
+        showError(`Could not encode recording (${err && err.message ? err.message : String(err)}).`);
+        return;
+      }
+
+      let response;
+      try {
+        response = await fetch(TRANSCRIBE_PATH, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      } catch (_err) {
+        showError("Network error while contacting the OpenCode server. Check the connection and try again.");
+        return;
+      }
+      const data = await readJsonResponse(response);
+      if (!response.ok || !data) {
+        if (response.status === 401 || !data) {
+          showError("OpenCode sign-in expired. Open OpenCode at / first, then reload this page and try again.");
+        } else {
+          const detail = (data && (data.error || data.message || data.text)) || `HTTP ${response.status}`;
+          showError(`Transcription failed: ${typeof detail === "string" ? detail : JSON.stringify(detail)}`);
+        }
+        return;
+      }
+      const payload = data.data && typeof data.data === "object" ? data.data : data;
+      const text = typeof payload.text === "string" ? payload.text.trim() : "";
+      if (!text) {
+        clearTimers();
+        setState("idle");
+        setStatus("No speech detected. Tap Record and try again.", "idle");
+        hintEl.textContent = "Whisper returned an empty transcript.";
+        return;
+      }
+
+      transcriptEl.value = text;
+      transcriptWrap.hidden = false;
+      setState("idle");
+      const published = await publishResult(text);
+      if (published) {
+        setStatus("Transcribed. Return to OpenCode — it inserts automatically.", "ok");
+        hintEl.textContent = "Switch back to your OpenCode tab and the transcript appears in the composer. You can also edit or copy it here.";
+      } else {
+        setStatus("Transcribed. Copy it and paste into OpenCode.", "ok");
+        hintEl.textContent = "Could not hand the transcript to OpenCode automatically; use Copy, then paste in the composer.";
+        try {
+          await copyTranscript(true);
+        } catch (_err) {
+          // The Copy button is still available.
+        }
+      }
+      transcriptEl.focus({ preventScroll: true });
+    }
+
+    async function publishResult(text) {
+      const id =
+        window.crypto && typeof window.crypto.randomUUID === "function"
+          ? window.crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const payload = JSON.stringify({ id, text, createdAt: Date.now() });
+      try {
+        const response = await fetch(HANDOFF_PATH, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/octet-stream" },
+          body: payload,
+        });
+        return response.ok;
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    async function copyTranscript(silent) {
+      const text = transcriptEl.value;
+      if (!text) return false;
+      let ok = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch (_err) {
+        ok = false;
+      }
+      if (!ok) {
+        try {
+          transcriptEl.focus();
+          transcriptEl.select();
+          ok = document.execCommand("copy");
+        } catch (_err) {
+          ok = false;
+        }
+      }
+      if (ok) {
+        copiedEl.hidden = false;
+        if (!silent) {
+          setStatus("Copied. Switch back to OpenCode and paste.", "ok");
+        }
+      } else if (!silent) {
+        setStatus("Could not copy automatically. Select the transcript and copy it.", "error");
+      }
+      return ok;
+    }
+
+    recordEl.addEventListener("click", () => {
+      if (state === "idle" || state === "error") {
+        startRecording();
+      } else if (state === "recording") {
+        stopRecording();
+      }
+    });
+
+    copyEl.addEventListener("click", () => {
+      copyTranscript(false);
+    });
+
+    transcriptEl.addEventListener("input", () => {
+      copiedEl.hidden = true;
+    });
+
+    window.addEventListener("pagehide", () => {
+      clearTimers();
+      if (mediaRecorder && state === "recording") {
+        state = "idle";
+        try {
+          mediaRecorder.stop();
+        } catch (_err) {
+          // Page is going away.
+        }
+      }
+      stopStream();
+    });
+
+    updateUI();
+  default.conf: |
+    server {
+      listen 8080;
+      server_name _;
+
+      root /usr/share/nginx/html;
+      index index.html;
+      server_tokens off;
+      charset utf-8;
+      # Relative redirect for /dictation -> /dictation/ (TLS terminates at Traefik,
+      # so an absolute redirect would risk an http:// scheme).
+      absolute_redirect off;
+
+      # Traefik terminates TLS and probes this directly; no auth, no logging.
+      location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 'ok';
+      }
+
+      # The HTTPRoute matches /dictation (PathPrefix); keep the page on one trailing-slash
+      # URL so its relative app.js/app.css resolve inside /dictation/.
+      location = /dictation {
+        return 301 /dictation/;
+      }
+
+      location = /dictation/ {
+        alias /usr/share/nginx/html/dictation-index.html;
+        default_type text/html;
+      }
+
+      location = /dictation/app.js {
+        alias /usr/share/nginx/html/dictation-app.js;
+        default_type text/javascript;
+      }
+
+      location = /dictation/app.css {
+        alias /usr/share/nginx/html/dictation-app.css;
+        default_type text/css;
+      }
+
+      # Traefik/Authentik forward auth already gates the host; this page has no other
+      # content. Anything else is a 404, not a directory listing or app fallback.
+      location / {
+        return 404;
+      }
+
+      add_header Cache-Control "no-store" always;
+      add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+      add_header Permissions-Policy "microphone=(self), camera=(), geolocation=()" always;
+      add_header Referrer-Policy "no-referrer" always;
+      add_header X-Content-Type-Options "nosniff" always;
+    }
+  index.html: |
+    <!doctype html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+      <meta name="color-scheme" content="light dark">
+      <title>Whisper Dictation</title>
+      <link rel="stylesheet" href="./app.css">
+    </head>
+    <body>
+      <main class="shell">
+        <header class="top">
+          <div>
+            <h1>Whisper dictation</h1>
+            <p class="sub">Local transcription on bee-gpu-server</p>
+          </div>
+          <a class="back" href="/">OpenCode</a>
+        </header>
+
+        <section class="card" aria-live="polite">
+          <div id="status" class="status" data-state="idle">Tap to record</div>
+          <div id="timer" class="timer" aria-label="Recording time">0:00</div>
+
+          <button id="record" class="record" type="button">Record</button>
+
+          <p id="hint" class="hint">
+            Tap Record, speak, then tap Stop. When you switch back to OpenCode, the
+            transcript is inserted into the composer automatically. The audio stays on
+            the tailnet and is transcribed by local Whisper.
+          </p>
+
+          <div id="transcript-wrap" hidden>
+            <label class="label" for="transcript">Transcript</label>
+            <textarea id="transcript" rows="5" spellcheck="false" autocapitalize="sentences"></textarea>
+            <div class="actions">
+              <button id="copy" class="copy" type="button">Copy</button>
+              <span id="copied" class="copied" hidden>Copied</span>
+            </div>
+          </div>
+        </section>
+
+        <noscript>This page needs JavaScript to record and transcribe audio.</noscript>
+      </main>
+      <script src="./app.js" defer></script>
+    </body>
+    </html>
+kind: ConfigMap
+metadata:
+  name: sandbox-dictation-kg2fc29km7
+  namespace: agent-sandbox

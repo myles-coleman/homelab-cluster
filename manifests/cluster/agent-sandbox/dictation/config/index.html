@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Whisper Dictation</title>
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div>
+        <h1>Whisper dictation</h1>
+        <p class="sub">Local transcription on bee-gpu-server</p>
+      </div>
+      <a class="back" href="/">OpenCode</a>
+    </header>
+
+    <section class="card" aria-live="polite">
+      <div id="status" class="status" data-state="idle">Tap to record</div>
+      <div id="timer" class="timer" aria-label="Recording time">0:00</div>
+
+      <button id="record" class="record" type="button">Record</button>
+
+      <p id="hint" class="hint">
+        Tap Record, speak, then tap Stop. When you switch back to OpenCode, the
+        transcript is inserted into the composer automatically. The audio stays on
+        the tailnet and is transcribed by local Whisper.
+      </p>
+
+      <div id="transcript-wrap" hidden>
+        <label class="label" for="transcript">Transcript</label>
+        <textarea id="transcript" rows="5" spellcheck="false" autocapitalize="sentences"></textarea>
+        <div class="actions">
+          <button id="copy" class="copy" type="button">Copy</button>
+          <span id="copied" class="copied" hidden>Copied</span>
+        </div>
+      </div>
+    </section>
+
+    <noscript>This page needs JavaScript to record and transcribe audio.</noscript>
+  </main>
+  <script src="./app.js" defer></script>
+</body>
+</html>

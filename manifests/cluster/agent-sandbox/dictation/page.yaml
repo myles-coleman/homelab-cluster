@@ -1,0 +1,137 @@
+# Static browser-side recorder for local Whisper dictation.
+#
+# OpenCode's wasm32 web build returns null from Audio.StartCaptureAsync (microphone
+# capture is desktop-only), so the GUI plugin's composer pill opens this page on
+# web. The page records with the browser's own MediaRecorder on the same origin,
+# posts to OpenCode's transcription endpoint, and writes the result to a handoff
+# file the plugin polls and inserts into the composer. Nothing here holds a secret
+# or talks to the tailnet directly: the OpenCode server remains the only client of
+# the transcriber.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sandbox-dictation
+  namespace: agent-sandbox
+  labels:
+    app: sandbox-dictation
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: sandbox-dictation
+  template:
+    metadata:
+      labels:
+        app: sandbox-dictation
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          # Same pinned unprivileged nginx as the website and Authentik error page:
+          # UID 101, listens on 8080, needs no NET_BIND_SERVICE or writable rootfs.
+          image: nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+              readOnly: true
+            - name: html
+              mountPath: /usr/share/nginx/html/dictation-index.html
+              subPath: index.html
+              readOnly: true
+            - name: html
+              mountPath: /usr/share/nginx/html/dictation-app.js
+              subPath: app.js
+              readOnly: true
+            - name: html
+              mountPath: /usr/share/nginx/html/dictation-app.css
+              subPath: app.css
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /var/cache/nginx
+            - name: run
+              mountPath: /var/run
+            - name: logs
+              mountPath: /var/log/nginx
+      volumes:
+        - name: config
+          configMap:
+            name: sandbox-dictation
+            items:
+              - key: default.conf
+                path: default.conf
+        - name: html
+          configMap:
+            name: sandbox-dictation
+            items:
+              - key: index.html
+                path: index.html
+              - key: app.js
+                path: app.js
+              - key: app.css
+                path: app.css
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}
+        - name: run
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sandbox-dictation
+  namespace: agent-sandbox
+spec:
+  selector:
+    app: sandbox-dictation
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 8080

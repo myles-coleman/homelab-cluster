@@ -83,6 +83,8 @@ data:
     const MAX_SECONDS = 120
     const REQUEST_TIMEOUT_SECONDS = 120
     const TRANSCRIBE_PATH = "/api/experimental/generate/transcription"
+    const DICTATION_PAGE_PATH = "/dictation/"
+    const RESULT_PATH = ".local/share/opencode/dictation-result.json"
     const BOOT_RETRY_DELAY_SECONDS = 0.5
     const BOOT_RETRY_ATTEMPTS = 3
 
@@ -119,15 +121,24 @@ data:
     module.exports = plugin.defineWindow((ctx) => {
       const Audio = ctx.GetService("Audio")
       const Server = ctx.GetService("Server")
+      const Servers = ctx.GetService("Servers")
       const Composer = ctx.GetService("Composer")
       const Toast = ctx.GetService("Toast")
+      const App = ctx.GetService("App")
+      const System = ctx.GetService("System")
+      const Workspace = ctx.GetService("Workspace")
       const changed = ctx.CreateSignal()
+      const isWeb = !!(App && App.Platform === "web")
 
       let state = "idle"
       let detail = ""
       let capture = null
       let disposed = false
       let pill = null
+      let focused = true
+      let handoffStarted = false
+      let handoffReady = false
+      let lastResultId = ""
 
       function refresh() {
         if (pill) pill.Refresh()
@@ -153,6 +164,115 @@ data:
           Toast.Error("Dictation failed", message)
         } catch (_err) {
           // A missing toast surface must not hide the pill's error state.
+        }
+      }
+
+      async function readHandoff() {
+        try {
+          const res = await Workspace.ReadFileAsync(RESULT_PATH)
+          if (!res || typeof res.text !== "string" || !res.text) return null
+          const parsed = JSON.parse(res.text)
+          return parsed && typeof parsed === "object" ? parsed : null
+        } catch (_err) {
+          return null
+        }
+      }
+
+      async function pollHandoff() {
+        if (disposed || !handoffReady || !focused) return
+        const current = await readHandoff()
+        if (disposed || !current || !focused) return
+        const id = typeof current.id === "string" ? current.id : ""
+        if (!id || id === lastResultId) return
+        lastResultId = id
+        const text = typeof current.text === "string" ? current.text.trim() : ""
+        if (!text) return
+        if (!Composer.Active()) {
+          try {
+            System.CopyText(text)
+          } catch (_err) {
+            // Nothing else can deliver the transcript without a composer.
+          }
+          try {
+            Toast.Info("Dictation ready", "Copied to the clipboard; paste into a composer.")
+          } catch (_err) {
+            // The page still keeps the transcript.
+          }
+          return
+        }
+        try {
+          Composer.InsertText(text)
+          Composer.Focus()
+          try {
+            Toast.Info("Dictation inserted", "Transcribed locally on bee-gpu-server.")
+          } catch (_err) {
+            // Insertion already succeeded.
+          }
+        } catch (err) {
+          try {
+            System.CopyText(text)
+          } catch (_err) {
+            // Fall through to the error toast.
+          }
+          try {
+            Toast.Error("Could not insert dictation", shorten(messageOf(err)))
+          } catch (_err) {
+            // Keep lastResultId consumed so the error does not loop.
+          }
+        }
+      }
+
+      function startHandoff() {
+        if (!isWeb || handoffStarted) return
+        handoffStarted = true
+        ctx.FocusChanged.Connect((value) => {
+          focused = !!value
+          if (focused) task.spawn(() => pollHandoff())
+        })
+        task.spawn(async () => {
+          while (!disposed && !handoffReady) {
+            if (!Server.IsLive || Server.IsLive()) {
+              const current = await readHandoff()
+              if (disposed) return
+              lastResultId = current && typeof current.id === "string" ? current.id : ""
+              handoffReady = true
+              break
+            }
+            await task.wait(1)
+          }
+          while (!disposed) {
+            await task.wait(1)
+            if (disposed) return
+            await pollHandoff()
+          }
+        })
+      }
+
+      function openDictationPage() {
+        if (disposed) return
+        let base = ""
+        try {
+          const endpoint = Servers.Endpoint()
+          if (endpoint && typeof endpoint.url === "string") base = endpoint.url
+        } catch (_err) {
+          base = ""
+        }
+        if (!base) base = "https://sandbox.cowlab.org"
+        let trimmed = base
+        while (trimmed.length > 0 && trimmed.charAt(trimmed.length - 1) === "/") {
+          trimmed = trimmed.slice(0, -1)
+        }
+        const url = trimmed + DICTATION_PAGE_PATH
+        try {
+          System.OpenExternal(url)
+          setState("idle")
+          try {
+            Toast.Info("Dictation page opened", "Record there, then return here to insert the transcript.")
+          } catch (_err) {
+            // Opening the page is the important part.
+          }
+        } catch (err) {
+          fail("Could not open the dictation page: " + messageOf(err))
         }
       }
 
@@ -287,6 +407,10 @@ data:
       }
 
       function cancel() {
+        if (isWeb) {
+          if (state === "error") setState("idle")
+          return
+        }
         const handle = capture
         capture = null
         if (handle) {
@@ -318,10 +442,28 @@ data:
         run: cancel,
       })
 
+      startHandoff()
+
       pill = ctx.AddComposerPill({
         id: "dictate",
         order: 10,
         show: () => {
+          if (isWeb) {
+            if (state === "error") {
+              return {
+                label: "Retry dictation",
+                icon: "outline-hexagonal-warning",
+                tone: "danger",
+                title: detail || "Dictation failed",
+              }
+            }
+            return {
+              label: "Dictate",
+              icon: "outline-audio",
+              tone: "accent",
+              title: "Open the local Whisper dictation page",
+            }
+          }
           if (state === "starting") {
             return {
               label: "Allow mic...",
@@ -361,17 +503,23 @@ data:
             title: "Record and transcribe with local Whisper",
           }
         },
-        run: () => toggle(),
+        run: () => {
+          if (isWeb) {
+            openDictationPage()
+            return
+          }
+          toggle()
+        },
       })
     })
   whisper-dictation.plugin.toml: |
     id = "whisper-dictation"
     name = "Whisper Dictation"
-    version = "1.0.0"
+    version = "1.1.0"
     contract = "1.22"
     entry = "init.js"
-    description = "Record from the microphone and transcribe with local Whisper"
-    capabilities = ["microphone"]
+    description = "Record from the microphone or the web dictation page and transcribe with local Whisper"
+    capabilities = ["microphone", "server-write"]
 kind: ConfigMap
 metadata:
   name: opencode-sandbox-config

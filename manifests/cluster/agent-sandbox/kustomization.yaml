@@ -10,6 +10,7 @@ resources:
   - pvc.yaml
   - external-secret.yaml
   - configmap.yaml
+  - dictation
   - sandbox.yaml
   - service.yaml
   - networkpolicy.yaml

@@ -78,6 +78,29 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  name: sandbox-dictation-ingress
+  namespace: agent-sandbox
+spec:
+  podSelector:
+    matchLabels:
+      app: sandbox-dictation
+  policyTypes:
+    - Ingress
+  ingress:
+    # Traefik is the only caller: the authenticated /dictation HTTPRoute on
+    # sandbox.cowlab.org forwards to the static page. No egress rule is added, so
+    # default-deny keeps the page container unable to reach anything.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
   name: opencode-sandbox-ingress
   namespace: agent-sandbox
 spec:
