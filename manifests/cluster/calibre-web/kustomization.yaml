@@ -4,7 +4,9 @@ resources:
   - namespace.yaml
   - deployment.yaml
   - service.yaml
-  - httproute.yaml
+  # Temporarily paused 2026-12-29 along with replicas: 0 in deployment.yaml.
+  # Uncomment both to restore the route and Homepage tile.
+  # - httproute.yaml
   - persistent-volume.yaml
   - persistent-volume-claim.yaml
   - config-pvc.yaml

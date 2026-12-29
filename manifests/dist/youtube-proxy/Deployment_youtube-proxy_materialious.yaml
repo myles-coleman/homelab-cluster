@@ -4,7 +4,7 @@ metadata:
   name: materialious
   namespace: youtube-proxy
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: materialious

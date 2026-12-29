@@ -7,7 +7,9 @@ resources:
   - backup-pv.yaml
   - deployment.yaml
   - service.yaml
-  - httproute.yaml
+  # Temporarily paused 2026-12-29 along with replicas: 0 in deployment.yaml.
+  # Uncomment both to restore the route and Homepage tile.
+  # - httproute.yaml
   - config-pvc.yaml
 
 # Data-bearing objects cannot be pruned. See _prune-protection/.

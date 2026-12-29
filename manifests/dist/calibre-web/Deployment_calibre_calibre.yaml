@@ -4,7 +4,7 @@ metadata:
   name: calibre
   namespace: calibre
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: calibre
