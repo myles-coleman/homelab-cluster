@@ -5,12 +5,16 @@ resources:
 - ClusterRoleBinding_signoz-k8s-infra_k8s-infra-otel-deployment-signoz-k8s-infra.yaml
 - ClusterRole_signoz-k8s-infra_k8s-infra-otel-agent-signoz-k8s-infra.yaml
 - ClusterRole_signoz-k8s-infra_k8s-infra-otel-deployment-signoz-k8s-infra.yaml
+- ConfigMap_signoz-k8s-infra_cost-exporter-script-22tmf68c7g.yaml
 - ConfigMap_signoz-k8s-infra_k8s-infra-otel-agent.yaml
 - ConfigMap_signoz-k8s-infra_k8s-infra-otel-deployment.yaml
 - CronJob_signoz-k8s-infra_agent-traces-heartbeat.yaml
+- CronJob_signoz-k8s-infra_cost-exporter.yaml
 - DaemonSet_signoz-k8s-infra_k8s-infra-otel-agent.yaml
 - Deployment_signoz-k8s-infra_k8s-infra-otel-deployment.yaml
+- ExternalSecret_signoz-k8s-infra_cost-exporter-secrets.yaml
 - Namespace_cluster_signoz-k8s-infra.yaml
+- NetworkPolicy_signoz-k8s-infra_cost-exporter.yaml
 - ServiceAccount_signoz-k8s-infra_k8s-infra-otel-agent.yaml
 - ServiceAccount_signoz-k8s-infra_k8s-infra-otel-deployment.yaml
 - Service_signoz-k8s-infra_k8s-infra-otel-agent.yaml

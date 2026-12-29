@@ -44,14 +44,19 @@ spec:
           operator: Equal
           value: gvisor
           effect: NoSchedule
-      # No DNS in this pod, so the broker is reached by a fixed name resolved from
-      # this static mapping. The Service's clusterIP is pinned to match (see
-      # agent-validator/service.yaml) and the validator's server certificate
-      # carries exactly this DNS SAN (spec 30, FR-7/FR-8).
+      # No DNS in this pod, so the broker and the local Whisper transcriber are
+      # reached by fixed names resolved from this static mapping. The validator
+      # Service's clusterIP is pinned to match (see agent-validator/service.yaml)
+      # and the validator's server certificate carries exactly this DNS SAN
+      # (spec 30, FR-7/FR-8). The transcriber keeps its tailnet MagicDNS name so
+      # its Tailscale-issued TLS certificate matches the HTTPS URL.
       hostAliases:
         - ip: "10.43.30.10"
           hostnames:
             - validator.agent.internal
+        - ip: "100.127.170.8"
+          hostnames:
+            - bee-gpu-server.tail6d2e9b.ts.net
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -64,14 +69,16 @@ spec:
       containers:
         - name: opencode
           # Digest-pinned; built by the nixos `build-images.yaml` workflow.
-          # v2.4.3: since v2.3.0 the Tool.execute span carries gen_ai.tool.name,
-          # gen_ai.tool.call.id, session.id and gen_ai.agent.name, which is what
-          # makes tool calls identifiable in SigNoz. Tool arguments are still not
-          # emitted by any release. The nixos flake's opencodeV2 input stays at
-          # 2.0.23 (source builds fail on upstream's node_modules FOD hash,
+          # v2.6.7: adds POST /api/experimental/generate/transcription (v2.6.0)
+          # and third-party Web GUI plugins (v2.6.6) for local Whisper dictation.
+          # It keeps the v2.3+ Tool.execute span fields (gen_ai.tool.name,
+          # gen_ai.tool.call.id, session.id, gen_ai.agent.name) that make tool
+          # calls identifiable in SigNoz; tool arguments are still not emitted.
+          # The nixos flake's opencodeV2 desktop pin stays at 2.4.3 (source
+          # builds fail on upstream's node_modules FOD hash,
           # anomalyco/opencode#49063); this image installs the npm artifact, so
           # the two pins are deliberately independent.
-          image: ghcr.io/myles-coleman/opencode-sandbox@sha256:6f01e11f957613c2b14cc770acbd504033c226089b4808dc147b39d7c59138d8
+          image: ghcr.io/myles-coleman/opencode-sandbox@sha256:638fbcb0360b98aa3ee7a23fd55ab1750210f4ade56724f6e4c73bb91621caf3
           imagePullPolicy: IfNotPresent
           # Enforced (verified in-pod, not merely declared): no privilege gain, no
           # capabilities, and an immutable root filesystem. Writable state lives on
@@ -137,7 +144,7 @@ spec:
             #   kubectl get svc -n signoz-k8s-infra k8s-infra-otel-agent
             # and update this value and NO_PROXY if the Service is recreated.
             - name: NO_PROXY
-              value: 10.43.0.250,100.127.170.8,10.43.78.178,validator.agent.internal,10.43.30.10,localhost,127.0.0.1
+              value: 10.43.0.250,100.127.170.8,10.43.78.178,validator.agent.internal,10.43.30.10,bee-gpu-server.tail6d2e9b.ts.net,localhost,127.0.0.1
             # Observability (spec 02, Unit 1). Only OTEL_EXPORTER_OTLP_ENDPOINT is
             # read: it gates BOTH the trace and the log exporter, while per-signal
             # endpoint vars, protocol vars and OTEL_TRACES_EXPORTER are ignored.
@@ -204,6 +211,15 @@ spec:
         - name: opencode-config
           configMap:
             name: opencode-sandbox-config
+            # Project the plugin files into a subdirectory while keeping
+            # opencode.json at the config root. Read-only, root-owned files.
+            items:
+              - key: opencode.json
+                path: opencode.json
+              - key: whisper-dictation.plugin.toml
+                path: plugins/whisper-dictation/plugin.toml
+              - key: whisper-dictation.init.js
+                path: plugins/whisper-dictation/init.js
         - name: tmp
           emptyDir:
             # Bounded so a runaway agent cannot fill the node's disk.

@@ -46,7 +46,6 @@ resources:
 - Role_argocd_argocd-redis-secret-init.yaml
 - Role_argocd_argocd-repo-server.yaml
 - Role_argocd_argocd-server.yaml
-- Secret_argocd_argocd-notifications-secret.yaml
 - ServiceAccount_argocd_argocd-application-controller.yaml
 - ServiceAccount_argocd_argocd-applicationset-controller.yaml
 - ServiceAccount_argocd_argocd-dex-server.yaml

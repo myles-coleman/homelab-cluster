@@ -1,7 +1,36 @@
 apiVersion: v1
 data:
   context: |
-    argocdUrl: https://argocd.example.com
+    argocdUrl: https://argocd.cowlab.org
+  service.webhook.discord: |
+    url: $discord-webhook-url
+    headers:
+      - name: Content-Type
+        value: application/json
+  subscriptions: |
+    - recipients:
+      - discord
+      triggers:
+      - on-health-degraded
+      - on-sync-failed
+  template.argocd-health-degraded-discord: |
+    webhook:
+      discord:
+        method: POST
+        body: |-
+          {"content": "Argo CD: **{{ .app.metadata.name }}** is degraded (health {{ .app.status.health.status }}, sync {{ .app.status.sync.status }})\n{{ .context.argocdUrl }}/applications/{{ .app.metadata.name }}"}
+  template.argocd-sync-failed-discord: |
+    webhook:
+      discord:
+        method: POST
+        body: |-
+          {"content": "Argo CD sync failed: **{{ .app.metadata.name }}** ({{ .app.status.operationState.phase }})\n{{ .context.argocdUrl }}/applications/{{ .app.metadata.name }}"}
+  trigger.on-health-degraded: |
+    - when: app.status.health.status == 'Degraded'
+      send: [argocd-health-degraded-discord]
+  trigger.on-sync-failed: |
+    - when: app.status.operationState.phase in ['Error', 'Failed']
+      send: [argocd-sync-failed-discord]
 kind: ConfigMap
 metadata:
   labels:

@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: argocd
 resources:
   - external-secret.yaml
+  - notifications-external-secret.yaml
   - httproute.yaml
 
 # Data-bearing objects cannot be pruned. See _prune-protection/.

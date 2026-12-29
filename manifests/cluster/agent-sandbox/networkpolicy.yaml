@@ -39,6 +39,15 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    # Local Whisper transcriber on bee-gpu-server, reached by its tailnet
+    # MagicDNS name through hostAliases and published only on the tailnet via
+    # `tailscale serve` HTTPS. One destination, one port: no public ingress.
+    - to:
+        - ipBlock:
+            cidr: 100.127.170.8/32
+      ports:
+        - protocol: TCP
+          port: 443
     # OpenCode's OTLP exporter → the k8s-infra agent, through its Service
     # ClusterIP. The peer is the agent's namespace, not an ipBlock: the packet is
     # DNAT'd to an agent pod before the policy is evaluated, so no single address

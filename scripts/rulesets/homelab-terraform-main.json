@@ -48,6 +48,9 @@
             "context": "Validate (authentik)"
           },
           {
+            "context": "Validate (aws-cost)"
+          },
+          {
             "context": "Validate (cloudflare)"
           },
           {
@@ -58,6 +61,9 @@
           },
           {
             "context": "Validate (signoz-dashboards/agent-traces)"
+          },
+          {
+            "context": "Validate (signoz-dashboards/costs)"
           },
           {
             "context": "Validate (signoz-dashboards/homelab-overview)"

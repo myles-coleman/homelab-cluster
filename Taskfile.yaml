@@ -45,6 +45,7 @@ tasks:
       - ./scripts/verify/verify-sandbox-config.sh
       - ./scripts/verify/verify-service-worker-guard.sh
       - python3 scripts/verify/test-alert-relay.py
+      - PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify/test-cost-exporter.py
 
   verify:
     desc: Apply the invariants to the committed dist/ without rendering

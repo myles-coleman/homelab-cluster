@@ -65,7 +65,7 @@ ROTATION="$RUNBOOKS/agent-mtls-rotation.md"
 ENCRYPTION="$RUNBOOKS/agent-secret-encryption.md"
 
 PASS=0
-TOTAL=23
+TOTAL=25
 
 pass() { PASS=$((PASS + 1)); printf 'PASS %2d/%d  %s\n' "$PASS" "$TOTAL" "$*"; }
 fail() { printf 'FAIL %2d/%d  %s\n' "$((PASS + 1))" "$TOTAL" "$*" >&2; exit 1; }
@@ -164,6 +164,14 @@ pass "sandbox opencode-go runbook exists"
 grep -qF 'sandbox-opencode-go.md' "$ROOT/AGENTS.md" \
   || fail "AGENTS.md does not link sandbox-opencode-go.md"
 pass "AGENTS.md links sandbox-opencode-go.md"
+
+[ -f "$RUNBOOKS/sandbox-dictation.md" ] \
+  || fail "sandbox dictation runbook missing"
+pass "sandbox dictation runbook exists"
+
+grep -qF 'sandbox-dictation.md' "$ROOT/AGENTS.md" \
+  || fail "AGENTS.md does not link sandbox-dictation.md"
+pass "AGENTS.md links sandbox-dictation.md"
 
 [ "$PASS" -eq "$TOTAL" ] \
   || { echo "verify-runbooks: internal error: ran $PASS of $TOTAL checks" >&2; exit 1; }
