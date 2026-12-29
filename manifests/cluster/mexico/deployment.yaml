@@ -35,10 +35,10 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mexico
-          # Published arm64 image from mexico-trip commit 97e430b (PR #11:
-          # persist active tab, harden item edits, add daily weather).
+          # Published arm64 image from mexico-trip commit 159335c (PR #12:
+          # hosts’ city guide tab; PR #13: Fahrenheit-only weather).
           # Public GHCR package; manifest list digest from publish-image.yml.
-          image: "ghcr.io/myles-coleman/mexico-trip:97e430b28a1c4893518e8573fa6064d111c44ad6@sha256:3997d05b382164f237b8b949d74559d3080ce916eb57152b1e1ab95b20126255"
+          image: "ghcr.io/myles-coleman/mexico-trip:159335c39becb8b99681708a321a1ebdc96f4744@sha256:65d43a9e149491fe5dcb5cc12aa06525c795b1a37dc4cb01580c9ffe85a156c5"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

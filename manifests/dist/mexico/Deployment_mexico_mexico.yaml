@@ -55,7 +55,7 @@ spec:
               name: mexico-secrets
         - name: WS_MAX_AGE_MS
           value: "900000"
-        image: ghcr.io/myles-coleman/mexico-trip:97e430b28a1c4893518e8573fa6064d111c44ad6@sha256:3997d05b382164f237b8b949d74559d3080ce916eb57152b1e1ab95b20126255
+        image: ghcr.io/myles-coleman/mexico-trip:159335c39becb8b99681708a321a1ebdc96f4744@sha256:65d43a9e149491fe5dcb5cc12aa06525c795b1a37dc4cb01580c9ffe85a156c5
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 4
