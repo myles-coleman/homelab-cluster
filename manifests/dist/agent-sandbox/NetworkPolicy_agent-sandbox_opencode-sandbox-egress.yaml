@@ -19,6 +19,12 @@ spec:
     - ipBlock:
         cidr: 100.127.170.8/32
   - ports:
+    - port: 443
+      protocol: TCP
+    to:
+    - ipBlock:
+        cidr: 100.127.170.8/32
+  - ports:
     - port: 4318
       protocol: TCP
     to:

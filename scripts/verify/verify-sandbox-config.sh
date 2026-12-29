@@ -48,4 +48,136 @@ allow_line="$(grep -n 'http_access allow CONNECT opencode_dst opencode_sni' "$SQ
 [ "$allow_line" -lt "$deny_line" ] || fail "allow rule is not above deny all"
 pass "squid allows only opencode.ai via dstdomain+SNI above deny, peek/splice unchanged"
 
+# Local Whisper transcriber reachability: hostAlias + NO_PROXY hostname + a
+# single port-443 egress rule to bee-gpu-server's tailnet IP. No general egress.
+NETPOL="manifests/cluster/agent-sandbox/networkpolicy.yaml"
+python3 - "$SANDBOX" "$NETPOL" <<'PY'
+import re
+import sys
+
+sandbox = open(sys.argv[1]).read()
+netpol = open(sys.argv[2]).read()
+hostname = "bee-gpu-server.tail6d2e9b.ts.net"
+
+alias_block = sandbox.split("hostAliases:", 1)[1].split("securityContext:", 1)[0]
+entries = re.split(r"\n\s*-\s+ip:", alias_block)[1:]
+if not any(
+    entry.splitlines()[0].strip().strip("\"'") == "100.127.170.8" and hostname in entry
+    for entry in entries
+):
+    sys.exit("hostAliases does not map 100.127.170.8 to " + hostname)
+
+no_proxy = re.search(r"name:\s*NO_PROXY\s*\n\s*value:\s*(\S+)", sandbox)
+if not no_proxy or hostname not in no_proxy.group(1).split(","):
+    sys.exit("NO_PROXY does not contain " + hostname)
+
+rules = re.split(r"\n\s*-\s+to:", netpol)[1:]
+if not any(
+    re.search(r"cidr:\s*100\.127\.170\.8/32\b", rule)
+    and re.search(r"protocol:\s*TCP\b", rule)
+    and re.search(r"port:\s*443\b", rule)
+    for rule in rules
+):
+    sys.exit("NetworkPolicy has no TCP/443 egress rule for 100.127.170.8/32")
+
+for rule in rules:
+    if re.search(r"port:\s*443\b", rule) and not re.search(r"cidr:\s*100\.127\.170\.8/32\b", rule):
+        sys.exit("port 443 egress is allowed for a peer other than 100.127.170.8/32")
+if re.search(r"cidr:\s*(?:0\.0\.0\.0/0|::/0)\b", netpol):
+    sys.exit("agent-sandbox NetworkPolicy allows general internet egress")
+PY
+pass "sandbox hostAliases/NO_PROXY/NetworkPolicy wire the tailnet transcriber on port 443 only"
+
+# Local dictation: transcription provider/model, read-only GUI plugin mount, and
+# minimal plugin capability. The plugin must not touch model selection.
+python3 - "$CONFIG" "$SANDBOX" <<'PY'
+import json
+import re
+import sys
+
+config_text = open(sys.argv[1]).read()
+sandbox_text = open(sys.argv[2]).read()
+
+
+def block(text, key):
+    lines = text.splitlines()
+    marker = f"  {key}: |"
+    try:
+        start = lines.index(marker)
+    except ValueError:
+        sys.exit(f"ConfigMap is missing key {key}")
+    out = []
+    for line in lines[start + 1 :]:
+        if line.startswith("    "):
+            out.append(line[4:])
+        elif not line.strip():
+            out.append("")
+        else:
+            break
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+config = json.loads(block(config_text, "opencode.json"))
+plugins = config.get("plugins")
+if "./plugins/whisper-dictation" not in (plugins or []):
+    sys.exit("opencode.json does not load ./plugins/whisper-dictation")
+
+provider = (config.get("providers") or {}).get("whisper-local")
+if not isinstance(provider, dict):
+    sys.exit("opencode.json has no whisper-local transcription provider")
+if provider.get("package") != "@opencode/ai/providers/openai-compatible":
+    sys.exit("whisper-local provider package is not openai-compatible")
+base_url = (provider.get("settings") or {}).get("baseURL")
+if base_url != "https://bee-gpu-server.tail6d2e9b.ts.net/v1":
+    sys.exit(f"whisper-local baseURL is wrong: {base_url!r}")
+model = (provider.get("models") or {}).get("large-v3-turbo")
+if not isinstance(model, dict):
+    sys.exit("whisper-local has no large-v3-turbo model")
+if model.get("type") != "transcription":
+    sys.exit("large-v3-turbo model type is not transcription")
+if model.get("package") != "@opencode/ai/protocols/openai-transcription":
+    sys.exit("large-v3-turbo model does not use the openai-transcription protocol")
+if "apiKey" in json.dumps(provider) or "apiKey" in json.dumps(model):
+    sys.exit("whisper-local provider must not inline a credential; it is tailnet-only")
+
+manifest = block(config_text, "whisper-dictation.plugin.toml")
+if 'id = "whisper-dictation"' not in manifest:
+    sys.exit("plugin.toml id is not whisper-dictation")
+if 'entry = "init.js"' not in manifest:
+    sys.exit("plugin.toml entry is not init.js")
+matches = re.findall(r"capabilities\s*=\s*\[([^\]]*)\]", manifest)
+if len(matches) != 1:
+    sys.exit("plugin.toml must declare capabilities exactly once")
+capabilities = [item.strip().strip('"\'') for item in matches[0].split(",") if item.strip()]
+if capabilities != ["microphone"]:
+    sys.exit(f"plugin capabilities must be only microphone, got {capabilities!r}")
+
+plugin_js = block(config_text, "whisper-dictation.init.js")
+required = [
+    "Audio.StartCaptureAsync",
+    "StopAsync",
+    "Server.RequestAsync",
+    "/api/experimental/generate/transcription",
+    "Composer.InsertText",
+    "whisper-local",
+    "large-v3-turbo",
+    'mime: "audio/wav"',
+]
+for token in required:
+    if token not in plugin_js:
+        sys.exit(f"plugin init.js is missing {token}")
+if "SetModel(" in plugin_js or "SetModel " in plugin_js:
+    sys.exit("plugin must not change chat model selection")
+
+for key, path in [
+    ("whisper-dictation.plugin.toml", "plugins/whisper-dictation/plugin.toml"),
+    ("whisper-dictation.init.js", "plugins/whisper-dictation/init.js"),
+]:
+    if not re.search(rf"key:\s*{re.escape(key)}\s*\n\s*path:\s*{re.escape(path)}", sandbox_text):
+        sys.exit(f"sandbox volume does not project {key} to {path}")
+if "name: opencode-sandbox-config" not in sandbox_text:
+    sys.exit("sandbox volume does not reference opencode-sandbox-config")
+PY
+pass "dictation provider/model, read-only plugin mount, and microphone-only capability are wired"
+
 echo "OK: sandbox config verification passed"

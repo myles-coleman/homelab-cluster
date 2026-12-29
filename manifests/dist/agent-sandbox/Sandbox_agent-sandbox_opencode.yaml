@@ -42,7 +42,7 @@ spec:
         - name: HTTPS_PROXY
           value: http://10.43.0.250:3128
         - name: NO_PROXY
-          value: 10.43.0.250,100.127.170.8,10.43.78.178,validator.agent.internal,10.43.30.10,localhost,127.0.0.1
+          value: 10.43.0.250,100.127.170.8,10.43.78.178,validator.agent.internal,10.43.30.10,bee-gpu-server.tail6d2e9b.ts.net,localhost,127.0.0.1
         - name: OTEL_EXPORTER_OTLP_ENDPOINT
           value: http://10.43.78.178:4318
         - name: OTEL_RESOURCE_ATTRIBUTES
@@ -63,7 +63,7 @@ spec:
           value: /certs/tls.crt
         - name: GIT_SSL_KEY
           value: /certs/tls.key
-        image: ghcr.io/myles-coleman/opencode-sandbox@sha256:6f01e11f957613c2b14cc770acbd504033c226089b4808dc147b39d7c59138d8
+        image: ghcr.io/myles-coleman/opencode-sandbox@sha256:638fbcb0360b98aa3ee7a23fd55ab1750210f4ade56724f6e4c73bb91621caf3
         imagePullPolicy: IfNotPresent
         name: opencode
         ports:
@@ -102,6 +102,9 @@ spec:
       - hostnames:
         - validator.agent.internal
         ip: 10.43.30.10
+      - hostnames:
+        - bee-gpu-server.tail6d2e9b.ts.net
+        ip: 100.127.170.8
       nodeSelector:
         sandbox.node/runtime: gvisor
       runtimeClassName: gvisor
@@ -121,6 +124,13 @@ spec:
         persistentVolumeClaim:
           claimName: opencode-workspace
       - configMap:
+          items:
+          - key: opencode.json
+            path: opencode.json
+          - key: whisper-dictation.plugin.toml
+            path: plugins/whisper-dictation/plugin.toml
+          - key: whisper-dictation.init.js
+            path: plugins/whisper-dictation/init.js
           name: opencode-sandbox-config
         name: opencode-config
       - emptyDir:
