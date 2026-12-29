@@ -1,8 +1,13 @@
-# Minecraft Java server, fresh world on games-node.
+# Cobblemon (Fabric 1.21.1) server on games-node.
 #
-# The old host used a Fabric 1.21.11 instance with mods; v1 explicitly excludes
-# modpack/mod installation and resumes a fresh vanilla 1.21.11 world. RCON and
-# Query are enabled for the panel and stay on internal ClusterIP Services.
+# The StatefulSet keeps the `minecraft` name so Services, NodePort 30469, RCON,
+# Query, games-panel and the EC2 reverse proxy stay unchanged. itzg installs
+# the pinned Fabric 1.21.1 server mod set from Modrinth via MODRINTH_PROJECTS;
+# the client side is the matching Cobblemon Fabric .mrpack kept in
+# ~/modpacks/cobblemon-fabric-1.21.1/. LEVEL=cobblemon starts a fresh world and
+# leaves the previous vanilla 1.21.11 `world` directory on the PVC untouched
+# for rollback. RCON and Query are enabled for the panel and stay on internal
+# ClusterIP Services.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -60,17 +65,88 @@ spec:
             - name: TZ
               value: "UTC"
             - name: TYPE
-              value: "VANILLA"
+              value: "FABRIC"
             - name: VERSION
-              value: "1.21.11"
+              value: "1.21.1"
+            - name: LEVEL
+              value: "cobblemon"
             - name: MEMORY
-              value: "2G"
+              value: "4G"
+            # Pinned Modrinth version IDs (server subset of the Cobblemon Fabric
+            # 1.21.1 pack; client-only mods are excluded). Bump versions here and
+            # in the client .mrpack together.
+            - name: MODRINTH_PROJECTS
+              value: |
+                krypton:Acz3ttTp
+                tips:hddaV9Qg
+                ferrite-core:sOzRw3CG
+                owo-lib:JB1fLQnc
+                emi:on5GT1qh
+                advanced-core-info:dQbPgYpQ
+                jei:SfKZj4xx
+                placeholder-api:U5bhVym2
+                melody:OqxSeb4n
+                xaeros-minimap:W4dcLcUs
+                cloth-config:HpMb5wGb
+                lithium:N08Z8wog
+                monsters-in-the-closet:iBLoBKBc
+                prickle:Ef7P6Rb7
+                yacl:o3cDn8Vp
+                almanac:L8tcneaS
+                advanced-loot-info:n5WZtIx8
+                open-loader:dX14HBtM
+                fancymenu:iGLyAyEZ
+                mezzconfig:YDOPBdPJ
+                crafting-tweaks:U9eZqQPe
+                cobblemon:PdOzYHKU
+                xaeros-world-map:XIR7GzC3
+                balm:EghJxg4h
+                clumps:3ene3W1l
+                netherportalfix:9KrnphgC
+                konkrete:Qvrc7DuG
+                bookshelf-lib:kpkjWpa5
+                enchantment-descriptions:NBccO5gj
+                lmd:tLz89d0l
+                shulkerboxtooltip:NSrItCES
+                appleskin:b5ZiCjAr
+                fabric-api:Mys3P7lK
+                emi-ores:HpfyBzQQ
+                accessories:YZ9RWTNl
+                architectury-api:WklfM1A0
+                asymmetric-battles-api:Nv17Awzr
+                c2me-fabric:KxcgERSN
+                chipped:6h2mVZcb
+                chunky:RVFHfo1D
+                cobblemon-battle-extras:ZMERSNGG
+                cobblemon-capture-xp:Sc6S9mBv
+                cobblemon-integrations:gy1AJCQB
+                cobblemon-mega-showdown:ZyP6pGGc
+                cobblemon-pokenav:Ow5L2W9n
+                cobblemon-tim-core:S7h2evzC
+                cobblemonraiddens:u13EdYV8
+                cobbreeding:QEX1BKMf
+                distanthorizons:tEprc6zx
+                fabric-language-kotlin:5gm6MHc3
+                forge-config-api-port:N5qzq0XV
+                geckolib:RqHzSFlo
+                legendary-monuments:dcZ53MPy
+                lithostitched:GZFp8lnS
+                modernfix:NnNX8LBn
+                noisium:4sGQgiu2
+                os-cobblemon-library:sXVuSpGi
+                packet-fixer:2C41Q8WX
+                rctapi:DoQNDXAU
+                rctmod:EzBXxYAL
+                resourceful-lib:Hf91FuVF
+                servercore:GQ2a51Rl
+                spark:cALUj9l1
+                tmcraft:bEzgLEfm
             - name: SERVER_PORT
               value: "25565"
             - name: MAX_PLAYERS
               value: "10"
             - name: MOTD
-              value: "A Minecraft Server"
+              value: "Cobblemon Fabric 1.21.1"
             - name: ENABLE_RCON
               value: "true"
             - name: RCON_PORT
@@ -105,14 +181,16 @@ spec:
             timeoutSeconds: 2
             failureThreshold: 6
           resources:
-            # Same 3 GiB request as Palworld so two heavy games cannot both
-            # schedule on the 6 GiB games-node; tune from measured RSS in 1.10.
+            # Request matches Palworld's 3 GiB so two heavy games cannot both
+            # schedule on the 6 GiB games-node. The 5 GiB limit covers Cobblemon
+            # + addons + server-side Distant Horizons while the panel serializes
+            # starts; tune from measured RSS.
             requests:
               cpu: 500m
               memory: 3Gi
             limits:
               cpu: "2"
-              memory: 4Gi
+              memory: 5Gi
           volumeMounts:
             - name: data
               mountPath: /data

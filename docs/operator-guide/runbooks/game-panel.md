@@ -56,6 +56,18 @@ kubectl -n games scale statefulset minecraft --replicas=0
 aws ec2 stop-instances --region us-west-1 --instance-ids <instance-id>
 ```
 
+## Minecraft (Cobblemon) server
+
+The `minecraft` StatefulSet runs Fabric 1.21.1 with the Cobblemon official
+modpack plus curated performance, content and QoL addons. Mods are pinned by
+Modrinth version ID in `manifests/cluster/games/minecraft.yaml` under
+`MODRINTH_PROJECTS` and downloaded by itzg on startup; the matching client
+pack is the `.mrpack` kept at `~/modpacks/cobblemon-fabric-1.21.1/` (not in
+Git). `LEVEL=cobblemon` starts a fresh world in its own directory and leaves
+the previous vanilla 1.21.11 `world` directory on the `minecraft` PVC untouched
+for rollback. The first start after a mod-list change downloads the pinned jars
+and can take a few minutes before Query/RCON answer.
+
 ## Old host Docker Compose games
 
 The legacy containers on the former game host are retired. Their save/config
