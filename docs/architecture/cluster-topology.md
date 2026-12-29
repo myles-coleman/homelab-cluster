@@ -190,8 +190,9 @@ The follow-up changes are split across two repositories:
   - SigNoz rules `node_not_ready` and `node_memory_pressure` already exist in
     `homelab-terraform/modules/signoz-alerts`; the relay received webhook
     deliveries during the outage window, so no new rule was added.
-- Longhorn: `pvc-bd650a22` (signoz zookeeper) rebuilt healthy; `pvc-9d566664`
-  (8.6 GiB, 44d detached) and `pvc-9520eb39` (mexico-data, detached 26h) remain
+- Longhorn: `pvc-bd650a22` (signoz zookeeper) rebuilt healthy; the stale
+  detached `pvc-9d566664` (8.6 GiB) disappeared from Longhorn's volume list
+  during recovery; `pvc-9520eb39` (mexico-data, detached) remains
   detached/unknown, and stale stopped replica records on node3 are left for
   Longhorn's controller to reap.
 
