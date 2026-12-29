@@ -5,6 +5,24 @@ How the OpenCode Web composer on a phone sends recorded audio to the local
 recover the path. The transcriber stays tailnet-only; the sandbox gets one
 narrow egress allowance to `100.127.170.8:443` and no general internet.
 
+## Release order (required)
+
+This repository's manifests assume two upstream artifacts have been built and
+digest-pinned; do **not** merge/deploy the cluster change before both are in place:
+
+1. `~/transcript-tool` PR adds `POST /v1/audio/transcriptions`. After it merges,
+   wait for its `build-image.yaml` workflow, then pin the new digest in
+   `~/nixos` `hosts/bee-gpu-server/modules/transcriber.nix` and deploy
+   `bee-gpu-server` (auto-deploys on merge to `main`).
+2. `~/nixos` PR bumps `images/opencode-sandbox/Dockerfile` to OpenCode 2.6.7.
+   After it merges, wait for `build-images.yaml` and pin the new digest in
+   `manifests/cluster/agent-sandbox/sandbox.yaml`. The pod must be recreated
+   (delete it and let the Agent Sandbox controller recreate it) because the
+   controller does not replace an existing Pod on template/config changes.
+3. Only then merge the `homelab-cluster` change and let ArgoCD sync. Before the
+   digest pin, the pod still runs v2.4.3, which has neither the transcription
+   endpoint nor the Web GUI plugin host.
+
 ## Topology
 
 ```text
