@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- ConfigMap_gatus_gatus-config-dgmb8ddkgk.yaml
+- ConfigMap_gatus_gatus-config-98b74hgk7d.yaml
 - Deployment_gatus_gatus.yaml
 - ExternalSecret_gatus_gatus-webhook.yaml
 - HTTPRoute_gatus_gatus.yaml
