@@ -91,34 +91,134 @@ def alert(**overrides):
 
 
 class BuildContentTests(unittest.TestCase):
-    def test_firing_alert_formats_header_summary_description_and_labels(self):
-        content = relay.build_content(payload(alert()))
+    def test_firing_alert_is_compact_with_markdown_and_rule_link(self):
+        content = relay.build_content(
+            payload(
+                alert(
+                    labels={
+                        "alertname": "Sandbox pod restarted",
+                        "severity": "warning",
+                        "ruleId": "rule-123",
+                        "component": "sandbox",
+                    },
+                    annotations={
+                        "summary": "Sandbox pod restarted",
+                        "description": "pod=sandbox namespace=agent-sandbox",
+                    },
+                )
+            )
+        )
 
-        self.assertIn("**[FIRING] Sandbox pod restarted (warning)**", content)
-        self.assertIn("Sandbox pod restarted", content)
-        self.assertIn("pod=sandbox namespace=agent-sandbox", content)
-        self.assertIn("labels: component=sandbox", content)
+        self.assertIn(
+            "🟠 **FIRING** · **Sandbox pod restarted** · `warning`", content
+        )
+        self.assertIn("> pod=sandbox namespace=agent-sandbox", content)
+        self.assertIn(
+            "[View in SigNoz](https://signoz.cowlab.org/alerts/overview?ruleId=rule-123)",
+            content,
+        )
+        self.assertEqual(content.count("Sandbox pod restarted"), 1)
+        self.assertNotIn("labels:", content)
+        self.assertNotIn("component=", content)
         self.assertNotIn("alertname=", content)
         self.assertNotIn("severity=", content)
 
-    def test_resolved_alert_uses_resolved_status(self):
+    def test_critical_severity_uses_red_marker(self):
         content = relay.build_content(
-            payload(alert(status="resolved"), status="resolved")
+            payload(
+                alert(
+                    labels={"alertname": "Node is NotReady", "severity": "critical"},
+                    annotations={"description": "ready=0"},
+                )
+            )
         )
 
-        self.assertIn("**[RESOLVED] Sandbox pod restarted (warning)**", content)
+        self.assertTrue(content.startswith("🔴 **FIRING** · **Node is NotReady**"))
+
+    def test_resolved_alert_is_short_and_uses_green_marker(self):
+        content = relay.build_content(
+            payload(
+                alert(
+                    status="resolved",
+                    labels={
+                        "alertname": "Sandbox pod restarted",
+                        "severity": "warning",
+                        "ruleId": "rule-123",
+                    },
+                    annotations={"description": "should not be repeated on resolve"},
+                ),
+                status="resolved",
+            )
+        )
+
+        self.assertIn(
+            "🟢 **RESOLVED** · **Sandbox pod restarted** · `warning`", content
+        )
+        self.assertNotIn("should not be repeated", content)
+        self.assertIn(
+            "[View in SigNoz](https://signoz.cowlab.org/alerts/overview?ruleId=rule-123)",
+            content,
+        )
+
+    def test_fallback_link_without_rule_id_points_at_signoz_alerts(self):
+        content = relay.build_content(payload(alert()))
+
+        self.assertIn(
+            "[View in SigNoz](https://signoz.cowlab.org/alerts/overview)", content
+        )
+
+    def test_summary_is_used_when_description_is_missing(self):
+        content = relay.build_content(
+            payload(
+                alert(
+                    labels={"alertname": "Something failed", "severity": "warning"},
+                    annotations={"summary": "Useful summary"},
+                )
+            )
+        )
+
+        self.assertIn("> Useful summary", content)
+
+    def test_duplicate_summary_is_omitted(self):
+        content = relay.build_content(
+            payload(
+                alert(
+                    labels={"alertname": "Same text", "severity": "warning"},
+                    annotations={"summary": "Same text"},
+                )
+            )
+        )
+
+        self.assertNotIn("> Same text", content)
+
+    def test_long_description_is_truncated(self):
+        content = relay.build_content(
+            payload(
+                alert(
+                    annotations={"description": " ".join(["word"] * 100)},
+                )
+            )
+        )
+
+        self.assertIn("…", content)
+        self.assertLess(len(content), 500)
 
     def test_multiple_alerts_are_combined_into_one_message(self):
         second = alert(
-            labels={"alertname": "Strata metrics scrape is down", "severity": "critical"},
-            annotations={"summary": "Strata scrape returned up=0"},
+            labels={
+                "alertname": "Strata metrics scrape is down",
+                "severity": "critical",
+                "ruleId": "rule-456",
+            },
+            annotations={"description": "Strata scrape returned up=0"},
         )
 
         content = relay.build_content(payload(alert(), second))
 
-        self.assertEqual(content.count("**["), 2)
+        self.assertEqual(content.count("**FIRING**"), 2)
         self.assertIn("Sandbox pod restarted", content)
         self.assertIn("Strata metrics scrape is down", content)
+        self.assertIn("ruleId=rule-456", content)
 
     def test_missing_or_empty_alerts_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -127,11 +227,15 @@ class BuildContentTests(unittest.TestCase):
             relay.build_content({"status": "firing"})
 
     def test_long_payload_is_truncated_to_discord_limit(self):
-        long_alert = alert(
-            annotations={"summary": "x" * 3000, "description": "y" * 3000}
-        )
+        alerts = [
+            alert(
+                labels={"alertname": f"Alert {i}", "severity": "warning"},
+                annotations={"description": "y" * 1000},
+            )
+            for i in range(relay.MAX_ALERTS)
+        ]
 
-        content = relay.build_content(payload(long_alert))
+        content = relay.build_content(payload(*alerts))
 
         self.assertEqual(len(content), relay.MAX_DISCORD_CONTENT)
         self.assertTrue(content.endswith("…"))
@@ -192,6 +296,7 @@ class WebhookServerTests(unittest.TestCase):
         self.assertEqual(delivered["path"], "/api/webhooks/1/token")
         self.assertEqual(delivered["json"]["allowed_mentions"], {"parse": []})
         self.assertIn("Sandbox pod restarted", delivered["json"]["content"])
+        self.assertIn("[View in SigNoz]", delivered["json"]["content"])
 
     def test_invalid_json_returns_400_without_posting_to_discord(self):
         self.assertEqual(self.post_webhook(b"not json"), 400)

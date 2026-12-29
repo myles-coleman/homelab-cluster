@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- ConfigMap_alert-relay_alert-relay-config-m7mf89tk7b.yaml
+- ConfigMap_alert-relay_alert-relay-config-b98274b7gd.yaml
 - Deployment_alert-relay_alert-relay.yaml
 - ExternalSecret_alert-relay_alert-relay-webhook.yaml
 - Namespace_cluster_alert-relay.yaml

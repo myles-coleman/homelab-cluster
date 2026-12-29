@@ -42,6 +42,8 @@ spec:
                 secretKeyRef:
                   name: alert-relay-webhook
                   key: discord-webhook-url
+            - name: SIGNOZ_UI_URL
+              value: https://signoz.cowlab.org
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
             - name: PYTHONUNBUFFERED

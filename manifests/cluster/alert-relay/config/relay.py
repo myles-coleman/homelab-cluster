@@ -7,6 +7,11 @@ rejects. This internal-only service accepts that payload on /webhook and POSTs
 one readable {"content": ...} message to the Discord webhook URL from
 DISCORD_WEBHOOK_URL.
 
+Messages are intentionally compact: one status/severity/name line, one quoted
+description (firing only), and a link to the rule in SigNoz. Raw labels are
+omitted. SigNoz puts the rule UUID in the `ruleId` label, which maps to
+<ui>/alerts/overview?ruleId=<uuid>.
+
 Endpoints:
   POST /webhook  Alertmanager-style JSON from SigNoz
   GET  /healthz  liveness/readiness probe
@@ -17,46 +22,71 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 MAX_BODY_BYTES = 1_048_576
 MAX_ALERTS = 20
 MAX_DISCORD_CONTENT = 2000
+MAX_DESCRIPTION_CHARS = 280
 DISCORD_TIMEOUT_SECONDS = 10
 LISTEN_PORT = int(os.environ.get("PORT", "8080"))
+SIGNOZ_UI_URL = (
+    os.environ.get("SIGNOZ_UI_URL", "https://signoz.cowlab.org").rstrip("/")
+    or "https://signoz.cowlab.org"
+)
+
+STATUS_EMOJI = {"firing": "🔴", "resolved": "🟢"}
+SEVERITY_EMOJI = {"critical": "🔴", "warning": "🟠", "info": "🔵"}
 
 
 def log(message):
     print(f"alert-relay: {message}", file=sys.stderr, flush=True)
 
 
+def clean_text(text, limit=MAX_DESCRIPTION_CHARS):
+    text = " ".join(str(text).split())
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1].rstrip()
+    if " " in cut:
+        cut = cut.rsplit(" ", 1)[0].rstrip(" ,.;:")
+    return cut + "…"
+
+
+def alert_link(labels):
+    rule_id = labels.get("ruleId") or labels.get("rule_id")
+    if rule_id:
+        query = urllib.parse.urlencode({"ruleId": str(rule_id)})
+        return f"{SIGNOZ_UI_URL}/alerts/overview?{query}"
+    return f"{SIGNOZ_UI_URL}/alerts/overview"
+
+
 def format_alert(alert, top_status):
     labels = alert.get("labels") or {}
     annotations = alert.get("annotations") or {}
     status = str(alert.get("status") or top_status or "firing").strip().lower()
-    name = str(labels.get("alertname") or "SigNoz alert")
-    severity = labels.get("severity")
+    name = clean_text(labels.get("alertname") or "SigNoz alert")
+    severity = str(labels.get("severity") or "").strip().lower()
 
-    header = f"[{status.upper()}] {name}"
+    if status == "resolved":
+        emoji = STATUS_EMOJI["resolved"]
+    else:
+        emoji = SEVERITY_EMOJI.get(severity) or STATUS_EMOJI.get(status, "🔴")
+    header = f"{emoji} **{status.upper()}** · **{name}**"
     if severity:
-        header += f" ({severity})"
-    lines = [f"**{header}**"]
+        header += f" · `{severity}`"
+    lines = [header]
 
-    summary = annotations.get("summary") or annotations.get("info") or ""
-    description = annotations.get("description") or ""
-    for text in (summary, description):
-        text = str(text).strip()
-        if text and text not in lines:
-            lines.append(text)
+    if status != "resolved":
+        description = annotations.get("description") or annotations.get("summary") or ""
+        if not description:
+            description = annotations.get("info") or ""
+        body = clean_text(description)
+        if body and body.lower() != name.lower():
+            lines.append(f"> {body}")
 
-    extra_labels = sorted(
-        f"{key}={value}"
-        for key, value in labels.items()
-        if key not in ("alertname", "severity")
-    )
-    if extra_labels:
-        lines.append("labels: " + ", ".join(extra_labels))
-
+    lines.append(f"[View in SigNoz]({alert_link(labels)})")
     return "\n".join(lines)
 
 

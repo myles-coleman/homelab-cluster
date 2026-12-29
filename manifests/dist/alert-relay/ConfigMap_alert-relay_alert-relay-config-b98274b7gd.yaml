@@ -1,0 +1,96 @@
+apiVersion: v1
+data:
+  relay.py: "#!/usr/bin/env python3\n\"\"\"Translate SigNoz alert webhooks into Discord
+    messages.\n\nSigNoz has no native Discord notification channel. Its generic webhook
+    channel\nposts the Prometheus Alertmanager JSON payload, which Discord's incoming
+    webhook\nrejects. This internal-only service accepts that payload on /webhook
+    and POSTs\none readable {\"content\": ...} message to the Discord webhook URL
+    from\nDISCORD_WEBHOOK_URL.\n\nMessages are intentionally compact: one status/severity/name
+    line, one quoted\ndescription (firing only), and a link to the rule in SigNoz.
+    Raw labels are\nomitted. SigNoz puts the rule UUID in the `ruleId` label, which
+    maps to\n<ui>/alerts/overview?ruleId=<uuid>.\n\nEndpoints:\n  POST /webhook  Alertmanager-style
+    JSON from SigNoz\n  GET  /healthz  liveness/readiness probe\n\"\"\"\n\nfrom http.server
+    import BaseHTTPRequestHandler, ThreadingHTTPServer\nimport json\nimport os\nimport
+    sys\nimport urllib.error\nimport urllib.parse\nimport urllib.request\n\nMAX_BODY_BYTES
+    = 1_048_576\nMAX_ALERTS = 20\nMAX_DISCORD_CONTENT = 2000\nMAX_DESCRIPTION_CHARS
+    = 280\nDISCORD_TIMEOUT_SECONDS = 10\nLISTEN_PORT = int(os.environ.get(\"PORT\",
+    \"8080\"))\nSIGNOZ_UI_URL = (\n    os.environ.get(\"SIGNOZ_UI_URL\", \"https://signoz.cowlab.org\").rstrip(\"/\")\n
+    \   or \"https://signoz.cowlab.org\"\n)\n\nSTATUS_EMOJI = {\"firing\": \"\U0001F534\",
+    \"resolved\": \"\U0001F7E2\"}\nSEVERITY_EMOJI = {\"critical\": \"\U0001F534\",
+    \"warning\": \"\U0001F7E0\", \"info\": \"\U0001F535\"}\n\n\ndef log(message):\n
+    \   print(f\"alert-relay: {message}\", file=sys.stderr, flush=True)\n\n\ndef clean_text(text,
+    limit=MAX_DESCRIPTION_CHARS):\n    text = \" \".join(str(text).split())\n    if
+    len(text) <= limit:\n        return text\n    cut = text[: limit - 1].rstrip()\n
+    \   if \" \" in cut:\n        cut = cut.rsplit(\" \", 1)[0].rstrip(\" ,.;:\")\n
+    \   return cut + \"…\"\n\n\ndef alert_link(labels):\n    rule_id = labels.get(\"ruleId\")
+    or labels.get(\"rule_id\")\n    if rule_id:\n        query = urllib.parse.urlencode({\"ruleId\":
+    str(rule_id)})\n        return f\"{SIGNOZ_UI_URL}/alerts/overview?{query}\"\n
+    \   return f\"{SIGNOZ_UI_URL}/alerts/overview\"\n\n\ndef format_alert(alert, top_status):\n
+    \   labels = alert.get(\"labels\") or {}\n    annotations = alert.get(\"annotations\")
+    or {}\n    status = str(alert.get(\"status\") or top_status or \"firing\").strip().lower()\n
+    \   name = clean_text(labels.get(\"alertname\") or \"SigNoz alert\")\n    severity
+    = str(labels.get(\"severity\") or \"\").strip().lower()\n\n    if status == \"resolved\":\n
+    \       emoji = STATUS_EMOJI[\"resolved\"]\n    else:\n        emoji = SEVERITY_EMOJI.get(severity)
+    or STATUS_EMOJI.get(status, \"\U0001F534\")\n    header = f\"{emoji} **{status.upper()}**
+    · **{name}**\"\n    if severity:\n        header += f\" · `{severity}`\"\n    lines
+    = [header]\n\n    if status != \"resolved\":\n        description = annotations.get(\"description\")
+    or annotations.get(\"summary\") or \"\"\n        if not description:\n            description
+    = annotations.get(\"info\") or \"\"\n        body = clean_text(description)\n
+    \       if body and body.lower() != name.lower():\n            lines.append(f\">
+    {body}\")\n\n    lines.append(f\"[View in SigNoz]({alert_link(labels)})\")\n    return
+    \"\\n\".join(lines)\n\n\ndef build_content(payload):\n    if not isinstance(payload,
+    dict):\n        raise ValueError(\"payload must be a JSON object\")\n    alerts
+    = payload.get(\"alerts\")\n    if not isinstance(alerts, list) or not alerts:\n
+    \       raise ValueError(\"payload has no alerts\")\n\n    top_status = payload.get(\"status\",
+    \"firing\")\n    blocks = []\n    for alert in alerts[:MAX_ALERTS]:\n        if
+    not isinstance(alert, dict):\n            raise ValueError(\"each alert must be
+    a JSON object\")\n        blocks.append(format_alert(alert, top_status))\n    if
+    len(alerts) > MAX_ALERTS:\n        blocks.append(f\"... and {len(alerts) - MAX_ALERTS}
+    more alerts\")\n\n    content = \"\\n\\n\".join(blocks).strip()\n    if len(content)
+    > MAX_DISCORD_CONTENT:\n        content = content[: MAX_DISCORD_CONTENT - 1].rstrip()
+    + \"…\"\n    return content\n\n\ndef post_discord(webhook_url, content, opener=None):\n
+    \   opener = opener or urllib.request.urlopen\n    body = json.dumps(\n        {\n
+    \           \"content\": content,\n            \"allowed_mentions\": {\"parse\":
+    []},\n        }\n    ).encode(\"utf-8\")\n    request = urllib.request.Request(\n
+    \       webhook_url,\n        data=body,\n        method=\"POST\",\n        headers={\n
+    \           \"Content-Type\": \"application/json\",\n            \"User-Agent\":
+    \"homelab-alert-relay/1.0\",\n        },\n    )\n    with opener(request, timeout=DISCORD_TIMEOUT_SECONDS)
+    as response:\n        if response.status >= 300:\n            raise RuntimeError(f\"discord
+    returned HTTP {response.status}\")\n\n\ndef validate_webhook_url(url):\n    if
+    not url:\n        raise ValueError(\"DISCORD_WEBHOOK_URL is not set\")\n    if
+    not (\n        url.startswith(\"https://discord.com/api/webhooks/\")\n        or
+    url.startswith(\"https://discordapp.com/api/webhooks/\")\n    ):\n        raise
+    ValueError(\"DISCORD_WEBHOOK_URL must be a Discord webhook URL\")\n\n\nclass Handler(BaseHTTPRequestHandler):\n
+    \   server_version = \"alert-relay/1.0\"\n\n    def log_message(self, fmt, *args):\n
+    \       log(fmt % args)\n\n    def reply(self, status, body=b\"\", content_type=\"text/plain;
+    charset=utf-8\"):\n        self.send_response(status)\n        if body:\n            self.send_header(\"Content-Type\",
+    content_type)\n        self.send_header(\"Content-Length\", str(len(body)))\n
+    \       self.end_headers()\n        if body:\n            self.wfile.write(body)\n\n
+    \   def do_GET(self):\n        if self.path.split(\"?\", 1)[0] == \"/healthz\":\n
+    \           self.reply(200, b\"ok\\n\")\n        else:\n            self.reply(404,
+    b\"not found\\n\")\n\n    def do_POST(self):\n        if self.path.split(\"?\",
+    1)[0] != \"/webhook\":\n            self.reply(404, b\"not found\\n\")\n            return\n\n
+    \       try:\n            length = int(self.headers.get(\"Content-Length\", \"0\"))\n
+    \       except ValueError:\n            length = 0\n        if length <= 0:\n
+    \           self.reply(400, b\"missing body\\n\")\n            return\n        if
+    length > MAX_BODY_BYTES:\n            self.reply(413, b\"payload too large\\n\")\n
+    \           return\n\n        try:\n            payload = json.loads(self.rfile.read(length))\n
+    \           content = build_content(payload)\n        except (ValueError, UnicodeDecodeError)
+    as exc:\n            log(f\"ignored invalid webhook payload: {exc}\")\n            self.reply(400,
+    b\"invalid payload\\n\")\n            return\n\n        try:\n            post_discord(self.server.webhook_url,
+    content)\n        except (urllib.error.URLError, RuntimeError, TimeoutError) as
+    exc:\n            log(f\"discord delivery failed: {exc}\")\n            self.reply(502,
+    b\"discord delivery failed\\n\")\n            return\n\n        self.reply(204)\n\n\nclass
+    RelayServer(ThreadingHTTPServer):\n    daemon_threads = True\n\n    def __init__(self,
+    address, handler, webhook_url):\n        super().__init__(address, handler)\n
+    \       self.webhook_url = webhook_url\n\n\ndef main():\n    webhook_url = os.environ.get(\"DISCORD_WEBHOOK_URL\",
+    \"\").strip()\n    try:\n        validate_webhook_url(webhook_url)\n    except
+    ValueError as exc:\n        log(f\"configuration error: {exc}\")\n        return
+    1\n\n    server = RelayServer((\"0.0.0.0\", LISTEN_PORT), Handler, webhook_url)\n
+    \   log(f\"listening on :{LISTEN_PORT}\")\n    try:\n        server.serve_forever()\n
+    \   except KeyboardInterrupt:\n        pass\n    finally:\n        server.server_close()\n
+    \   return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+kind: ConfigMap
+metadata:
+  name: alert-relay-config-b98274b7gd
+  namespace: alert-relay
