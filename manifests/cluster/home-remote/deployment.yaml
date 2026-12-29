@@ -15,8 +15,12 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxUnavailable: 0
-      maxSurge: 1
+      # With hard hostname spread, maxSurge: 1 needs a third schedulable domain
+      # while the old replicas still count toward the spread. On this memory-tight
+      # cluster that surge pod stays Pending; freeing the outgoing replica first
+      # lets its replacement schedule on the node that is actually free.
+      maxUnavailable: 1
+      maxSurge: 0
   selector:
     matchLabels:
       app.kubernetes.io/name: home-remote
@@ -32,11 +36,22 @@ spec:
       automountServiceAccountToken: false
       dnsPolicy: ClusterFirst
       enableServiceLinks: true
+      # Prefer node4 for one replica so the hard spread below places the other
+      # on a worker. Preferred, not required, so a node4 outage still lets both
+      # replicas schedule elsewhere.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - node4
       # Hard spread: the two replicas must land on different nodes. A soft rule
       # lets the scheduler co-locate both when capacity is tight, which puts the
-      # remote page back inside one node's failure domain. With five schedulable
-      # nodes the rolling-update surge pod still has room; only a node-poor
-      # cluster would leave a replica Pending instead of collapsing the spread.
+      # remote page back inside one node's failure domain.
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -110,12 +125,14 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
-          # No larger than the LAN instance: this page renders five static cards
-          # and holds no widget state, so it needs less, not more.
+          # Sized from observed usage: ~100-106Mi resident per replica on this
+          # page, so a 128Mi request leaves headroom and fits the remaining
+          # allocatable memory on a worker beside the hard node spread. The
+          # limit still covers a render spike; an OOM kill is one stateless pod.
           resources:
             requests:
               cpu: 20m
-              memory: 160Mi
+              memory: 128Mi
             limits:
               cpu: 300m
               memory: 320Mi
