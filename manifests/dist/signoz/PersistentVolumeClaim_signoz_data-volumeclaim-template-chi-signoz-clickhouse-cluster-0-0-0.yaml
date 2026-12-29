@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+  labels:
+    recurring-job-group.longhorn.io/default: disabled
+    recurring-job.longhorn.io/source: enabled
+  name: data-volumeclaim-template-chi-signoz-clickhouse-cluster-0-0-0
+  namespace: signoz
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 80Gi
+  storageClassName: longhorn
+  volumeMode: Filesystem
+  volumeName: restored-ch
