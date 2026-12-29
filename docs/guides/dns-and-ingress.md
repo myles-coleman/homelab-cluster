@@ -150,6 +150,12 @@ For services that need public internet access (outside the home network), the cl
 
 A proxied record with no matching `HTTPRoute` reaches Traefik and gets a 404 rather than the tunnel's catch-all. That is the better failure: it is visible in `kubectl get httproute` instead of the Cloudflare dashboard.
 
+Exception: `argocd-webhook.cowlab.org` is a machine webhook endpoint, not a
+browser UI. It is published only for `POST /api/webhook` to `argocd-server` and
+authenticated by GitHub's HMAC signature (`webhook.github.secret`), so it
+deliberately has no Authentik forward-auth gate. The main `argocd.cowlab.org`
+UI stays LAN-only. See the [ArgoCD self-management runbook](../operator-guide/runbooks/argocd-self-management.md#github-push-webhooks).
+
 ## TLS Certificates
 
 - **cert-manager** handles TLS certificate provisioning

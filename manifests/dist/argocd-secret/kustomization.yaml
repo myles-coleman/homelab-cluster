@@ -4,3 +4,4 @@ resources:
 - ExternalSecret_argocd_argocd-notifications-webhook.yaml
 - ExternalSecret_argocd_argocd-secret.yaml
 - HTTPRoute_argocd_argocd-server.yaml
+- HTTPRoute_argocd_argocd-webhook.yaml

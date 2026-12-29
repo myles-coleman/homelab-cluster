@@ -9,7 +9,7 @@ cold cluster.
 | Object | Owner | Where |
 |--------|-------|-------|
 | ArgoCD namespace, chart, CRDs, RBAC, Deployments/StatefulSet, ConfigMaps | ArgoCD (`argocd` Application) | `manifests/cluster/argocd/` → `manifests/dist/argocd/` |
-| `argocd-secret` (OIDC client secret, `server.secretkey`) | External Secrets Operator | `manifests/cluster/argocd-secret/` |
+| `argocd-secret` (OIDC client secret, `server.secretkey`, GitHub webhook HMAC secret) | External Secrets Operator | `manifests/cluster/argocd-secret/` |
 | `argocd-notifications-webhook` (Discord alerts webhook URL) | External Secrets Operator | `manifests/cluster/argocd-secret/notifications-external-secret.yaml` |
 | Root `bootstrap` AppProject and Application | Terraform | `modules/argocd-configure/` |
 | Cold-cluster seed | Terraform (hand-applied) | `modules/argocd-install/` |
@@ -66,6 +66,31 @@ replace the note body in Vaultwarden, then wait for ESO (up to 1h) and restart
 plumbing without breaking anything, point the note at a scratch webhook or
 force a test Reconciliation error, then check the controller logs and
 `#homelab-alerts`.
+
+## GitHub push webhooks
+
+ArgoCD normally polls the repository on `timeout.reconciliation` (`120s` plus
+`60s` jitter). To sync immediately on a merge to `main`, GitHub sends `push`
+webhooks to the dedicated public hostname:
+
+- URL: `https://argocd-webhook.cowlab.org/api/webhook`
+- Route: `manifests/cluster/argocd-secret/httproute-webhook.yaml` — exact
+  `POST /api/webhook` to `argocd-server`; no other paths are published.
+- Authentication: GitHub HMAC signature verified by ArgoCD using
+  `webhook.github.secret` in `argocd-secret`, sourced by ESO from the
+  Vaultwarden secure note `ArgoCD GitHub webhook secret` (item UUID
+  `0a2c3e73-90ef-4b05-a9f8-8c55cc182450`). Do not put Authentik or Cloudflare
+  Access login in front of this route; GitHub cannot complete interactive auth.
+
+The webhook is configured on the `myles-coleman/homelab-cluster` repository
+(`push` event, `application/json` content type). Its DNS record
+(`argocd-webhook.cowlab.org` proxied tunnel CNAME) lives in
+`homelab-terraform/modules/cloudflare/records.tf`; `argocd.cowlab.org` remains
+LAN-only. To rotate the secret, generate a new value, update the Vaultwarden
+note and the GitHub webhook secret together, wait for ESO refresh (or force the
+ESO sync), and confirm a delivery returns `200`. A response of `401` means the
+signature check is working and the secret is mismatched; `404` means the
+HTTPRoute or DNS record is not in place.
 
 ## First adoption (one-time, already done on this cluster)
 

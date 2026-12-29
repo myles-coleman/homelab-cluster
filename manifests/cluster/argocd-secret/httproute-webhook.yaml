@@ -1,0 +1,32 @@
+# Public ingress for GitHub push webhooks to ArgoCD. Kept on a dedicated
+# hostname so only POST /api/webhook reaches argocd-server; the ArgoCD UI stays
+# LAN-only on argocd.cowlab.org. GitHub authenticates with the HMAC secret in
+# argocd-secret (webhook.github.secret); requests without a valid signature are
+# rejected by ArgoCD. Do not put an interactive auth gate in front of this route,
+# because GitHub cannot complete a login.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: argocd-webhook
+  namespace: argocd
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - argocd-webhook.cowlab.org
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /api/webhook
+          method: POST
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: argocd-server
+          port: 80
+          weight: 1

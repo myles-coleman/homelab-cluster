@@ -10,7 +10,7 @@ This page documents the key infrastructure services that support the cluster. Th
 - **Sync wave**: 90 (last, so a controller rollout cannot interrupt the rest of a sync)
 - **URL**: [argocd.cowlab.org](https://argocd.cowlab.org)
 - **Authentication**: Dex OIDC connector (integrated with Authentik)
-- **Key config**: RBAC policies, metrics enabled, automated sync with prune and self-heal; the notifications controller posts health-degraded and sync-failed events to the `#homelab-alerts` Discord channel (see the [ArgoCD self-management runbook](../operator-guide/runbooks/argocd-self-management.md#discord-alerts))
+- **Key config**: RBAC policies, metrics enabled, automated sync with prune and self-heal; GitHub push webhooks hit `https://argocd-webhook.cowlab.org/api/webhook` so merges trigger an immediate refresh (HMAC-verified via `webhook.github.secret` in `argocd-secret`; the UI host stays LAN-only); the notifications controller posts health-degraded and sync-failed events to the `#homelab-alerts` Discord channel (see the [ArgoCD self-management runbook](../operator-guide/runbooks/argocd-self-management.md#discord-alerts))
 - **Self-management limits**: the `argocd` Application has no cascade finalizer and the ArgoCD CRDs carry `Prune=false`. Deleting the `argocd` namespace, or committing a broken `argocd-cm`/RBAC policy, still requires the Terraform seed — nothing running inside ArgoCD can reconcile its own removal
 
 The `bootstrap` Application is created by the `argocd-configure` unit in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform) and points ArgoCD at `manifests/bootstrap/`. It runs under a bounded `AppProject` and self-heals a deleted child Application.
