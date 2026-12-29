@@ -1,11 +1,8 @@
-# Checks for the services that do not run in this cluster.
-#
-# Everything this repository deploys already reports Kubernetes pod state into the
-# dashboard. These three live outside it — Vaultwarden and Nginx Proxy Manager as
-# containers on the homelab host, PiKVM on its own box — so nothing in the cluster
-# knows whether they are up. Jellyfin is deliberately absent: it is behind the
-# Authentik forward-auth gate now, so an unauthenticated probe only ever sees the
-# login redirect and cannot tell whether Jellyfin itself is up.
+# Uptime and certificate checks for services the cluster does not report
+# Kubernetes pod state for: containers and hosts outside the cluster, and the
+# public/tunnel entry points that prove remote access is reachable. Everything
+# this repository deploys already reports pod state into the SigNoz dashboard;
+# ArgoCD alerts cover degraded Applications and failed syncs.
 #
 # The whole monitor set is this file. Adding a check is a reviewed diff, not a
 # click, and `configMapGenerator` in kustomization.yaml rolls the pod when it
@@ -18,13 +15,29 @@ storage:
   maximum-number-of-results: 100
   maximum-number-of-events: 50
 
+# Discord delivery for failed checks and certificate expiry. The webhook URL is
+# a secret: ESO puts it in the pod environment and Gatus substitutes it here.
+# Three failures in a row (3 minutes at the 60s interval) avoid single-blip
+# alerts; a resolution posts once two good checks return.
+alerting:
+  discord:
+    webhook-url: "${DISCORD_WEBHOOK_URL}"
+    default-alert:
+      enabled: true
+      failure-threshold: 3
+      success-threshold: 2
+      send-on-resolved: true
+      description: "Gatus health check failed"
+
 endpoints:
   # `[STATUS] < 400` throughout rather than a list of accepted codes. Gatus has no
   # list-membership operator — `any()` exists but applies to `==`/`!=` — and its own
   # docs recommend comparison over pattern matching on [STATUS] for cost. It also
-  # matches what these checks mean: "answered without error". PiKVM returns 302
-  # at `/` by design, so a strict `== 200` would call a healthy server down,
-  # while a 404 or 502 still fails, which is the signal worth having.
+  # matches what these checks mean: "answered without error". PiKVM's root path
+  # returns 302 by design, so a strict `== 200` would call a healthy server down,
+  # while a 404 or 502 still fails, which is the signal worth having. PiKVM is the
+  # exception: its root path returns 500 from the cluster through NPM, so probe
+  # the kvmd auth-check API and expect its normal 401 instead.
   - name: Vaultwarden
     group: Services
     url: "https://vaultwarden.cowlab.org/"
@@ -32,6 +45,8 @@ endpoints:
     conditions:
       - "[STATUS] < 400"
       - "[CERTIFICATE_EXPIRATION] > 48h"
+    alerts:
+      - type: discord
 
   - name: Nginx Proxy Manager
     group: System
@@ -40,11 +55,45 @@ endpoints:
     conditions:
       - "[STATUS] < 400"
       - "[CERTIFICATE_EXPIRATION] > 48h"
+    alerts:
+      - type: discord
 
   - name: PiKVM
     group: System
-    url: "https://pikvm.cowlab.org/"
+    url: "https://pikvm.cowlab.org/api/auth/check"
+    interval: 60s
+    conditions:
+      - "[STATUS] == 401"
+      - "[CERTIFICATE_EXPIRATION] > 48h"
+    alerts:
+      - type: discord
+
+  - name: Authentik
+    group: Services
+    url: "https://auth.cowlab.org/"
     interval: 60s
     conditions:
       - "[STATUS] < 400"
       - "[CERTIFICATE_EXPIRATION] > 48h"
+    alerts:
+      - type: discord
+
+  - name: Remote launcher
+    group: Services
+    url: "https://home.cowlab.org/"
+    interval: 60s
+    conditions:
+      - "[STATUS] < 400"
+      - "[CERTIFICATE_EXPIRATION] > 48h"
+    alerts:
+      - type: discord
+
+  - name: Public website
+    group: Services
+    url: "https://www.cowlab.org/"
+    interval: 60s
+    conditions:
+      - "[STATUS] < 400"
+      - "[CERTIFICATE_EXPIRATION] > 48h"
+    alerts:
+      - type: discord
