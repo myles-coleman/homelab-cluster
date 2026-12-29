@@ -106,6 +106,8 @@ spec:
           value: "10"
         - name: MOTD
           value: Cobblemon Fabric 1.21.1
+        - name: WHITELIST
+          value: BeeBecomeBigBee
         - name: ENABLE_RCON
           value: "true"
         - name: RCON_PORT
