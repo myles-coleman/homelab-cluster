@@ -10,7 +10,7 @@ Operator guide for the two outbound alert paths into Discord. Both post to the
 |--------|------|---------|
 | ArgoCD notifications controller | controller → Discord webhook directly | Application health `Degraded`, or sync phase `Error`/`Failed` |
 | SigNoz alertmanager | SigNoz → `alert-relay` Service → Discord webhook | The rules in `homelab-terraform/modules/signoz-alerts` and `modules/signoz-dashboards/homelab-overview` |
-| Gatus | Gatus → Discord webhook directly | External/public endpoint failures and certificate expiry, with 3-failure threshold and resolution notice |
+| Gatus | Gatus → Discord webhook directly | External/public endpoint failures and certificate expiry (3-failure threshold and resolution notice), plus the pushed Vaultwarden backup dead-man switch (1-failure threshold) |
 
 SigNoz has no native Discord notification channel. Its generic webhook channel
 sends the Prometheus Alertmanager JSON body, which Discord rejects, so the
@@ -32,6 +32,13 @@ Vaultwarden secure note `Homelab alerts Discord webhook`, item UUID
 The SigNoz side references the relay by its in-cluster URL, not by the Discord
 webhook:
 `http://alert-relay.alert-relay.svc.cluster.local:8080/webhook`.
+
+The Gatus external-endpoint push token is a separate credential. It lives in the
+Vaultwarden secure note `Gatus Vaultwarden backup push token` (item UUID
+`6dcb1772-0cb1-4b99-a6fe-959cee1cd3fd`), in its Notes field only. ESO syncs it
+into `gatus-backup-token` in namespace `gatus`; the same value is stored
+encrypted in `~/nixos/secrets/hosts/homelab.yaml` as
+`vaultwarden_backup_gatus_token` for the homelab backup script.
 
 ## Rotate the webhook
 
@@ -98,3 +105,40 @@ failures trigger, two consecutive successes resolve, and both states post.
 PiKVM is probed at `/api/auth/check` and expects `401`: its root path returns
 `500` from inside the cluster through Nginx Proxy Manager, while the kvmd API
 returning a normal authentication challenge proves the service is up.
+
+## Vaultwarden backup dead-man switch
+
+The nightly Vaultwarden backup on `homelab` (`~/nixos/hosts/homelab/modules/vaultwarden-backup.nix`,
+timer at 03:15 local, script `~/nixos/scripts/vaultwarden-backup.sh`) pushes to
+the Gatus external endpoint `System / Vaultwarden backup`:
+
+- Endpoint key: `system_vaultwarden-backup`
+- Push URL: `https://status.cowlab.org/api/v1/endpoints/system_vaultwarden-backup/external`
+- Auth: `Authorization: Bearer <token>` from sops secret
+  `vaultwarden_backup_gatus_token`, matching Gatus `gatus-backup-token`
+
+The backup service pushes `success=true` after the encrypted archive is
+uploaded and the manifest is written. A failed `vaultwarden-backup.service`
+runs its `OnFailure` notifier, which pushes `success=false`; an hourly watchdog
+on the host pushes `success=false` if `last-manifest.txt` is older than 26h.
+The Gatus heartbeat is also 26h, so a powered-off host or stopped timer still
+alerts. The endpoint's per-alert `failure-threshold: 1` and
+`success-threshold: 1` make a failure page immediately and the next successful
+backup resolve the alert, unlike the 3/2 thresholds on the 60s HTTP probes.
+
+Verify the endpoint after Gatus syncs:
+
+```bash
+kubectl -n gatus logs deployment/gatus --since=10m | grep -E 'external endpoint|Vaultwarden backup'
+kubectl -n gatus get secret gatus-backup-token
+# After the next backup (or a manual push from homelab):
+ssh bee@homelab 'sudo systemctl status vaultwarden-backup.service -n 20 --no-pager'
+```
+
+Rotate the push token by updating the Vaultwarden item and the sops ciphertext
+with the same new value, then restart Gatus (`kubectl -n gatus rollout restart
+deployment/gatus`) and redeploy `homelab` so the script reads the new secret.
+
+To test the alert path without waiting for a failed backup, push a failing
+result then a success from `homelab` with the sops-decrypted token, and confirm
+the Discord message arrives and resolves.

@@ -1,6 +1,41 @@
 # Longhorn Backup & Restore
 
-## Backup policy and exclusions
+## Vaultwarden backups (outside the cluster)
+
+Vaultwarden runs as a Docker container on `homelab`, not in Kubernetes. Its
+nightly backup is a host systemd timer (`vaultwarden-backup.timer`, 03:15
+local, persisted across downtime) that runs
+`~/nixos/scripts/vaultwarden-backup.sh` and uploads an age-encrypted archive to
+`s3://myles-homelab-backups/vaultwarden/`. The script takes an online SQLite
+snapshot, runs `PRAGMA integrity_check`, archives the vault data, encrypts to
+the admin age recipient, uploads, and writes
+`/var/lib/vaultwarden-backups/last-manifest.txt`.
+
+Alerting is a Gatus external endpoint (`System / Vaultwarden backup`, key
+`system_vaultwarden-backup`; see
+[`alerting.md`](alerting.md#vaultwarden-backup-dead-man-switch)):
+
+- A successful run pushes `success=true` and resolves the alert.
+- `OnFailure=vaultwarden-backup-failure.service` pushes `success=false`
+  immediately when the backup unit fails.
+- `vaultwarden-backup-watchdog.timer` checks the manifest hourly and pushes a
+  failure when no fresh manifest exists in 26 hours.
+- Gatus's 26h heartbeat catches a host that is down or a timer that stopped
+  without pushing anything.
+
+Verify a real backup on the host:
+
+```bash
+ssh bee@homelab 'sudo systemctl list-timers vaultwarden-backup.timer --no-pager'
+ssh bee@homelab 'sudo systemctl status vaultwarden-backup.service -n 30 --no-pager'
+ssh bee@homelab 'sudo cat /var/lib/vaultwarden-backups/last-manifest.txt'
+```
+
+To prove a local artifact restores, use the admin age identity on the operator
+machine (`--verify <artifact>` needs the identity that can decrypt it). The age
+recipient is the admin key; the private key is not on `homelab`.
+
+## Longhorn backup policy and exclusions
 
 - `backup-job` (`manifests/cluster/longhorn/recurring-job.yaml`) backs up every
   volume in the default recurring-job group daily at 02:00 local time and keeps

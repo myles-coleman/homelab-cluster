@@ -43,6 +43,11 @@ spec:
                 secretKeyRef:
                   name: gatus-webhook
                   key: discord-webhook-url
+            - name: GATUS_BACKUP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: gatus-backup-token
+                  key: backup-push-token
           ports:
             - name: http
               containerPort: 8080
