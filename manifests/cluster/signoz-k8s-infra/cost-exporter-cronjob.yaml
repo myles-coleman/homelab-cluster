@@ -65,6 +65,8 @@ spec:
                   value: https://opencode.ai/console/api/v2/usage/export
                 - name: OPENCODE_USAGE_RANGE
                   value: 90d
+                - name: OPENCODE_GO_USAGE_URL
+                  value: https://opencode.ai/inference/go/v1/usage
                 # OpenCode Go plan: $10/month, amortised over the days of each
                 # UTC month. Change this if the plan changes.
                 - name: OPENCODE_GO_MONTHLY_USD

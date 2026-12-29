@@ -9,9 +9,10 @@ Daily cost feed for the `Costs` dashboard managed by the
 | Source | What | Metric |
 | --- | --- | --- |
 | AWS account `361303073995` | Cost Explorer `UnblendedCost`, daily, grouped by `SERVICE`, fetched with the scoped `homelab-k3s-cluster-aws-cost-exporter` IAM user (`ce:GetCostAndUsage` only, owned by `modules/aws-cost` in `homelab-terraform`) | `cost.daily.usd` (`cost.source=aws`) |
-| OpenCode Console workspace | `GET https://opencode.ai/console/api/v2/usage/export?range=90d`: actual paid credit usage per UTC day/provider/model; Go-included and free requests show tokens at zero cost | `cost.daily.usd`, `cost.daily.tokens` (`cost.source=opencode`) |
-| OpenCode Go subscription | Flat $10/month, amortised over the days of each UTC month by the exporter (`OPENCODE_GO_MONTHLY_USD=10`) | `cost.daily.usd` (`cost.kind=subscription`, provider `opencode-go`) |
-| Calendar totals | Current and previous UTC month totals pushed at each exporter run; the dashboard takes the latest sample | `cost.month_to_date.usd`, `cost.last_month.usd` |
+| OpenCode Console workspace | `GET https://opencode.ai/console/api/v2/usage/export?range=90d`: balance-billed `opencode` provider usage per UTC day/model; `opencode-go` rows are the plan's list-price allowance value, not balance spend | `cost.daily.usd` (`cost.kind=usage`, `cost.provider=opencode`) and `cost.daily.tokens`; Go allowance rows go to `cost.daily.go_usage.usd` (`cost.basis=allowance`) |
+| OpenCode Go subscription | Flat $10/month, amortised over the days of each UTC month (`OPENCODE_GO_MONTHLY_USD=10`); usage inside the plan is included in this fee | `cost.daily.usd` (`cost.kind=subscription`, provider `opencode-go`, `cost.basis=paid`) |
+| OpenCode Go allowance | `GET https://opencode.ai/inference/go/v1/usage` with the same `opencode-usage-api-key`; rolling, weekly, and monthly percent used | `cost.go.allowance.percent` (`cost.window`, `cost.status`, `cost.resets_at`) |
+| Calendar totals | Current and previous UTC month billed totals pushed at each exporter run; the dashboard takes the latest sample | `cost.month_to_date.usd`, `cost.last_month.usd` |
 
 The exporter lives in `manifests/cluster/signoz-k8s-infra/`:
 
@@ -22,7 +23,7 @@ The exporter lives in `manifests/cluster/signoz-k8s-infra/`:
 - `cost-exporter-external-secret.yaml` — reads three custom fields from the
   Vaultwarden `Cost exporter` login item via `bitwarden-fields`
 - `cost-exporter-networkpolicy.yaml` — egress only to DNS, public HTTPS
-  (Cost Explorer and opencode.ai), and SigNoz OTLP on port 4318
+  (Cost Explorer and the opencode.ai Console/Go APIs), and SigNoz OTLP on port 4318
 
 It publishes gauges to
 `http://signoz-otel-collector.signoz.svc.cluster.local:4318/v1/metrics`. The
@@ -109,6 +110,20 @@ kubectl -n signoz exec chi-signoz-clickhouse-cluster-0-0-0 -c clickhouse -- \
 
 ## Notes and limits
 
+- **OpenCode Go vs balance spend.** The usage export's `cost_usd` for
+  `opencode-go/*` rows is the list-price value that counts against the Go plan
+  allowance, not money charged to the workspace balance. Requests covered by Go
+  cost $0 beside the flat $10/month subscription (confirmed by the Go usage
+  endpoint and per-request `usage.cost`); only `opencode` provider rows are
+  balance-billed. The exporter therefore keeps Go usage out of `cost.daily.usd`
+  and monthly billed totals, publishes it separately as
+  `cost.daily.go_usage.usd`, and records allowance percentages from the Go usage
+  endpoint. If the Go plan is over its allowance and falls back to balance,
+  reconcile that spend in the OpenCode Console; the usage export alone does not
+  separate covered from overage Go rows.
+- **Cutover marker.** Billed `cost.daily.usd` and summary samples carry
+  `cost.basis=paid`; the Costs dashboard filters on it so pre-fix stored samples
+  (which counted Go list cost as paid spend) are ignored until they age out.
 - Cost Explorer only reports `UnblendedCost` by service. Tags, linked accounts,
   and amortised Reserved Instance/Savings Plan splits are not in this feed; add
   another `GroupBy` or metric in `cost-exporter.py` if needed.

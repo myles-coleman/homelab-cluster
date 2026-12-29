@@ -153,6 +153,42 @@ class OpenCodeUsageTests(unittest.TestCase):
         self.assertEqual(rows[1]["tokens"]["cache_write_5m"], 4)
 
 
+class OpenCodeGoUsageTests(unittest.TestCase):
+    def test_parses_allowance_windows(self):
+        body = json.dumps(
+            {
+                "usage": {
+                    "rolling": {
+                        "status": "ok",
+                        "percent": 21,
+                        "resetsAt": "2026-12-29T05:36:29.000Z",
+                    },
+                    "monthly": {
+                        "status": "ok",
+                        "percent": 13,
+                        "resetsAt": "2027-01-18T06:24:09.000Z",
+                    },
+                }
+            }
+        ).encode()
+        with mock.patch.object(exporter, "http_request", return_value=body) as req:
+            usage = exporter.fetch_opencode_go_usage(
+                api_key="key", base_url="https://opencode.example/usage"
+            )
+        self.assertEqual(req.call_args.args[0], "https://opencode.example/usage")
+        self.assertEqual(usage["rolling"]["percent"], 21.0)
+        self.assertEqual(usage["rolling"]["status"], "ok")
+        self.assertEqual(usage["monthly"]["resets_at"], "2027-01-18T06:24:09.000Z")
+        self.assertEqual(set(usage), {"rolling", "monthly"})
+
+    def test_missing_usage_is_an_error(self):
+        with mock.patch.object(exporter, "http_request", return_value=b"{}"):
+            with self.assertRaises(exporter.ExportError):
+                exporter.fetch_opencode_go_usage(
+                    api_key="key", base_url="https://opencode.example/usage"
+                )
+
+
 class SampleTests(unittest.TestCase):
     def setUp(self):
         self.today = dt.date(2026, 12, 29)
@@ -208,7 +244,33 @@ class SampleTests(unittest.TestCase):
                 },
                 "requests": 1,
             },
+            {
+                "day": "2026-12-28",
+                "provider": "opencode-go",
+                "model": "deepseek-v4.1-flash",
+                "cost_usd": 6.34,
+                "tokens": {
+                    "input": 7_500_000,
+                    "output": 1_900_000,
+                    "cache_read": 622_000_000,
+                    "cache_write_5m": 0,
+                    "cache_write_1h": 0,
+                },
+                "requests": 1711,
+            },
         ]
+        self.go_usage = {
+            "rolling": {
+                "percent": 21.0,
+                "status": "ok",
+                "resets_at": "2026-12-29T05:36:29.000Z",
+            },
+            "monthly": {
+                "percent": 13.0,
+                "status": "ok",
+                "resets_at": "2027-01-18T06:24:09.000Z",
+            },
+        }
 
     def samples(self):
         return exporter.build_samples(
@@ -218,6 +280,7 @@ class SampleTests(unittest.TestCase):
             now_ns=self.now_ns,
             lookback_days=30,
             go_monthly_usd=10.0,
+            go_usage=self.go_usage,
         )
 
     def test_daily_samples_exclude_today_and_old_days(self):
@@ -268,6 +331,9 @@ class SampleTests(unittest.TestCase):
                 ("cache_read", 30.0),
                 ("input", 50.0),
                 ("output", 10.0),
+                ("input", 7_500_000.0),
+                ("output", 1_900_000.0),
+                ("cache_read", 622_000_000.0),
             },
         )
 
@@ -299,6 +365,50 @@ class SampleTests(unittest.TestCase):
             ):
                 self.assertEqual(sample["time_ns"], self.now_ns)
 
+    def test_go_usage_is_allowance_not_paid_spend(self):
+        samples = self.samples()
+        paid_opencode = [
+            s
+            for s in samples
+            if s["name"] == exporter.DAILY_USD_METRIC
+            and s["attrs"].get("cost.source") == "opencode"
+        ]
+        self.assertFalse(
+            any(
+                s["attrs"].get("cost.provider") == "opencode-go"
+                and s["attrs"].get("cost.kind") == "usage"
+                for s in paid_opencode
+            )
+        )
+        self.assertTrue(
+            all(s["attrs"].get("cost.basis") == "paid" for s in paid_opencode)
+        )
+        go_usage = [
+            s for s in samples if s["name"] == exporter.GO_USAGE_METRIC
+        ]
+        self.assertEqual(len(go_usage), 1)
+        self.assertEqual(go_usage[0]["value"], 6.34)
+        self.assertEqual(go_usage[0]["attrs"]["cost.provider"], "opencode-go")
+        self.assertEqual(go_usage[0]["attrs"]["cost.basis"], "allowance")
+
+    def test_go_allowance_percent_samples(self):
+        samples = self.samples()
+        allowance = {
+            s["attrs"]["cost.window"]: s
+            for s in samples
+            if s["name"] == exporter.GO_ALLOWANCE_PERCENT_METRIC
+        }
+        self.assertEqual(set(allowance), {"rolling", "monthly"})
+        self.assertEqual(allowance["rolling"]["value"], 21.0)
+        self.assertEqual(allowance["monthly"]["value"], 13.0)
+        self.assertEqual(allowance["monthly"]["attrs"]["cost.status"], "ok")
+        self.assertEqual(
+            allowance["monthly"]["attrs"]["cost.resets_at"],
+            "2027-01-18T06:24:09.000Z",
+        )
+        self.assertEqual(allowance["monthly"]["unit"], "percent")
+        self.assertEqual(allowance["monthly"]["time_ns"], self.now_ns)
+
     def test_otlp_payload_shape(self):
         payload = exporter.otlp_payload(self.samples())
         metrics = payload["resourceMetrics"][0]["scopeMetrics"][0]["metrics"]
@@ -307,6 +417,8 @@ class SampleTests(unittest.TestCase):
             names,
             {
                 "cost.daily.usd",
+                "cost.daily.go_usage.usd",
+                "cost.go.allowance.percent",
                 "cost.daily.tokens",
                 "cost.month_to_date.usd",
                 "cost.last_month.usd",

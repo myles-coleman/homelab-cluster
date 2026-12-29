@@ -38,6 +38,8 @@ spec:
               value: https://opencode.ai/console/api/v2/usage/export
             - name: OPENCODE_USAGE_RANGE
               value: 90d
+            - name: OPENCODE_GO_USAGE_URL
+              value: https://opencode.ai/inference/go/v1/usage
             - name: OPENCODE_GO_MONTHLY_USD
               value: "10"
             - name: AWS_ACCESS_KEY_ID
@@ -87,7 +89,7 @@ spec:
               type: RuntimeDefault
           volumes:
           - configMap:
-              name: cost-exporter-script-22tmf68c7g
+              name: cost-exporter-script-kd5tmttmkt
             name: script
           - emptyDir:
               sizeLimit: 16Mi
