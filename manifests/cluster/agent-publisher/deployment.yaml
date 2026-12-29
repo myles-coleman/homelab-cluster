@@ -42,8 +42,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: publisher
-          # Pinned to the digest built from merge eda1a23 in myles-coleman/agent-security by image-publish.
-          image: ghcr.io/myles-coleman/agent-broker-publisher@sha256:3960866056065e9273fb18d8641c94aa49dc377d3a3e9fa5de3247347c4fb77a
+          # Pinned to the digest built from merge d74e2aa in myles-coleman/agent-security by image-publish.
+          image: ghcr.io/myles-coleman/agent-broker-publisher@sha256:a3899f8fc7ad56ed6297062d73d09692dc95c0f444f3b5f076507bd790b1b8eb
           imagePullPolicy: IfNotPresent
           args:
             - --listen=:8443

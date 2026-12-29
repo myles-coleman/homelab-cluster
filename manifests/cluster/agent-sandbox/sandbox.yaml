@@ -71,7 +71,7 @@ spec:
           # 2.0.23 (source builds fail on upstream's node_modules FOD hash,
           # anomalyco/opencode#49063); this image installs the npm artifact, so
           # the two pins are deliberately independent.
-          image: ghcr.io/myles-coleman/opencode-sandbox@sha256:33982bc374f79ab2922eeebfe3e9aba5fd88e5fbbac58a3e7d672f21728c9546
+          image: ghcr.io/myles-coleman/opencode-sandbox@sha256:6f01e11f957613c2b14cc770acbd504033c226089b4808dc147b39d7c59138d8
           imagePullPolicy: IfNotPresent
           # Enforced (verified in-pod, not merely declared): no privilege gain, no
           # capabilities, and an immutable root filesystem. Writable state lives on
