@@ -29,6 +29,8 @@ spec:
             secretKeyRef:
               key: discord-webhook-url
               name: alert-relay-webhook
+        - name: SIGNOZ_UI_URL
+          value: https://signoz.cowlab.org
         - name: PYTHONDONTWRITEBYTECODE
           value: "1"
         - name: PYTHONUNBUFFERED
@@ -90,7 +92,7 @@ spec:
           type: RuntimeDefault
       volumes:
       - configMap:
-          name: alert-relay-config-m7mf89tk7b
+          name: alert-relay-config-b98274b7gd
         name: app
       - emptyDir: {}
         name: tmp

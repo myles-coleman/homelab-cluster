@@ -33,6 +33,18 @@ The SigNoz side references the relay by its in-cluster URL, not by the Discord
 webhook:
 `http://alert-relay.alert-relay.svc.cluster.local:8080/webhook`.
 
+SigNoz messages are formatted for Discord to be compact and actionable: one
+status/severity/name line (`🔴 **FIRING** · **Alert name** · \`critical\`` or
+`🟢 **RESOLVED** ...`), a quoted one-line description on firing alerts (capped
+at 280 characters), and a `[View in SigNoz]` link. The relay builds the link
+from SigNoz's `ruleId` label as
+`https://signoz.cowlab.org/alerts/overview?ruleId=<ruleId>`, which opens that
+rule in the SigNoz UI; if a payload has no `ruleId` it falls back to
+`https://signoz.cowlab.org/alerts/overview`. Raw labels and duplicate
+summary/description text are intentionally omitted, and resolved alerts drop
+the description line. `SIGNOZ_UI_URL` overrides the UI base URL (default
+`https://signoz.cowlab.org`).
+
 The Gatus external-endpoint push token is a separate credential. It lives in the
 Vaultwarden secure note `Gatus Vaultwarden backup push token` (item UUID
 `6dcb1772-0cb1-4b99-a6fe-959cee1cd3fd`), in its Notes field only. ESO syncs it
@@ -65,7 +77,7 @@ Port-forward the Service and POST a sample Alertmanager payload:
 kubectl -n alert-relay port-forward svc/alert-relay 18080:8080 &
 curl -i -X POST http://127.0.0.1:18080/webhook \
   -H 'Content-Type: application/json' \
-  --data '{"status":"firing","alerts":[{"status":"firing","labels":{"alertname":"Relay test","severity":"info"},"annotations":{"summary":"relay test from operator"}}]}'
+  --data '{"status":"firing","alerts":[{"status":"firing","labels":{"alertname":"Relay test","severity":"info","ruleId":"test-rule"},"annotations":{"summary":"relay test from operator"}}]}'
 ```
 
 A message should appear in `#homelab-alerts` and the relay returns `204` on a
