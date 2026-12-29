@@ -8,10 +8,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 import json
 import pathlib
+import sys
 import threading
 import unittest
 import urllib.error
 import urllib.request
+
+sys.dont_write_bytecode = True
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "manifests" / "cluster" / "alert-relay" / "config" / "relay.py"

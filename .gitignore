@@ -8,5 +8,9 @@ manifests/cluster/external-secrets/secret.yaml
 .idea/
 *.swp
 
+# Python bytecode
+__pycache__/
+*.pyc
+
 # Local Conftest JUnit output (task conftest --junit)
 reports/
