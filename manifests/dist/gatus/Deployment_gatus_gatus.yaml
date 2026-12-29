@@ -30,6 +30,11 @@ spec:
             secretKeyRef:
               key: discord-webhook-url
               name: gatus-webhook
+        - name: GATUS_BACKUP_TOKEN
+          valueFrom:
+            secretKeyRef:
+              key: backup-push-token
+              name: gatus-backup-token
         image: ghcr.io/twin/gatus:stable@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
         imagePullPolicy: IfNotPresent
         livenessProbe:
@@ -70,7 +75,7 @@ spec:
         fsGroup: 1000
       volumes:
       - configMap:
-          name: gatus-config-98b74hgk7d
+          name: gatus-config-hc56726h4g
         name: config
       - name: data
         persistentVolumeClaim:

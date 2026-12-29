@@ -91,3 +91,28 @@ endpoints:
       - "[CERTIFICATE_EXPIRATION] > 48h"
     alerts:
       - type: discord
+
+# Push-based dead-man switch for the nightly Vaultwarden backup on the homelab
+# host (~/nixos/hosts/homelab/modules/vaultwarden-backup.nix). The backup script
+# posts success=true after a verified upload; the systemd OnFailure hook and the
+# hourly stale-manifest check post success=false. A missing push for 26h (host
+# down or timer not running) is caught by the heartbeat.
+#
+# The token is a secret: Vaultwarden item "Gatus Vaultwarden backup push token"
+# is synced by ESO into gatus-backup-token and substituted here. The endpoint
+# key is system_vaultwarden-backup.
+#
+# Per-endpoint thresholds are 1/1: one pushed failure alerts immediately and one
+# success resolves, unlike the 3-failure default for the 60s HTTP probes.
+external-endpoints:
+  - name: Vaultwarden backup
+    group: System
+    token: "${GATUS_BACKUP_TOKEN}"
+    heartbeat:
+      interval: 26h
+    alerts:
+      - type: discord
+        failure-threshold: 1
+        success-threshold: 1
+        send-on-resolved: true
+        description: "Vaultwarden nightly backup failed or is stale"

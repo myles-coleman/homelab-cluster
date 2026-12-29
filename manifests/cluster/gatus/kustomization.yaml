@@ -8,6 +8,7 @@ resources:
   - namespace.yaml
   - deployment.yaml
   - external-secret.yaml
+  - backup-token-external-secret.yaml
   - service.yaml
   - httproute.yaml
   - pvc.yaml
