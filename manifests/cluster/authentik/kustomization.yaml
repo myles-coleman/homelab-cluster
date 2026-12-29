@@ -11,6 +11,7 @@ resources:
   - networkpolicy.yaml
   - error-page.yaml
   - outpost-deployment.yaml
+  - outpost-pdb.yaml
   # Cross-namespace backend reference for the login callback routes on
   # protected hosts.
   - referencegrant-outpost.yaml

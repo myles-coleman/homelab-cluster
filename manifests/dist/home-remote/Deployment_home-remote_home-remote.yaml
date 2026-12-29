@@ -3,6 +3,7 @@ kind: Deployment
 metadata:
   labels:
     app.kubernetes.io/name: home-remote
+    cowlab.org/tier: production
   name: home-remote
   namespace: home-remote
 spec:
@@ -20,6 +21,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: home-remote
+        cowlab.org/tier: production
     spec:
       affinity:
         nodeAffinity:

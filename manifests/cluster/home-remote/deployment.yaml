@@ -5,6 +5,7 @@ metadata:
   namespace: home-remote
   labels:
     app.kubernetes.io/name: home-remote
+    cowlab.org/tier: production
 spec:
   revisionHistoryLimit: 3
   # Two replicas for the same reason the LAN instance has them: this is the page
@@ -28,6 +29,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: home-remote
+        cowlab.org/tier: production
     spec:
       # Nothing in this pod talks to the API server: `kubernetes.yaml` is
       # `mode: disabled`, there is no discovery, and there is no ServiceAccount

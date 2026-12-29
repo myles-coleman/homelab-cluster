@@ -1,8 +1,10 @@
 # Uptime and certificate checks for services the cluster does not report
-# Kubernetes pod state for: containers and hosts outside the cluster, and the
-# public/tunnel entry points that prove remote access is reachable. Everything
-# this repository deploys already reports pod state into the SigNoz dashboard;
-# ArgoCD alerts cover degraded Applications and failed syncs.
+# Kubernetes pod state for: containers and hosts outside the cluster, the
+# public/tunnel entry points that prove remote access is reachable, and the
+# off-cluster Jellyfin backend. Everything this repository deploys already
+# reports pod state into the SigNoz dashboard; ArgoCD alerts cover degraded
+# Applications and failed syncs, and the production-tier availability rule in
+# homelab-terraform covers the remote-homepage Deployments.
 #
 # The whole monitor set is this file. Adding a check is a reviewed diff, not a
 # click, and `configMapGenerator` in kustomization.yaml rolls the pod when it
@@ -89,6 +91,20 @@ endpoints:
     conditions:
       - "[STATUS] < 400"
       - "[CERTIFICATE_EXPIRATION] > 48h"
+    alerts:
+      - type: discord
+
+  # Jellyfin is the one remote-homepage app that does not run in the cluster:
+  # it is an OCI container on the homelab host behind external-proxy. Probe its
+  # direct upstream `/health` because a request to jellyfin.cowlab.org is
+  # stopped by the Authentik forward-auth redirect before it reaches Jellyfin,
+  # so a public/gated probe would keep succeeding while the backend is down.
+  - name: Jellyfin
+    group: Services
+    url: "http://10.0.0.150:8096/health"
+    interval: 60s
+    conditions:
+      - "[STATUS] == 200"
     alerts:
       - type: discord
 

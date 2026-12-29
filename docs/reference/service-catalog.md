@@ -39,6 +39,20 @@ This catalog lists all services defined in `manifests/cluster/`. The **source of
 | games | games | 10 | NodePorts 30211/udp, 30469/tcp | Yes | Raw | Palworld and Minecraft Java StatefulSets on tainted `games-node`; fresh `local-path-retain` worlds; internal REST/RCON/Query services |
 | games-panel | games-panel | 10 | games.cowlab.org (Authentik `games-admins`) | No | Raw | Admin-only panel for game status, logs/metrics, lifecycle and EC2 proxy control |
 
+## Production tier
+
+Production workloads carry `cowlab.org/tier: production` and must have at least
+two replicas on separate nodes, a `PodDisruptionBudget` with `minAvailable: 1`,
+and coverage from the SigNoz production availability alert. See
+[`docs/reference/production-tier.md`](production-tier.md) for the standard,
+the current labelled set, and the stateful/off-cluster blockers.
+
+Currently labelled: `home-remote/home-remote`, `external-proxy/external-proxy`,
+`mexico/mexico`, and `authentik/authentik-outpost`. The remaining remote-page
+apps (`seerr`, `open-webui`, `copyparty`) and the Authentik
+server/worker/postgres are production-intended but blocked on storage, secret,
+database, or memory prerequisites.
+
 ## Disabled Services
 
 These services are commented out in `manifests/cluster/kustomization.yaml`:

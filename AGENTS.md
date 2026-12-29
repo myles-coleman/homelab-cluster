@@ -73,6 +73,7 @@ task tools       # compare local kustomize/helm versions with tools.env
 | Repository layout, generated trees, actions lock | [`docs/reference/repository-layout.md`](docs/reference/repository-layout.md) |
 | Admission policy, NetworkPolicy, Pod Security, Conftest | [`docs/reference/admission-and-network-policy.md`](docs/reference/admission-and-network-policy.md) |
 | Manifest patterns, HTTPRoute, ExternalSecrets, Homepage instances | [`docs/reference/manifest-patterns.md`](docs/reference/manifest-patterns.md) |
+| Production tier standard, labelled workloads, and blockers | [`docs/reference/production-tier.md`](docs/reference/production-tier.md) |
 | Safe-to-reference values and secret handling | [`docs/reference/sensitive-values.md`](docs/reference/sensitive-values.md) |
 | Active and disabled services | [`docs/reference/service-catalog.md`](docs/reference/service-catalog.md) |
 | Sync wave assignments | [`docs/reference/sync-wave-reference.md`](docs/reference/sync-wave-reference.md) |

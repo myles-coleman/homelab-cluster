@@ -26,6 +26,17 @@ Manifest Patterns Reference
 
 Standard pattern: `namespace.yaml` + `deployment.yaml` + `service.yaml` + `httproute.yaml` + `kustomization.yaml`, plus optional PVC/PV files.
 
+## Production-tier services
+
+Workloads that must survive a single-node failure carry `cowlab.org/tier: production`
+on the Deployment and pod template and add `replicas: 2` (or more), a hard
+hostname `topologySpreadConstraints` rule, and a `PodDisruptionBudget` with
+`minAvailable: 1`. The invariants are enforced by
+`scripts/verify/verify-production-tier.py`; see
+[`docs/reference/production-tier.md`](production-tier.md) for the standard and
+the list of production-intended apps that are still blocked on stateful
+migrations or memory headroom.
+
 ## Helm-Based Services (e.g., traefik, longhorn, cert-manager, external-secrets)
 
 These services use a different pattern:

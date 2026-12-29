@@ -91,8 +91,12 @@ The SigNoz rules are Terraform-managed in
 
 - `modules/signoz-dashboards/homelab-overview/alert.tf` owns the notification
   channel `homelab-alerts-discord` and the ClickHouse capacity rule.
-- `modules/signoz-alerts/alerts.tf` owns the sandbox, Strata, and game-panel
-  rules. They reference the channel by its display name, so the channel must
+- `modules/signoz-alerts/alerts.tf` owns the sandbox, Strata, game-panel,
+  infrastructure, and production-availability rules. `production_app_availability`
+  alerts when a production-tier or remote-homepage Deployment has fewer
+  available replicas than desired for the full 5-minute window; its Deployment
+  list must stay in sync with `docs/reference/production-tier.md` in this repo.
+  The rules reference the channel by its display name, so the channel must
   exist before that unit applies.
 
 The old `homelab-alerts-email` channel still exists in SigNoz, but SigNoz email
@@ -126,6 +130,13 @@ failures trigger, two consecutive successes resolve, and both states post.
 PiKVM is probed at `/api/auth/check` and expects `401`: its root path returns
 `500` from inside the cluster through Nginx Proxy Manager, while the kvmd API
 returning a normal authentication challenge proves the service is up.
+
+Jellyfin is the off-cluster remote-homepage app (OCI container on the homelab
+host). Gatus probes its direct upstream `/health` at
+`http://10.0.0.150:8096/health` rather than `jellyfin.cowlab.org`, because the
+Authentik forward-auth redirect is answered before the request reaches Jellyfin;
+a gated URL probe would stay green while the backend is down. The cluster-side
+`external-proxy` is covered by the production availability rule.
 
 ## Vaultwarden backup dead-man switch
 

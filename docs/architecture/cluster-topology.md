@@ -209,6 +209,10 @@ The follow-up changes are split across two repositories:
 
 Remaining notes:
 
+- The production-tier `authentik-outpost` adds a second 96Mi request, which fits
+  in the node3/node4 headroom above. `authentik-server` and `authentik-worker`
+  remain single-replica because their extra requests (768Mi + 512Mi) do not fit
+  until memory is freed; see `docs/reference/production-tier.md`.
 - Do not switch `replicaAutoBalance` to `best-effort` to move Longhorn replicas
   off node3: node3 has 65 GiB of disk headroom, but a rebuild storm can OOM the
   tight memory budget. Rebuild a specific replica only after memory headroom

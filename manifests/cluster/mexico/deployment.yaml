@@ -11,6 +11,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-7"
   labels:
     app.kubernetes.io/name: mexico
+    cowlab.org/tier: production
 spec:
   revisionHistoryLimit: 3
   replicas: 2
@@ -26,6 +27,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: mexico
+        cowlab.org/tier: production
     spec:
       automountServiceAccountToken: false
       # Hard spread: the two replicas must land on different nodes. A soft rule
