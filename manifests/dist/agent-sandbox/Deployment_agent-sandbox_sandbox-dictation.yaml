@@ -90,7 +90,7 @@ spec:
           items:
           - key: default.conf
             path: default.conf
-          name: sandbox-dictation-kg2fc29km7
+          name: sandbox-dictation-956c6g4dtt
         name: config
       - configMap:
           items:
@@ -100,7 +100,7 @@ spec:
             path: app.js
           - key: app.css
             path: app.css
-          name: sandbox-dictation-kg2fc29km7
+          name: sandbox-dictation-956c6g4dtt
         name: html
       - emptyDir: {}
         name: tmp
