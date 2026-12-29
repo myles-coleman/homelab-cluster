@@ -89,7 +89,9 @@ PY
 pass "sandbox hostAliases/NO_PROXY/NetworkPolicy wire the tailnet transcriber on port 443 only"
 
 # Local dictation: transcription provider/model, read-only GUI plugin mount, and
-# minimal plugin capability. The plugin must not touch model selection.
+# the plugin's minimal capabilities. The plugin must not touch model selection.
+# server-write is required for Server.RequestAsync POSTs (desktop capture path);
+# web capture opens the same-origin static dictation page instead.
 python3 - "$CONFIG" "$SANDBOX" <<'PY'
 import json
 import re
@@ -149,8 +151,8 @@ matches = re.findall(r"capabilities\s*=\s*\[([^\]]*)\]", manifest)
 if len(matches) != 1:
     sys.exit("plugin.toml must declare capabilities exactly once")
 capabilities = [item.strip().strip('"\'') for item in matches[0].split(",") if item.strip()]
-if capabilities != ["microphone"]:
-    sys.exit(f"plugin capabilities must be only microphone, got {capabilities!r}")
+if capabilities != ["microphone", "server-write"]:
+    sys.exit(f"plugin capabilities must be microphone and server-write, got {capabilities!r}")
 
 plugin_js = block(config_text, "whisper-dictation.init.js")
 required = [
@@ -162,6 +164,11 @@ required = [
     "whisper-local",
     "large-v3-turbo",
     'mime: "audio/wav"',
+    'App.Platform === "web"',
+    "System.OpenExternal",
+    'DICTATION_PAGE_PATH = "/dictation/"',
+    "Workspace.ReadFileAsync",
+    'RESULT_PATH = ".local/share/opencode/dictation-result.json"',
 ]
 for token in required:
     if token not in plugin_js:
@@ -178,6 +185,70 @@ for key, path in [
 if "name: opencode-sandbox-config" not in sandbox_text:
     sys.exit("sandbox volume does not reference opencode-sandbox-config")
 PY
-pass "dictation provider/model, read-only plugin mount, and microphone-only capability are wired"
+pass "dictation provider/model, read-only plugin mount, and microphone+server-write capabilities are wired"
+
+# Web dictation page: OpenCode's wasm32 build has no microphone capture (Audio
+# returns null), so web opens an authenticated same-origin recorder page that
+# posts to OpenCode's transcription endpoint and hands the text back via the
+# workspace result file. Check the page assets, route/auth, and ingress policy.
+DICTATION_DIR="manifests/cluster/agent-sandbox/dictation/config"
+for f in index.html app.js app.css default.conf; do
+  [ -f "$DICTATION_DIR/$f" ] || fail "missing dictation page asset $DICTATION_DIR/$f"
+done
+grep -q 'getUserMedia' "$DICTATION_DIR/app.js" || fail "dictation page does not request the microphone"
+grep -q '/api/experimental/generate/transcription' "$DICTATION_DIR/app.js" \
+  || fail "dictation page does not call the transcription endpoint"
+grep -q 'dictation-result.json' "$DICTATION_DIR/app.js" \
+  || fail "dictation page does not publish the composer handoff result"
+grep -q 'microphone=(self)' "$DICTATION_DIR/default.conf" \
+  || fail "dictation page does not allow same-origin microphone use"
+grep -q 'location = /dictation/' "$DICTATION_DIR/default.conf" \
+  || fail "dictation nginx config is not rooted at /dictation/"
+
+python3 - <<'PY'
+import re
+import sys
+
+route = open("manifests/cluster/agent-sandbox/dictation/httproute.yaml").read()
+for token in [
+    "name: sandbox-dictation",
+    "name: traefik-gateway",
+    "sectionName: websecure",
+    "sandbox.cowlab.org",
+    "value: /dictation",
+    "kind: Middleware",
+    "name: authentik",
+    "name: sandbox-dictation",
+    "port: 80",
+    "weight: 1",
+]:
+    if token not in route:
+        sys.exit(f"dictation HTTPRoute is missing {token!r}")
+
+deploy = open("manifests/cluster/agent-sandbox/dictation/page.yaml").read()
+for token in [
+    "name: sandbox-dictation",
+    "image: nginxinc/nginx-unprivileged:1.29-alpine@sha256:",
+    "runAsNonRoot: true",
+    "readOnlyRootFilesystem: true",
+    "containerPort: 8080",
+    "port: 80",
+    "targetPort: 8080",
+]:
+    if token not in deploy:
+        sys.exit(f"dictation page manifest is missing {token!r}")
+if re.search(r"image:\s*nginxinc/nginx-unprivileged:[^@\n]+$", deploy, re.M):
+    sys.exit("dictation page image is not digest-pinned")
+
+netpol = open("manifests/cluster/agent-sandbox/networkpolicy.yaml").read()
+if "name: sandbox-dictation-ingress" not in netpol or "app: sandbox-dictation" not in netpol:
+    sys.exit("NetworkPolicy does not select the sandbox-dictation page")
+policy = netpol.split("name: sandbox-dictation-ingress", 1)[1].split("---", 1)[0]
+if not re.search(r"kubernetes\.io/metadata\.name:\s*traefik", policy) or not re.search(r"port:\s*8080\b", policy):
+    sys.exit("sandbox-dictation ingress policy does not admit Traefik on 8080")
+if "Egress" in policy:
+    sys.exit("sandbox-dictation ingress policy must not grant egress")
+PY
+pass "web dictation page is static, digest-pinned, Authentik-gated, and ingress-only reachable from Traefik"
 
 echo "OK: sandbox config verification passed"

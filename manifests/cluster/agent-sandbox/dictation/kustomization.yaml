@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Nested so the generated ConfigMap inherits namespace: agent-sandbox. The parent
+# agent-sandbox kustomization cannot carry a top-level namespace: it also vendored
+# controller resources in agent-sandbox-system.
+namespace: agent-sandbox
+resources:
+  - page.yaml
+  - httproute.yaml
+# Generated rather than fixed: editing the page changes the ConfigMap hash, and
+# kustomize rewrites the Deployment's two ConfigMap volume references to match,
+# so the pod template rolls instead of keeping a stale subPath-mounted file.
+configMapGenerator:
+  - name: sandbox-dictation
+    files:
+      - config/default.conf
+      - config/index.html
+      - config/app.js
+      - config/app.css
