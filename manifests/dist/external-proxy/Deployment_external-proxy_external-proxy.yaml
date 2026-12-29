@@ -6,7 +6,7 @@ metadata:
   name: external-proxy
   namespace: external-proxy
 spec:
-  replicas: 1
+  replicas: 2
   revisionHistoryLimit: 3
   selector:
     matchLabels:
@@ -73,6 +73,13 @@ spec:
         runAsUser: 101
         seccompProfile:
           type: RuntimeDefault
+      topologySpreadConstraints:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: external-proxy
+        maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
       volumes:
       - configMap:
           items:

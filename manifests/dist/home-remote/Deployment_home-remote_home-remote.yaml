@@ -125,7 +125,7 @@ spec:
             app.kubernetes.io/name: home-remote
         maxSkew: 1
         topologyKey: kubernetes.io/hostname
-        whenUnsatisfiable: ScheduleAnyway
+        whenUnsatisfiable: DoNotSchedule
       volumes:
       - configMap:
           name: home-remote-7dc5tm9h95

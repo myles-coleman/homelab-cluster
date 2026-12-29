@@ -4,6 +4,7 @@ namespace: external-proxy
 resources:
   - namespace.yaml
   - deployment.yaml
+  - pdb.yaml
   - service.yaml
   - middleware-authentik.yaml
   - middleware-auth-error-page.yaml

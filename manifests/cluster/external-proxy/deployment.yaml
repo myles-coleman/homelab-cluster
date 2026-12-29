@@ -1,7 +1,9 @@
-# One small proxy pod for off-cluster backends. It has no ServiceAccount and no
-# writable root; NetworkPolicy pins its egress to the configured upstream(s).
-# The nginx config is a generated ConfigMap, so editing default.conf rolls the
-# pod instead of leaving a stale file in the running container.
+# Two small proxy pods on separate nodes for off-cluster backends, so one node
+# going down does not take printer.cowlab.org and jellyfin.cowlab.org with it.
+# They have no ServiceAccount and no writable root; NetworkPolicy pins egress
+# to the configured upstream(s). The nginx config is a generated ConfigMap, so
+# editing default.conf rolls both pods instead of leaving a stale file in the
+# running containers.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -10,7 +12,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-proxy
 spec:
-  replicas: 1
+  replicas: 2
   revisionHistoryLimit: 3
   strategy:
     type: RollingUpdate
@@ -26,6 +28,16 @@ spec:
         app.kubernetes.io/name: external-proxy
     spec:
       automountServiceAccountToken: false
+      # Hard spread: one replica per node. The proxy is stateless, so refusing
+      # to co-locate rather than accepting a single-node failure domain is the
+      # point of running two replicas.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: external-proxy
       securityContext:
         runAsNonRoot: true
         runAsUser: 101

@@ -4,6 +4,11 @@ metadata:
   name: open-webui
   namespace: open-webui
 spec:
+  # Single replica on purpose: SQLite lives on a ReadWriteOnce Longhorn volume,
+  # so a second replica on another node cannot mount it, and two writers sharing
+  # one webui.db are unsafe even with RWX storage. Multiple replicas on distinct
+  # nodes require moving the database to PostgreSQL first; do not just bump this
+  # field.
   replicas: 1
   selector:
     matchLabels:

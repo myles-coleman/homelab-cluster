@@ -1,10 +1,11 @@
 # external-proxy — Traefik `*.cowlab.org` ingress for off-cluster hosts
 
-This namespace holds one small nginx reverse proxy and the `HTTPRoute`s for
-services that do **not** run in the cluster. Traefik still terminates the
-wildcard `*.cowlab.org` certificate and routes by hostname; this pod is the
-bridge from a cluster Service to a backend on another LAN segment or on the
-tailnet.
+This namespace holds a two-replica nginx reverse proxy (spread one per node by
+a hard topology constraint, with a PodDisruptionBudget of `minAvailable: 1`)
+and the `HTTPRoute`s for services that do **not** run in the cluster. Traefik
+still terminates the wildcard `*.cowlab.org` certificate and routes by
+hostname; this proxy is the bridge from a cluster Service to a backend on
+another LAN segment or on the tailnet.
 
 ## Why not a native Traefik backend?
 
@@ -27,7 +28,7 @@ a normal `Service`, an explicit `HTTPRoute`, and an explicit `NetworkPolicy`.
 
 1. Add an upstream server block to `config/default.conf` (or a separate file in
    `config/` listed in `kustomization.yaml`) and keep Host preserved. The config
-   is a generated ConfigMap, so editing it rolls the pod.
+   is a generated ConfigMap, so editing it rolls both pods.
 2. Add an `HTTPRoute` with the public `*.cowlab.org` hostname and
    `backendRefs: Service/external-proxy port 80` in this namespace.
 3. Allow the upstream in `networkpolicy.yaml`: IP/CIDR and port only. Keep the
