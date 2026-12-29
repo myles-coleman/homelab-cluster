@@ -82,6 +82,9 @@ data:
     const MODEL_ID = "large-v3-turbo"
     const MAX_SECONDS = 120
     const REQUEST_TIMEOUT_SECONDS = 120
+    const TRANSCRIBE_PATH = "/api/experimental/generate/transcription"
+    const BOOT_RETRY_DELAY_SECONDS = 0.5
+    const BOOT_RETRY_ATTEMPTS = 3
 
     function encodeBase64(bytes) {
       if (bytes && typeof bytes.toBase64 === "function") return bytes.toBase64()
@@ -218,24 +221,36 @@ data:
           return
         }
         let res
-        try {
-          res = await Server.RequestAsync(
-            "POST",
-            "/api/experimental/generate/transcription",
-            {
-              model: { providerID: PROVIDER_ID, id: MODEL_ID },
-              audio: { data: data, mime: "audio/wav", name: "dictation.wav" },
-            },
-            { timeout: REQUEST_TIMEOUT_SECONDS },
-          )
-        } catch (err) {
-          fail("Transcription request failed: " + messageOf(err))
-          return
-        }
-        if (disposed) return
-        if (!res || !res.ok) {
+        for (let attempt = 1; attempt <= BOOT_RETRY_ATTEMPTS; attempt++) {
+          try {
+            res = await Server.RequestAsync(
+              "POST",
+              TRANSCRIBE_PATH,
+              {
+                model: { providerID: PROVIDER_ID, id: MODEL_ID },
+                audio: { data: data, mime: "audio/wav", name: "dictation.wav" },
+              },
+              { timeout: REQUEST_TIMEOUT_SECONDS },
+            )
+          } catch (err) {
+            fail("Transcription request failed: " + messageOf(err))
+            return
+          }
+          if (disposed) return
+          if (res && res.ok) break
+          const booting =
+            res && res.status === 404 && res.json && res.json._tag === "ModelNotFoundError"
+          if (booting && attempt < BOOT_RETRY_ATTEMPTS) {
+            await task.wait(BOOT_RETRY_DELAY_SECONDS)
+            if (disposed) return
+            continue
+          }
           const why = res && (res.error || res.text) ? res.error || res.text : "server rejected the request"
           fail("Transcription request failed: " + shorten(why))
+          return
+        }
+        if (!res || !res.ok) {
+          fail("Transcription request failed: server rejected the request")
           return
         }
         const body = res.json && typeof res.json === "object" ? res.json.data || res.json : null
