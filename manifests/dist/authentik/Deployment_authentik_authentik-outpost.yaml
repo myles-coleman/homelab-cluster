@@ -1,25 +1,17 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  labels:
-    cowlab.org/tier: production
   name: authentik-outpost
   namespace: authentik
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: authentik-outpost
-  strategy:
-    rollingUpdate:
-      maxSurge: 0
-      maxUnavailable: 1
-    type: RollingUpdate
   template:
     metadata:
       labels:
         app: authentik-outpost
-        cowlab.org/tier: production
     spec:
       containers:
       - env:
@@ -48,10 +40,3 @@ spec:
           requests:
             cpu: 50m
             memory: 96Mi
-      topologySpreadConstraints:
-      - labelSelector:
-          matchLabels:
-            app: authentik-outpost
-        maxSkew: 1
-        topologyKey: kubernetes.io/hostname
-        whenUnsatisfiable: DoNotSchedule

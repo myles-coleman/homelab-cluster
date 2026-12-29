@@ -1,26 +1,16 @@
 # The forward-auth outpost gates every Authentik-protected host, including the
-# remote homepage and its tiles. Two replicas on separate nodes keep the gate
-# serving when one node is unavailable; outpost-pdb.yaml protects a rollout or drain.
-# The server and worker still run one replica each because there is not enough
-# worker memory headroom for their larger requests (see
-# docs/reference/production-tier.md); the outpost's 96Mi request fits.
+# remote homepage and its tiles. Keep it at one replica: the standalone
+# Authentik proxy outpost stores sessions in a per-pod filesystem store
+# (/dev/shm); only the embedded outpost uses PostgreSQL sessions. Two replicas
+# split the OAuth state across pods, so the login callback fails with HTTP 400
+# "invalid state". See docs/reference/production-tier.md before scaling it.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: authentik-outpost
   namespace: authentik
-  labels:
-    cowlab.org/tier: production
 spec:
-  replicas: 2
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      # Two replicas with hard hostname spread: free the outgoing replica before
-      # creating its replacement so a rollout does not need a third node's worth
-      # of memory on this tight cluster.
-      maxSurge: 0
-      maxUnavailable: 1
+  replicas: 1
   selector:
     matchLabels:
       app: authentik-outpost
@@ -28,16 +18,7 @@ spec:
     metadata:
       labels:
         app: authentik-outpost
-        cowlab.org/tier: production
     spec:
-      # Hard spread: the two replicas must land on different nodes.
-      topologySpreadConstraints:
-        - maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: DoNotSchedule
-          labelSelector:
-            matchLabels:
-              app: authentik-outpost
       containers:
         - name: proxy
           # Pinned to the server release. A floating `latest` on the component
