@@ -63,7 +63,8 @@ modpack plus curated performance, content and QoL addons. Mods are pinned by
 Modrinth version ID in `manifests/cluster/games/minecraft.yaml` under
 `MODRINTH_PROJECTS` and downloaded by itzg on startup; the matching client
 pack is the `.mrpack` kept at `~/modpacks/cobblemon-fabric-1.21.1/` (not in
-Git). `LEVEL=cobblemon` starts a fresh world in its own directory and leaves
+Git). The whitelist is pinned to `BeeBecomeBigBee` via `WHITELIST` in the same
+manifest. `LEVEL=cobblemon` starts a fresh world in its own directory and leaves
 the previous vanilla 1.21.11 `world` directory on the `minecraft` PVC untouched
 for rollback. The first start after a mod-list change downloads the pinned jars
 and can take a few minutes before Query/RCON answer.
