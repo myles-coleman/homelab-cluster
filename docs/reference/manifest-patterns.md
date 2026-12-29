@@ -7,7 +7,7 @@ There are two, and they are different pages on purpose:
 | Directory | Host | Gate | What it is |
 |---|---|---|---|
 | `manifests/cluster/homepage` | `portal.cowlab.org` | none | The LAN cluster map: discovered tiles, widgets, status |
-| `manifests/cluster/home-remote` | `home.cowlab.org` | Authentik forward auth | A launcher: four plain links, no widgets, no discovery |
+| `manifests/cluster/home-remote` | `home.cowlab.org` | Authentik forward auth | A launcher: five plain links, no widgets, no discovery |
 
 `portal` is ungated because it only resolves on the LAN and only publishes topology to people who
 are already there. `home-remote` is published through the Cloudflare Tunnel, so it is gated, and it

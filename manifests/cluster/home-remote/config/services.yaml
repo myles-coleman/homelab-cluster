@@ -1,7 +1,7 @@
-# The four apps that work from outside, and nothing else.
+# The five apps that work from outside, and nothing else.
 #
 # Order is deliberate: media first (the two things a phone is most likely opened
-# for), then chat and files.
+# for), then chat, files and the trip planner.
 #
 # Deliberately absent from every entry, and the point of this file:
 #
@@ -37,3 +37,10 @@
         icon: copyparty.svg
         href: https://copyparty.cowlab.org/
         description: File sharing
+    # Documented exception to the remote-homepage checklist (condition 3): the
+    # Authentik application stays bound to `mexico-trip`, not `homelab`. The
+    # tile only advertises the URL; clicking it still enforces that gate.
+    - Mexico Trip:
+        icon: mdi-airplane
+        href: https://mexico.cowlab.org/
+        description: Mexico trip itinerary

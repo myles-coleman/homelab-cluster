@@ -5,7 +5,7 @@ There are two Homepage instances in this cluster, and they are deliberately diff
 | Instance | Host | Audience | Gate | Tiles |
 |---|---|---|---|---|
 | `manifests/cluster/homepage` | `portal.cowlab.org` | at home, on the LAN | none | everything this cluster discovers, plus widgets |
-| `manifests/cluster/home-remote` | `home.cowlab.org` | anywhere | Authentik forward auth | four plain links, no widgets |
+| `manifests/cluster/home-remote` | `home.cowlab.org` | anywhere | Authentik forward auth | five plain links, no widgets |
 
 `portal` is a cluster map: it publishes internal hostnames, widget data and service health, and it
 is ungated because it is only reachable from the LAN. `home-remote` is a launcher: it lists the
@@ -20,7 +20,8 @@ Tiles are ordered media first — Jellyfin, Seerr — then Chat and Copyparty, b
 usually opened for the first two. Descriptions are one short phrase and do not mention sign-in;
 `useEqualHeights` on the group keeps the row even when one wraps.
 
-A new tile is four conditions. If any one cannot be met, the app does not belong on this page.
+A new tile is four conditions. If any one cannot be met, the app does not belong on this page
+(see the documented exception for Mexico Trip below).
 
 1. **The `href` is a public hostname.** It must be `https://<name>.cowlab.org/`. No
    `.svc.cluster.local`, no node IP, no tailnet address, and no bare host without a certificate.
@@ -40,6 +41,15 @@ A new tile is four conditions. If any one cannot be met, the app does not belong
 Then: edit `manifests/cluster/home-remote/config/services.yaml`, run `./scripts/render/render-dist.sh` and
 `task check`, and open a pull request. The config is a generated ConfigMap, so the pods roll by
 themselves — there is no manual restart.
+
+### Documented exception: Mexico Trip
+
+`mexico.cowlab.org` was added as a tile-only exception to condition 3, by explicit operator
+decision. Its Authentik application is bound only to the `mexico-trip` group, so household members
+in `homelab` who are not in `mexico-trip` can see the tile but the app's own forward-auth gate
+still denies them. The tile meets conditions 1, 2 and 4 and carries no widget or other data path.
+Do not widen `mexico` to `groups = ["homelab"]` to satisfy the checklist retroactively; the narrow
+scope is deliberate (see `docs/operator-guide/runbooks/mexico-trip-auth-lifecycle.md`).
 
 ## Keeping the theme
 

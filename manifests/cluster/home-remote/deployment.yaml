@@ -108,7 +108,7 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
-          # No larger than the LAN instance: this page renders four static cards
+          # No larger than the LAN instance: this page renders five static cards
           # and holds no widget state, so it needs less, not more.
           resources:
             requests:
