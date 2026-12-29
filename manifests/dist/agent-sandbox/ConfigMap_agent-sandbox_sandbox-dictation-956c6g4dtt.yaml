@@ -629,17 +629,19 @@ data:
       }
 
       location = /dictation/ {
-        alias /usr/share/nginx/html/dictation-index.html;
+        # `rewrite ... break` serves the mounted file through root; an `alias` to a
+        # file under a location ending in `/` makes nginx append index.html and 500.
+        rewrite ^ /dictation-index.html break;
         default_type text/html;
       }
 
       location = /dictation/app.js {
-        alias /usr/share/nginx/html/dictation-app.js;
+        rewrite ^ /dictation-app.js break;
         default_type text/javascript;
       }
 
       location = /dictation/app.css {
-        alias /usr/share/nginx/html/dictation-app.css;
+        rewrite ^ /dictation-app.css break;
         default_type text/css;
       }
 
@@ -704,5 +706,5 @@ data:
     </html>
 kind: ConfigMap
 metadata:
-  name: sandbox-dictation-kg2fc29km7
+  name: sandbox-dictation-956c6g4dtt
   namespace: agent-sandbox

@@ -4,7 +4,7 @@ resources:
 - ClusterRoleBinding_cluster_agent-sandbox-controller.yaml
 - ClusterRole_cluster_agent-sandbox-controller.yaml
 - ConfigMap_agent-sandbox_opencode-sandbox-config.yaml
-- ConfigMap_agent-sandbox_sandbox-dictation-kg2fc29km7.yaml
+- ConfigMap_agent-sandbox_sandbox-dictation-956c6g4dtt.yaml
 - CustomResourceDefinition_cluster_sandboxes.agents.x-k8s.io.yaml
 - Deployment_agent-sandbox-system_agent-sandbox-controller.yaml
 - Deployment_agent-sandbox_sandbox-dictation.yaml
