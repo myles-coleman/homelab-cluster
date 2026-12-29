@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The generated ConfigMap carries no namespace of its own, and kustomize matches a
+# volume reference by name *and* namespace — without this the Deployment keeps
+# pointing at the unhashed name and resolves to nothing.
+namespace: alert-relay
+resources:
+  - namespace.yaml
+  - external-secret.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+
+# Generated rather than a fixed ConfigMap so a script edit changes the pod
+# template and rolls the relay instead of leaving a stale mounted script.
+configMapGenerator:
+  - name: alert-relay-config
+    files:
+      - config/relay.py
+
+# Data-bearing objects cannot be pruned. See _prune-protection/.
+components:
+  - ../_prune-protection
+  # Strict network posture: the explicit policy above opens only SigNoz ingress,
+  # DNS, and HTTPS egress.
+  - ../_netpols/_strict

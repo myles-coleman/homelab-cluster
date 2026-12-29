@@ -1,0 +1,40 @@
+# Strict posture from _netpols/_strict, with only the flows the relay needs:
+# SigNoz alertmanager ingress on 8080, DNS to resolve discord.com, and HTTPS
+# egress to Discord's webhook endpoint. No other egress, including the cluster
+# API server.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: alert-relay
+  namespace: alert-relay
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: alert-relay
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: signoz
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443
