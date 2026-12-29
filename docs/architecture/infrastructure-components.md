@@ -85,6 +85,7 @@ See [Managing Secrets](../guides/managing-secrets.md) for usage patterns.
 - **Deployment**: Helm chart rendered into `manifests/cluster/cert-manager/helm-chart.yaml`
 - **Namespace**: `cert-manager`
 - **Sync wave**: 1
+- **Metrics**: The controller pod carries `signoz.io/scrape` annotations on port 9402 and `cert-manager` is in the `signoz-k8s-infra` Prometheus namespace allowlist, so `certmanager_certificate_*` series back the certificate-expiry and readiness alerts
 
 ## Dex
 

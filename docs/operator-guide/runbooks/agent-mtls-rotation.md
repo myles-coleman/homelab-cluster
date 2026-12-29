@@ -214,14 +214,22 @@ Three lifetimes expire on different schedules: the CA in about a year, the three
 service leaves in 30 days, and the sandbox leaf in 12 hours. A leaf that expires
 is a handshake failure, so alert before it lapses.
 
-In SigNoz → Metrics, filter
-`certmanager_certificate_expiration_timestamp_seconds{namespace=~"agent-validator|agent-publisher"}`
-and graph it as time minus now; alert when any series is under seven days. Add a
-second panel filtering
-`certmanager_certificate_expiration_timestamp_seconds{name="agent-mtls-ca"}`
-with a 30-day threshold. If cert-manager is not scraped in your tenant, use the
-logs query `k8s.namespace.name=agent-validator` filtered to `certificate`
-renewal events as the fallback and fix the scrape rather than relying on it.
+cert-manager's controller exposes
+`certmanager_certificate_expiration_timestamp_seconds` and
+`certmanager_certificate_ready_status` on port 9402. The cluster scrapes them
+from the annotated `cert-manager` controller pod (`manifests/cluster/cert-manager/kustomization.yaml`);
+`homelab-terraform/modules/signoz-alerts/alerts.tf` owns the rules:
+
+- `agent_mtls_leaf_certificate_expiring` alerts when a leaf in
+  `agent-validator` or `agent-publisher` has under 7 days remaining.
+- `agent_mtls_ca_certificate_expiring` alerts when `agent-mtls-ca` has under
+  30 days remaining.
+- `cert_manager_certificate_not_ready` alerts when any managed Certificate
+  reports Ready=False (for example a failed renewal).
+
+If cert-manager metrics stop appearing in SigNoz, check the scrape patch and
+the `cert-manager` entry in `manifests/cluster/signoz-k8s-infra/values.yaml`
+rather than relying on log fallback.
 
 The direct checks:
 
