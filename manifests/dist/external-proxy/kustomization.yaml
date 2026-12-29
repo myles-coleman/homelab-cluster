@@ -12,4 +12,5 @@ resources:
 - Namespace_cluster_external-proxy.yaml
 - NetworkPolicy_external-proxy_external-proxy.yaml
 - NetworkPolicy_external-proxy_strict-default-deny.yaml
+- PodDisruptionBudget_external-proxy_external-proxy.yaml
 - Service_external-proxy_external-proxy.yaml
