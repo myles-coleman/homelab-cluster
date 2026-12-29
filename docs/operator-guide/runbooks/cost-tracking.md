@@ -117,7 +117,10 @@ kubectl -n signoz exec chi-signoz-clickhouse-cluster-0-0-0 -c clickhouse -- \
   spend is.
 - Web search and other OpenCode hosted services are outside the Console usage
   export per its documentation.
-- The dashboard only keeps metrics for SigNoz's 30-day metric retention; the
-  writer re-fetches the last 90 days from OpenCode and the last two calendar
-  months from AWS on each run, so a long absence still backfills the
-  retention window.
+- SigNoz keeps metrics for 30 days, and its collector's `filter/drop_stale`
+  processor drops samples older than 360 h (15 days) at ingest. The first
+  exporter run therefore seeds about 15 days of daily bars; the remaining days
+  accumulate at one per day up to the 30-day retention. The calendar month
+  `cost.month_to_date.usd` / `cost.last_month.usd` gauges are computed from
+  the source APIs, not from ClickHouse history, so they are complete from the
+  first run.
