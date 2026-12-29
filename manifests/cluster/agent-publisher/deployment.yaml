@@ -87,9 +87,11 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 30
           resources:
+            # Right-sized 2026-12-28: observed 10 MiB steady state; 64 MiB
+            # keeps headroom for patch publishing bursts.
             requests:
               cpu: "50m"
-              memory: 128Mi
+              memory: 64Mi
             limits:
               cpu: "500m"
               memory: 1Gi

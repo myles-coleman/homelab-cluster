@@ -76,7 +76,7 @@ spec:
             memory: 2Gi
           requests:
             cpu: 100m
-            memory: 256Mi
+            memory: 128Mi
         volumeMounts:
         - mountPath: /materialious-data
           name: data

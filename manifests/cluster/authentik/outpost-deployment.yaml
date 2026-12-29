@@ -42,9 +42,11 @@ spec:
                   name: authentik-secrets
                   key: outpost-token
           resources:
+            # Right-sized 2026-12-28: observed 58 MiB steady state; 96 MiB
+            # keeps ~1.7x headroom.
             requests:
               cpu: 50m
-              memory: 128Mi
+              memory: 96Mi
             limits:
               cpu: 200m
               memory: 256Mi

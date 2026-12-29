@@ -30,9 +30,10 @@ spec:
           limits:
             memory: "1024Mi"
             cpu: "500m"
-          # Right-sized 2026-12-26: observed 89 MiB / <10m steady state.
+          # Right-sized 2026-12-28: observed 81 MiB steady state (89 MiB at
+          # the 2026-12-26 check); 128 MiB keeps ~1.6x headroom.
           requests:
-            memory: "256Mi"
+            memory: "128Mi"
             cpu: "50m"
         ports:
         - containerPort: 27017

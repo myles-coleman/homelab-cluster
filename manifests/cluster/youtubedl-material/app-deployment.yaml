@@ -23,6 +23,19 @@ spec:
       labels:
         app: youtubedl-material
     spec:
+      # 2026-12-28 node3 outage follow-up: prefer the 8 GiB node4. node2 was at
+      # 99% of its 4 GiB worker requests; a soft pin keeps the fallback when
+      # node4 is unavailable.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - node4
       containers:
       - name: youtubedl-material
         image: voc0der/ytdl-material@sha256:7ce087dc5d07071fac9d2e37b6f63c26a14506a3445f17fdef918b0063c02515
@@ -30,11 +43,10 @@ spec:
           limits:
             memory: "2048Mi"
             cpu: "1000m"
-          # Right-sized 2026-12-26: observed 227 MiB / <10m steady state. The
-          # old 1 GiB / 500m request filled node4's headroom after node
-          # accounting was fixed; limits are unchanged.
+          # Right-sized 2026-12-28: observed 178 MiB steady state (227 MiB at
+          # the 2026-12-26 check); 256 MiB keeps ~1.4x headroom.
           requests:
-            memory: "512Mi"
+            memory: "256Mi"
             cpu: "100m"
         env:
         - name: ytdl_mongodb_connection_string

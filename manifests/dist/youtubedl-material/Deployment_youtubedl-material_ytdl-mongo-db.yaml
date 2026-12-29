@@ -29,7 +29,7 @@ spec:
             memory: 1024Mi
           requests:
             cpu: 50m
-            memory: 256Mi
+            memory: 128Mi
         volumeMounts:
         - mountPath: /data/db
           name: mongo-data
