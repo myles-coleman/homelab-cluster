@@ -141,6 +141,10 @@ the app shell for navigations, add the shared exact-path `/sw.js` and
 Without it an expired session is hidden behind the cached shell until the
 worker is manually unregistered.
 
+The guard's `/sw.js` rule is the route's first match, and Homepage discovery
+uses that match as the tile `href`; if the route carries `gethomepage.dev/*`
+annotations, also set `gethomepage.dev/href: https://<service-name>.cowlab.org/`.
+
 ### 6. Create kustomization.yaml
 
 ```yaml

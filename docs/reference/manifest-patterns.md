@@ -109,3 +109,10 @@ When onboarding another gated app, check whether it registers a service worker
 and add the same exact-path guard rule plus its namespace to the
 `allow-service-worker-guard` ReferenceGrant if it caches the app shell for
 navigation.
+
+Homepage's Gateway API discovery derives a tile's `href` from
+`rules[0].matches[0].path.value` when `gethomepage.dev/href` is absent. Because
+the guard rule puts `/sw.js` first, a discovered route using the guard must set
+`gethomepage.dev/href: https://<host>/` or the portal tile links to `/sw.js`.
+`scripts/verify/verify-service-worker-guard.sh` enforces this for every
+annotated `httproute*.yaml`.
