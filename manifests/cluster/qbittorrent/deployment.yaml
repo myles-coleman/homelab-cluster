@@ -26,50 +26,6 @@ spec:
       # compromised app cannot read the tailscale-auth Secret.
       automountServiceAccountToken: false
       initContainers:
-      # 2026-12-28 node3 outage follow-up. qBittorrent 5.x was growing to its
-      # 1 GiB limit every ~3.5 h on this 70-torrent / 1.1 TiB library and being
-      # OOM-killed in its pod cgroup (unlimited connections/uploads plus WebUI
-      # sessions on slow NFS). Enforce bounded settings in the PVC config
-      # before the app starts. The awk patch is idempotent, replaces keys in
-      # place, and skips a fresh volume (qBittorrent's defaults are bounded);
-      # it keeps the existing inode/owner, which is why the patch is piped
-      # back instead of mv'd over the file.
-      - name: tune-config
-        image: tailscale/tailscale:stable@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
-        command:
-        - /bin/sh
-        - -c
-        - |
-          set -eu
-          conf=/config/qBittorrent/qBittorrent.conf
-          [ -f "$conf" ] || exit 0
-          tmp=$(mktemp)
-          awk '
-            BEGIN {
-              bt="Session\\MaxConnections=300\nSession\\MaxConnectionsPerTorrent=40\nSession\\MaxUploads=20\nSession\\MaxUploadsPerTorrent=4\nSession\\DiskQueueSize=33554432";
-              web="WebUI\\SessionTimeout=60\nWebUI\\SessionsCountLimit=8";
-            }
-            /^(Session\\(MaxConnections|MaxConnectionsPerTorrent|MaxUploads|MaxUploadsPerTorrent|DiskQueueSize)|WebUI\\(SessionTimeout|SessionsCountLimit))=/ { next }
-            /^\[BitTorrent\]$/ { print; print bt; hasbt=1; next }
-            /^\[WebUI\]$/ { print; print web; hasweb=1; next }
-            { print }
-            END {
-              if (!hasbt) print "\n[BitTorrent]\n" bt;
-              if (!hasweb) print "\n[WebUI]\n" web;
-            }
-          ' "$conf" > "$tmp"
-          cat "$tmp" > "$conf"
-          rm -f "$tmp"
-        resources:
-          limits:
-            memory: "32Mi"
-            cpu: "50m"
-          requests:
-            memory: "8Mi"
-            cpu: "5m"
-        volumeMounts:
-        - name: config-volume
-          mountPath: /config
       # Pod-level kill switch. Only root (tailscaled) may use the pod network
       # directly; the app (uid 1000) may reach only the tailnet interface or
       # in-cluster CIDRs. If the Tailscale sidecar dies and the exit-node route
@@ -228,10 +184,11 @@ spec:
             memory: "512Mi"
             cpu: "500m"
           # Right-sized 2026-12-28: the 2026-12-26 52 MiB sample was idle; with
-          # 70 torrents steady state is ~180-300 MiB RSS and the 1 GiB limit
-          # was being hit every ~3.5 h. The tune-config initContainer bounds
-          # connections/sessions and the limit is halved; request stays 256 MiB
-          # (matches steady state; the sidecar keeps its 64Mi/50m request).
+          # 70 torrents steady state is ~250-350 MiB RSS and the 1 GiB limit
+          # was being hit repeatedly. The connection/session limits were
+          # applied directly to qBittorrent's config PVC (not managed by an
+          # initContainer); the limit is halved and the request stays 256 MiB
+          # (the sidecar keeps its 64Mi/50m request).
           requests:
             memory: "256Mi"
             cpu: "100m"

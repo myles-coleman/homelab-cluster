@@ -170,15 +170,21 @@ The follow-up changes are split across two repositories:
   allocatable 3125 → 2625 MiB) so the scheduler accounts for the unrequested
   instance-manager. node4 stays at the default because it has physical room.
 - **homelab-cluster**:
-  - qBittorrent's config PVC is patched by a `tune-config` initContainer before
-    startup: `MaxConnections=300`, `MaxConnectionsPerTorrent=40`,
-    `MaxUploads=20`, `MaxUploadsPerTorrent=4`, `DiskQueueSize=32 MiB`,
-    `WebUI\SessionTimeout=60`, `WebUI\SessionsCountLimit=8`. Unlimited
-    connections and WebUI sessions were driving the leak-shaped RSS growth
-    (70 torrents / 1.1 TiB on slow NFS; upstream qBittorrent issues #24618 and
-    #24695). Observed RSS ~180–300 MiB and ~200 connections after the patch.
+  - qBittorrent's settings were applied directly to its config PVC (not an
+    initContainer or ConfigMap; `qBittorrent.conf` mixes in WebUI credentials
+    and session state): `MaxConnections=300`, `MaxConnectionsPerTorrent=40`,
+    `MaxUploads=20`, `MaxUploadsPerTorrent=4`, `DiskQueueSize=32 MiB`, and
+    under `[WebUI]` `SessionTimeout=60`, `SessionsCountLimit=8`. The WebUI
+    keys must be unprefixed in that section; the first attempt used
+    `WebUI\SessionTimeout`/`WebUI\SessionsCountLimit`, was ignored, and the
+    process OOM-killed again at 22:36. Unlimited connections and WebUI
+    sessions were driving the leak-shaped RSS growth (70 torrents / 1.1 TiB on
+    slow NFS; upstream qBittorrent issues #24618 and #24695). Also freed the
+    50 MiB config volume from 100% full by deleting 410 rotated log files
+    (29 MiB) and setting `FileLogger\Enabled=false`; the stale `lockfile` and
+    `ipc-socket` from the OOM kill were removed so the service could start.
     The container limit drops from 1 GiB to 512 MiB; request stays 256 MiB
-    because the old request understated steady state.
+    because the old request understated steady state, and monitor for OOM.
   - radarr and youtubedl-material get a preferred `nodeAffinity` for node4
     (soft pin, same pattern as open-webui) to move them off the 4 GiB workers.
   - measured request trims: radarr 320→256, youtubedl-material 512→256,
