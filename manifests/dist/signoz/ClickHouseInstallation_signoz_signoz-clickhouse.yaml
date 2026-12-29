@@ -233,7 +233,7 @@ spec:
             timeoutSeconds: 1
           resources:
             limits:
-              memory: 6Gi
+              memory: 3Gi
             requests:
               cpu: 800m
               memory: 1536Mi

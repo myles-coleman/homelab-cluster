@@ -14,8 +14,12 @@ clickhouse:
   # (200Mi request, no selector) ClickHouse rescheduled to node2 on 2026-12-26
   # and pushed that 4GiB worker into kubelet starvation (load 154, 79Mi
   # available, NodeStatusUnknown -> auth.cowlab.org 503). Requests are measured:
-  # 1.5-1.9GiB RSS and ~750m CPU under load; limits keep the original 6Gi
-  # ceiling. Do not lose this block again.
+  # 1.5-1.9GiB RSS and ~750m CPU under load. The limit is 3Gi (not 6Gi): on
+  # 2026-12-29 ClickHouse recovery merges grew its RSS enough to exhaust the
+  # 8GiB node4 host (MemAvailable fell to ~60MiB) and the watchdog rebooted node4
+  # twice, taking Longhorn volumes and pods with it. The 3Gi cap keeps ClickHouse
+  # inside its share so a spike kills the container, not the node. Do not lose
+  # this block again.
   nodeSelector:
     kubernetes.io/hostname: node4
   resources:
@@ -23,7 +27,7 @@ clickhouse:
       cpu: 800m
       memory: 1536Mi
     limits:
-      memory: 6Gi
+      memory: 3Gi
   # Digest pins (spec 06 task 2.0). The ClickHouse images reach the cluster
   # through a ClickHouseInstallation CR, so they live in no PodSpec and a
   # PodSpec-only scan cannot see them. The operator reads them from these

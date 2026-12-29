@@ -2541,7 +2541,7 @@ spec:
                   mountPath: /var/lib/clickhouse
               resources: 
                 limits:
-                  memory: 6Gi
+                  memory: 3Gi
                 requests:
                   cpu: 800m
                   memory: 1536Mi

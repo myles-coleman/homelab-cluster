@@ -129,7 +129,14 @@ the chart defaults (200Mi request, no nodeSelector, 20Gi claim) were live. Durin
 the rollout ClickHouse rescheduled to node2 and its 1.7-1.9GiB RSS pushed that
 4GiB worker into kubelet starvation (load 154, 79Mi available, NodeStatusUnknown,
 `auth.cowlab.org` 503). Restored the block with measured requests 1536Mi / 800m,
-the 6Gi memory ceiling, the 80Gi claim and `nodeSelector` node4.
+the memory limit, the 80Gi claim and `nodeSelector` node4.
+
+2026-12-29 follow-up: the 6Gi ClickHouse limit was still too high for the 8GiB
+node4 host. During ClickHouse recovery after the node4 reboot its merges grew
+RSS enough to drive node4 MemAvailable to ~60MiB; node4 became unresponsive and
+the hardware watchdog rebooted it twice (taking Longhorn replicas and attached
+pods down each time). The limit is now 3Gi so a ClickHouse memory spike kills
+the container instead of the host. Keep request 1536Mi and nodeSelector node4.
 
 Remaining notes:
 
