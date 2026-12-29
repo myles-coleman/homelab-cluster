@@ -70,6 +70,14 @@ See [Backup and Restore Runbook](../operator-guide/runbooks/backup-and-restore.m
 
 See [Managing Secrets](../guides/managing-secrets.md) for usage patterns.
 
+## Alert relay
+
+- **Purpose**: Translates SigNoz alert webhooks (Alertmanager JSON) into Discord messages for the `#homelab-alerts` channel
+- **Deployment**: Raw manifests in `manifests/cluster/alert-relay/`; internal-only Service, no HTTPRoute
+- **Namespace**: `alert-relay`
+- **Sync wave**: 10
+- **Key config**: SigNoz posts to `http://alert-relay.alert-relay.svc.cluster.local:8080/webhook`; the relay's Discord webhook URL comes from the Vaultwarden secure note `Homelab alerts Discord webhook` via ESO. See the [alerting runbook](../operator-guide/runbooks/alerting.md).
+
 ## cert-manager
 
 - **Purpose**: Automated TLS certificate management

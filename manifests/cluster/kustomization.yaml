@@ -69,6 +69,8 @@ resources:
 - open-webui
 - signoz
 - signoz-k8s-infra
+# Internal SigNoz alert webhook -> Discord translator for #homelab-alerts.
+- alert-relay
 # spec 14 — game workloads on the tainted games-node and the admin-only control panel.
 - games
 - games-panel
