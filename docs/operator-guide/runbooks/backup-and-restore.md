@@ -39,7 +39,8 @@ recipient is the admin key; the private key is not on `homelab`.
 
 - `backup-job` (`manifests/cluster/longhorn/recurring-job.yaml`) backs up every
   volume in the default recurring-job group daily at 02:00 local time and keeps
-  14 days. `mexico-data` opts out via its PVC labels and uses the dedicated
+  14 days. The mexico data volumes (`mexico-postgres-data` and legacy
+  `mexico-data`) opt out via their PVC labels and use the dedicated
   90-day `mexico-backup-job` (see [`mexico-trip-backup-restore.md`](mexico-trip-backup-restore.md)).
 - The Signoz ClickHouse volume (`restored-ch`, 80 GiB) is deliberately
   **excluded** from Longhorn backups. Its PVC manifest

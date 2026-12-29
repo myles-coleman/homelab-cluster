@@ -1,0 +1,84 @@
+# One-time import of the legacy SQLite database (/data/mexico.sqlite) into the
+# shared Postgres database before the app Deployment switches over. ArgoCD sync
+# waves ensure Postgres is running (wave -9) before this Job (wave -8), and the
+# Deployment update (wave -7) waits for the Job to complete.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mexico-import-sqlite
+  namespace: mexico
+  annotations:
+    argocd.argoproj.io/sync-wave: "-8"
+  labels:
+    app.kubernetes.io/name: mexico-import
+spec:
+  backoffLimit: 4
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mexico-import
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      # The legacy PVC is ReadWriteOnce. The old SQLite-backed app pod still
+      # mounts it during this wave, so schedule the importer on the same node to
+      # share the node-level attachment.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: mexico
+              topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: import
+          image: "ghcr.io/myles-coleman/mexico-trip:5298a0c076ba42c0e51ef4c0e3d1a0a1baf5d6a2@sha256:c58cf8feddbd9c12daf4c715fc1ce05316fe4718fb4f83f10fc415896ba0ea1b"
+          imagePullPolicy: IfNotPresent
+          command: ["node", "/migrate/import-sqlite.mjs"]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mexico-secrets
+                  key: postgres-password
+            - name: DATABASE_URL
+              value: "postgres://mexico:$(POSTGRES_PASSWORD)@mexico-postgres:5432/mexico"
+            - name: LEGACY_DB_PATH
+              value: /legacy/mexico.sqlite
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - name: legacy-data
+              mountPath: /legacy
+            - name: import-script
+              mountPath: /migrate
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: legacy-data
+          persistentVolumeClaim:
+            claimName: mexico-data
+        - name: import-script
+          configMap:
+            name: mexico-import-sqlite
+        - name: tmp
+          emptyDir: {}

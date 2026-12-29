@@ -1,16 +1,19 @@
-# Single-replica itinerary app. The Longhorn RWO volume must never be mounted by
-# two pods: use exact maxSurge: 0 / maxUnavailable: 1 so a rolling update stops
-# the old pod before the new one starts.
+# Two-replica itinerary app backed by shared Postgres. The hard hostname spread
+# keeps both replicas on different nodes; a PodDisruptionBudget (pdb.yaml) keeps
+# one serving during voluntary disruptions. maxSurge: 0 / maxUnavailable: 1
+# keeps rollouts within the existing per-node memory budget.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mexico
   namespace: mexico
+  annotations:
+    argocd.argoproj.io/sync-wave: "-7"
   labels:
     app.kubernetes.io/name: mexico
 spec:
   revisionHistoryLimit: 3
-  replicas: 1
+  replicas: 2
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -25,6 +28,16 @@ spec:
         app.kubernetes.io/name: mexico
     spec:
       automountServiceAccountToken: false
+      # Hard spread: the two replicas must land on different nodes. A soft rule
+      # would let both schedule on one node and recreate the single-node failure
+      # domain the second replica exists to remove.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: mexico
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
@@ -35,11 +48,10 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mexico
-          # Published arm64 image from mexico-trip commit 7391c13 (removes
-          # interactive map tab; includes city guide, Fahrenheit-only weather,
-          # and shared suggestions sheet).
+          # Published arm64 image from mexico-trip commit 5298a0c (multi-replica
+          # Postgres backend; includes the city guide and earlier fixes).
           # Public GHCR package; manifest list digest from publish-image.yml.
-          image: "ghcr.io/myles-coleman/mexico-trip:7391c13377bab45d4bda2e113c77096ec18295ed@sha256:aa772dd62b6568a5636b7000bae82968fd80903bdcf1e8564cb964b16c6d387b"
+          image: "ghcr.io/myles-coleman/mexico-trip:5298a0c076ba42c0e51ef4c0e3d1a0a1baf5d6a2@sha256:c58cf8feddbd9c12daf4c715fc1ce05316fe4718fb4f83f10fc415896ba0ea1b"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -52,12 +64,13 @@ spec:
               value: "3000"
             - name: HOST
               value: "0.0.0.0"
-            - name: DB_PATH
-              value: /data/mexico.sqlite
-            - name: SNAPSHOT_DIR
-              value: /data/snapshots
-            - name: SNAPSHOT_RETAIN
-              value: "5"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mexico-secrets
+                  key: postgres-password
+            - name: DATABASE_URL
+              value: "postgres://mexico:$(POSTGRES_PASSWORD)@mexico-postgres:5432/mexico"
             - name: ALLOWED_ORIGIN
               value: "https://mexico.cowlab.org"
             - name: AUTHENTIK_ISSUER
@@ -77,6 +90,10 @@ spec:
                   key: authentik-client-secret
             - name: WS_MAX_AGE_MS
               value: "900000"
+            - name: EVENT_POLL_MS
+              value: "500"
+            - name: PRESENCE_TTL_MS
+              value: "60000"
           startupProbe:
             httpGet:
               path: /healthz
@@ -111,13 +128,8 @@ spec:
               cpu: 500m
               memory: 384Mi
           volumeMounts:
-            - name: data
-              mountPath: /data
             - name: tmp
               mountPath: /tmp
       volumes:
-        - name: data
-          persistentVolumeClaim:
-            claimName: mexico-data
         - name: tmp
           emptyDir: {}

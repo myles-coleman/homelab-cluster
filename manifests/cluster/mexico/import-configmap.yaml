@@ -1,0 +1,133 @@
+# One-time SQLite-to-Postgres import helper used by the mexico-import-sqlite Job.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mexico-import-sqlite
+  namespace: mexico
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+data:
+  import-sqlite.mjs: |
+    import fs from 'node:fs';
+    import { createRequire } from 'node:module';
+    import path from 'node:path';
+    import { pathToFileURL } from 'node:url';
+
+    const appRoot = process.env.APP_ROOT || '/app';
+    const require = createRequire(path.join(appRoot, 'package.json'));
+    const Database = require('better-sqlite3');
+    const { openDatabase, runMigrations, MIGRATIONS_PG_DIR } = await import(
+      pathToFileURL(path.join(appRoot, 'src/lib/server/db.js')).href
+    );
+
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) throw new Error('DATABASE_URL is required');
+    const legacyPath = process.env.LEGACY_DB_PATH || '/legacy/mexico.sqlite';
+    const tables = [
+      'trip_settings',
+      'stay',
+      'items',
+      'ideas',
+      'processed_ops',
+      'activity',
+      'budget_settings',
+      'budget_entries',
+      'packing_items',
+      'seed_state',
+      'feedback'
+    ];
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function connectAndMigrate() {
+      let lastError;
+      for (let attempt = 1; attempt <= 30; attempt += 1) {
+        const db = openDatabase(databaseUrl);
+        try {
+          await runMigrations(db, {
+            migrationsDir: MIGRATIONS_PG_DIR,
+            snapshotDir: null,
+            snapshotRetain: 0
+          });
+          return db;
+        } catch (error) {
+          lastError = error;
+          db.close();
+          console.error(`postgres connect/migrate attempt ${attempt} failed: ${error.message}`);
+          await sleep(2000);
+        }
+      }
+      throw lastError;
+    }
+
+    if (!fs.existsSync(legacyPath)) {
+      throw new Error(`legacy SQLite database not found at ${legacyPath}`);
+    }
+
+    const pg = await connectAndMigrate();
+    let existingRows = 0;
+    for (const table of tables) {
+      try {
+        existingRows += Number(pg.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()?.n || 0);
+      } catch {
+        // A just-created schema has all tables; missing is treated as zero rows.
+      }
+    }
+    if (existingRows > 0) {
+      console.log(`destination already populated (${existingRows} rows); skipping SQLite import`);
+      pg.close();
+      process.exit(0);
+    }
+
+    const sqlite = new Database(legacyPath, { readonly: true, fileMustExist: true });
+    const snapshot = {};
+    try {
+      sqlite.exec('BEGIN');
+      for (const table of tables) {
+        const columns = sqlite
+          .prepare(`PRAGMA table_info(${table})`)
+          .all()
+          .map((column) => column.name);
+        const rows = columns.length ? sqlite.prepare(`SELECT * FROM ${table}`).all() : [];
+        snapshot[table] = { columns, rows };
+      }
+      sqlite.exec('COMMIT');
+    } finally {
+      sqlite.close();
+    }
+
+    pg.exec('BEGIN IMMEDIATE');
+    try {
+      for (const table of tables) {
+        pg.exec(`TRUNCATE TABLE ${table} RESTART IDENTITY`);
+      }
+      let total = 0;
+      for (const table of tables) {
+        const { columns, rows } = snapshot[table];
+        if (!columns.length || !rows.length) continue;
+        const columnList = columns.map((column) => `"${column}"`).join(', ');
+        const insert = pg.prepare(
+          `INSERT INTO ${table} (${columnList}) VALUES (${columns.map(() => '?').join(', ')})`
+        );
+        for (const row of rows) {
+          insert.run(columns.map((column) => (row[column] === undefined ? null : row[column])));
+          total += 1;
+        }
+      }
+      pg.exec(
+        "SELECT setval(pg_get_serial_sequence('activity', 'id'), COALESCE((SELECT MAX(id) FROM activity), 1), true)"
+      );
+      pg.exec('COMMIT');
+      console.log(`imported ${total} rows from ${legacyPath} into Postgres`);
+    } catch (error) {
+      try {
+        pg.exec('ROLLBACK');
+      } catch {
+        // Preserve the original import error.
+      }
+      pg.close();
+      throw error;
+    }
+    pg.close();

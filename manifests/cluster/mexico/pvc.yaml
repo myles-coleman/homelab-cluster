@@ -5,6 +5,8 @@ metadata:
   namespace: mexico
   labels:
     app.kubernetes.io/name: mexico
+    # Legacy SQLite volume retained as the migration/rollback source after the
+    # Postgres cutover; the app Deployment no longer mounts it.
     # Selected by the dedicated Longhorn recurring job (retain 90 days, covering
     # trip end plus at least 30 days). The default shared backup-job only keeps
     # 14 days, which is too short for this trip's recovery window.

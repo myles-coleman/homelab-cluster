@@ -1,0 +1,15 @@
+# Keep one mexico-trip replica serving during voluntary disruption (node drain,
+# upgrade). With two replicas on separate nodes, one drain no longer takes the
+# trip planner offline.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mexico
+  namespace: mexico
+  annotations:
+    argocd.argoproj.io/sync-wave: "-7"
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mexico

@@ -4,7 +4,13 @@ namespace: mexico
 resources:
   - namespace.yaml
   - pvc.yaml
+  - postgres-pvc.yaml
+  - postgres-deployment.yaml
+  - postgres-service.yaml
+  - import-configmap.yaml
+  - import-job.yaml
   - deployment.yaml
+  - pdb.yaml
   - service.yaml
   - external-secret.yaml
   - middleware-authentik.yaml
