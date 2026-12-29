@@ -4,7 +4,7 @@ metadata:
   name: sportarr
   namespace: sportarr
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: sportarr

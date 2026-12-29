@@ -17,13 +17,11 @@ This catalog lists all services defined in `manifests/cluster/`. The **source of
 | argocd | argocd | 90 | argocd.cowlab.org (LAN), argocd-webhook.cowlab.org (GitHub webhook) | No | Helm | GitOps controller; manages its own install from `manifests/dist/argocd` (Terraform only seeds a cold cluster); GitHub push webhook triggers immediate refresh |
 | sonarr | sonarr | 10 | sonarr.cowlab.org | Yes | Raw | TV show management and download automation |
 | radarr | radarr | 10 | radarr.cowlab.org | Yes | Raw | Movie management and download automation |
-| lidarr | lidarr | 10 | lidarr.cowlab.org | Yes | Raw | Music management and download automation |
 | prowlarr | prowlarr | 10 | prowlarr.cowlab.org | Yes | Raw | Indexer manager for *arr applications |
 | seerr | jellyseerr | 10 | seerr.cowlab.org | Yes | Raw | Media requests for Jellyfin/Plex/Emby (formerly Jellyseerr; directory and namespace keep the old name) |
 | discord-bot | discord-bot | 10 | — | No | Raw | Custom Discord bot |
 | qbittorrent | qbittorrent | 10 | qbittorrent.cowlab.org | Yes | Raw | BitTorrent client |
 | openbooks | openbooks | 10 | openbooks.cowlab.org | Yes | Raw | eBook search and download |
-| calibre-web | calibre | 10 | calibre.cowlab.org | Yes | Raw | eBook library management and reader |
 | youtubedl-material | youtubedl-material | 10 | ytdl.cowlab.org | Yes | Raw | YouTube video downloader with web UI |
 | homepage | homepage | 10 | portal.cowlab.org | No | Raw | Dashboard/homepage for cluster services (LAN only, ungated) |
 | home-remote | home-remote | 10 | home.cowlab.org | No | Raw | Gated household launcher for the five remotely reachable apps; no widgets |
@@ -38,6 +36,27 @@ This catalog lists all services defined in `manifests/cluster/`. The **source of
 | sandbox-telemetry | sandbox-telemetry | 10 | — | No | Raw | Pull-based sandbox pod/guest metrics and Strata `/metrics` for SigNoz |
 | games | games | 10 | NodePorts 30211/udp, 30469/tcp | Yes | Raw | Palworld and Minecraft Java StatefulSets on tainted `games-node`; fresh `local-path-retain` worlds; internal REST/RCON/Query services |
 | games-panel | games-panel | 10 | games.cowlab.org (Authentik `games-admins`) | No | Raw | Admin-only panel for game status, logs/metrics, lifecycle and EC2 proxy control |
+
+## Temporarily paused services
+
+These services remain enabled in `manifests/cluster/kustomization.yaml` so their ArgoCD
+Application, Namespace, storage and data stay intact, but their Deployments are set to
+`replicas: 0` and their `httproute.yaml` is commented out in the service kustomization
+(no public route and no Homepage tile). To restore one, set its Deployment back to
+`replicas: 1`, uncomment `httproute.yaml`, and re-render `manifests/dist/` with
+`./scripts/render/render-dist.sh`.
+
+Do **not** comment a service out of `manifests/cluster/kustomization.yaml` to pause it.
+`scripts/render/generate-apps.sh` removes the service's ArgoCD Application, and its
+`resources-finalizer` cascade-deletes the namespace and its PersistentVolumeClaims/Volumes.
+`Prune=false` only protects against sync-time pruning, not Application deletion.
+
+| Service | Namespace | Paused | Notes |
+|---------|-----------|--------|-------|
+| lidarr | lidarr | 2026-12-29 | Music management and download automation; data and config retained |
+| sportarr | sportarr | 2026-12-29 | Sports event collection manager; data and config retained |
+| calibre-web | calibre | 2026-12-29 | eBook library management and reader; data and config retained |
+| youtube-proxy | youtube-proxy | 2026-12-29 | Materialious YouTube frontend; data, secret and config retained |
 
 ## Production tier
 

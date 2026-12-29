@@ -4,7 +4,9 @@ metadata:
   name: lidarr
   namespace: lidarr
 spec:
-  replicas: 1
+  # Temporarily paused 2026-12-29; restore to 1 and uncomment httproute.yaml in
+  # kustomization.yaml to bring the app back.
+  replicas: 0
   selector:
     matchLabels:
       app: lidarr
