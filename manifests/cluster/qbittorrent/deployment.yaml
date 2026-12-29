@@ -196,13 +196,15 @@ spec:
           limits:
             memory: "1Gi"
             cpu: "500m"
-          # Right-sized 2026-12-28, revisited 2026-12-29: with active downloads
-          # the 768Mi limit still OOM-killed the container every 4-6 min; while
-          # the NFS sync export lagged behind incoming pieces, anon RSS spiked
-          # from ~200 MiB to >650 MiB and memory.current sat at the limit.
-          # `Session\GlobalDLSpeedLimit=32768` KiB/s on the config PVC keeps
-          # anon at ~180-270 MiB, but 768Mi left little margin; 1Gi restores
-          # headroom. Request stays 256 MiB (sidecar keeps its 64Mi/50m).
+          # Right-sized 2026-12-28, revisited 2026-12-29: 768Mi OOM-killed the
+          # container every 4-6 min during active downloads. Capping
+          # `Session\GlobalDLSpeedLimit=32768` KiB/s on the config PVC did not
+          # stop the heap growth. The cause was libtorrent's default mmap disk
+          # IO on NFS; `Session\DiskIOType=SimplePreadPwrite` (upstream
+          # qBittorrent #24618 workaround) stabilized anon at ~200 MiB for 8+
+          # min. Both keys live on the config PVC (manual, mixed with
+          # credentials/session state). 1Gi leaves headroom for bursts;
+          # request stays 256 MiB (sidecar keeps its 64Mi/50m).
           requests:
             memory: "256Mi"
             cpu: "100m"
