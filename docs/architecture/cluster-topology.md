@@ -174,7 +174,7 @@ The follow-up changes are split across two repositories:
     initContainer or ConfigMap; `qBittorrent.conf` mixes in WebUI credentials
     and session state): `MaxConnections=300`, `MaxConnectionsPerTorrent=40`,
     `MaxUploads=20`, `MaxUploadsPerTorrent=4`, `DiskQueueSize=32 MiB`, and
-    under `[WebUI]` `SessionTimeout=60`, `SessionsCountLimit=8`. The WebUI
+    under `[WebUI]` `SessionTimeout=60`, `SessionsCountLimit=3`. The WebUI
     keys must be unprefixed in that section; the first attempt used
     `WebUI\SessionTimeout`/`WebUI\SessionsCountLimit`, was ignored, and the
     process OOM-killed again at 22:36. Unlimited connections and WebUI
@@ -183,8 +183,13 @@ The follow-up changes are split across two repositories:
     50 MiB config volume from 100% full by deleting 410 rotated log files
     (29 MiB) and setting `FileLogger\Enabled=false`; the stale `lockfile` and
     `ipc-socket` from the OOM kill were removed so the service could start.
-    The container limit drops from 1 GiB to 512 MiB; request stays 256 MiB
-    because the old request understated steady state, and monitor for OOM.
+    An 8-session cap still let anon reach ~450 MiB; the 512 MiB container limit
+    (first merged pass) then OOM-killed the container on node4 at 23:08 and
+    kept the cgroup at its max (`memory.events max` climbing in thousands) on
+    NFS page cache. Lowering `SessionsCountLimit` to 3 dropped anon RSS to
+    ~130–140 MiB; the container limit is 768 MiB, request stays 256 MiB
+    because the old request understated non-reclaimable memory. qBittorrent
+    was rescheduled to node4 during the ArgoCD rollout.
   - radarr and youtubedl-material get a preferred `nodeAffinity` for node4
     (soft pin, same pattern as open-webui) to move them off the 4 GiB workers.
   - measured request trims: radarr 320→256, youtubedl-material 512→256,
