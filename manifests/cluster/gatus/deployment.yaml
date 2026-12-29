@@ -38,6 +38,11 @@ spec:
               value: /config/config.yaml
             - name: TZ
               value: America/Los_Angeles
+            - name: DISCORD_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: gatus-webhook
+                  key: discord-webhook-url
           ports:
             - name: http
               containerPort: 8080

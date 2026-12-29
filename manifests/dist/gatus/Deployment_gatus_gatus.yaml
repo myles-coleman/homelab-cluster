@@ -25,6 +25,11 @@ spec:
           value: /config/config.yaml
         - name: TZ
           value: America/Los_Angeles
+        - name: DISCORD_WEBHOOK_URL
+          valueFrom:
+            secretKeyRef:
+              key: discord-webhook-url
+              name: gatus-webhook
         image: ghcr.io/twin/gatus:stable@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
         imagePullPolicy: IfNotPresent
         livenessProbe:
@@ -65,7 +70,7 @@ spec:
         fsGroup: 1000
       volumes:
       - configMap:
-          name: gatus-config-6tmc67f7mb
+          name: gatus-config-dgmb8ddkgk
         name: config
       - name: data
         persistentVolumeClaim:

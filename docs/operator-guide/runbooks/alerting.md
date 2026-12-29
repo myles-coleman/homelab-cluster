@@ -10,6 +10,7 @@ Operator guide for the two outbound alert paths into Discord. Both post to the
 |--------|------|---------|
 | ArgoCD notifications controller | controller → Discord webhook directly | Application health `Degraded`, or sync phase `Error`/`Failed` |
 | SigNoz alertmanager | SigNoz → `alert-relay` Service → Discord webhook | The rules in `homelab-terraform/modules/signoz-alerts` and `modules/signoz-dashboards/homelab-overview` |
+| Gatus | Gatus → Discord webhook directly | External/public endpoint failures and certificate expiry, with 3-failure threshold and resolution notice |
 
 SigNoz has no native Discord notification channel. Its generic webhook channel
 sends the Prometheus Alertmanager JSON body, which Discord rejects, so the
@@ -26,6 +27,7 @@ Vaultwarden secure note `Homelab alerts Discord webhook`, item UUID
 
 - `argocd-notifications-webhook` in namespace `argocd`, for the notifications controller
 - `alert-relay-webhook` in namespace `alert-relay`, for the relay
+- `gatus-webhook` in namespace `gatus`, for the uptime/certificate checker
 
 The SigNoz side references the relay by its in-cluster URL, not by the Discord
 webhook:
@@ -38,6 +40,7 @@ webhook:
 3. Wait for ESO to refresh its Secrets (default refresh is 1h), then restart the consumers so they re-read them:
    - `kubectl -n argocd rollout restart deployment/argocd-notifications-controller`
    - `kubectl -n alert-relay rollout restart deployment/alert-relay`
+   - `kubectl -n gatus rollout restart deployment/gatus`
 4. Confirm the next alert arrives in `#homelab-alerts`.
 
 ## Verify the relay
@@ -82,3 +85,16 @@ Longhorn storage metrics (`longhorn_volume_robustness`,
 exports the volumes attached on its node, so all four DaemonSet pods must stay
 annotated and `longhorn-system` must stay in the Prometheus namespace allowlist
 in `manifests/cluster/signoz-k8s-infra/values.yaml`.
+
+## Gatus checks
+
+The monitor list is `manifests/cluster/gatus/config/config.yaml` and rolls the
+Gatus pod whenever it changes. Gatus posts directly to the same Discord webhook;
+its secret is `gatus-webhook` in the `gatus` namespace, synced from the same
+Vaultwarden note as the other consumers. `alerting.discord.default-alert`
+applies to every endpoint with `alerts: - type: discord`: three consecutive
+failures trigger, two consecutive successes resolve, and both states post.
+
+PiKVM is probed at `/api/auth/check` and expects `401`: its root path returns
+`500` from inside the cluster through Nginx Proxy Manager, while the kvmd API
+returning a normal authentication challenge proves the service is up.
