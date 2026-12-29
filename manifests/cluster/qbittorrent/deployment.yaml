@@ -25,6 +25,19 @@ spec:
       # Neither container talks to the Kubernetes API. Drop the token so a
       # compromised app cannot read the tailscale-auth Secret.
       automountServiceAccountToken: false
+      # Prefer the 8 GiB worker. On 2026-12-29 the pod was OOM-killed on node1
+      # and then evicted from node3 under node memory pressure (available <
+      # 300 MiB). Soft pin so it can still fall back if node4 is unavailable.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - node4
       initContainers:
       # Pod-level kill switch. Only root (tailscaled) may use the pod network
       # directly; the app (uid 1000) may reach only the tailnet interface or
@@ -181,15 +194,15 @@ spec:
           value: "1000"
         resources:
           limits:
-            memory: "768Mi"
+            memory: "1Gi"
             cpu: "500m"
-          # Right-sized 2026-12-28: the 2026-12-26 52 MiB sample was idle; with
-          # 70 torrents, capped connections and `SessionsCountLimit=3` on the
-          # config PVC, anon RSS settles ~130-140 MiB, but NFS page cache keeps
-          # cgroup usage around 400-500 MiB. A 512Mi limit caused constant
-          # cgroup max events and OOM-killed the container on node4; 768Mi
-          # leaves page-cache headroom while still below the old 1 GiB limit.
-          # Request stays 256 MiB (sidecar keeps its 64Mi/50m request).
+          # Right-sized 2026-12-28, revisited 2026-12-29: with active downloads
+          # the 768Mi limit still OOM-killed the container every 4-6 min; while
+          # the NFS sync export lagged behind incoming pieces, anon RSS spiked
+          # from ~200 MiB to >650 MiB and memory.current sat at the limit.
+          # `Session\GlobalDLSpeedLimit=32768` KiB/s on the config PVC keeps
+          # anon at ~180-270 MiB, but 768Mi left little margin; 1Gi restores
+          # headroom. Request stays 256 MiB (sidecar keeps its 64Mi/50m).
           requests:
             memory: "256Mi"
             cpu: "100m"
