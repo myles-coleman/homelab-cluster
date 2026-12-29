@@ -83,10 +83,10 @@ spec:
           timeoutSeconds: 5
           failureThreshold: 5
         resources:
-          # Right-sized 2026-12-26: observed 65 MiB / <10m idle. The 2Gi limit
-          # still covers concurrent streams; the request is for scheduling.
+          # Right-sized 2026-12-28: observed 50-65 MiB steady state; 128 MiB
+          # keeps ~2x headroom. The 2Gi limit still covers concurrent streams.
           requests:
-            memory: "256Mi"
+            memory: "128Mi"
             cpu: "100m"
           limits:
             # Video is proxied server-side, so memory tracks concurrent streams,

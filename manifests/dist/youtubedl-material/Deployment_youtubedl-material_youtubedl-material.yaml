@@ -18,6 +18,16 @@ spec:
       labels:
         app: youtubedl-material
     spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - node4
+            weight: 100
       containers:
       - env:
         - name: ytdl_mongodb_connection_string
@@ -38,7 +48,7 @@ spec:
             memory: 2048Mi
           requests:
             cpu: 100m
-            memory: 512Mi
+            memory: 256Mi
         volumeMounts:
         - mountPath: /app/appdata
           name: appdata

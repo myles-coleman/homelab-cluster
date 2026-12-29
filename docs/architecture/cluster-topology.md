@@ -18,15 +18,19 @@ The workers are not identical. Only one has room:
 | Node | Physical RAM | Allocatable (after kube/system reserved + eviction threshold) |
 |------|--------------|----------------------------------------------------------------|
 | node0 | 4 GiB (4030 MiB) | 4025 MiB — no reservations are set on the control plane |
-| node1 | 4 GiB | 3125 MiB |
-| node2 | 4 GiB | 3131 MiB |
-| node3 | 4 GiB | 3125 MiB |
+| node1 | 4 GiB | 2625 MiB |
+| node2 | 4 GiB | 2631 MiB |
+| node3 | 4 GiB | 2625 MiB |
 | node4 | 8 GiB | 7132 MiB |
 | sandbox-node | 5 GiB | 4019 MiB |
 
 `kubeReserved=300Mi` + `systemReserved=300Mi` + `eviction-hard=memory.available<300Mi`
-are set by the `k3s-agent` aspect in the [nixos](https://github.com/myles-coleman/nixos)
-repo. On a 4 GiB Pi that leaves ~76% of physical RAM schedulable.
+are the `k3s-agent` defaults in the [nixos](https://github.com/myles-coleman/nixos)
+repo. On 2026-12-28 the three 4 GiB Longhorn workers (node1–node3) override
+`systemReserved` to 800Mi to withhold another 500 MiB for Longhorn's
+instance-manager, which has no memory request (440–656 MiB observed per worker).
+node4 keeps the default because it has 8 GiB and physical headroom. On a 4 GiB
+worker this leaves ~65% of physical RAM schedulable (2625 MiB).
 
 **Every pod must declare a memory request.** A pod without one is invisible to
 the scheduler: it can be placed on a 3125 MiB node that already carries 2.9 GiB
@@ -146,6 +150,57 @@ inserts/merges because ClickHouse's steady RSS is already 1.5-1.9GiB; 2.5GiB
 leaves room while staying below the 3.45GiB that stalled the node. Never size
 ClickHouse against all 8GiB of node4: only 7132Mi is allocatable and the
 co-located pods need ~3GiB.
+
+### 2026-12-28 node3 outage and headroom rebalance
+
+node3 went NotReady at 22:02 after kubelet had been starved of memory and CPU:
+requests were back at 99% (3124 of 3125 MiB allocatable) and two workloads were
+far over their requests — qBittorrent (256 MiB request, ~560 MiB–1 GiB actual;
+its pod cgroup OOM-killed `qbittorrent-nox` every ~3.5 h) and Longhorn
+instance-manager (0 request, 427–656 MiB actual on each worker). Longhorn
+replica rebuilds after the earlier node4 stall added load; kubelet again
+starved before MemoryPressure eviction could run (`PLEG was last seen active
+5m58s ago`), the node was marked NotReady/NodeStatusUnknown, 19 pods were
+evicted, and Longhorn marked node3's volumes/replicas unknown until detach.
+It recovered at 22:07:35 with the same Boot ID (no reboot/watchdog).
+
+The follow-up changes are split across two repositories:
+
+- **nixos**: node1–node3 `k3sAgent.systemReserved` → `memory=800Mi` (+500 MiB;
+  allocatable 3125 → 2625 MiB) so the scheduler accounts for the unrequested
+  instance-manager. node4 stays at the default because it has physical room.
+- **homelab-cluster**:
+  - qBittorrent's settings were applied directly to its config PVC (not an
+    initContainer or ConfigMap; `qBittorrent.conf` mixes in WebUI credentials
+    and session state): `MaxConnections=300`, `MaxConnectionsPerTorrent=40`,
+    `MaxUploads=20`, `MaxUploadsPerTorrent=4`, `DiskQueueSize=32 MiB`, and
+    under `[WebUI]` `SessionTimeout=60`, `SessionsCountLimit=8`. The WebUI
+    keys must be unprefixed in that section; the first attempt used
+    `WebUI\SessionTimeout`/`WebUI\SessionsCountLimit`, was ignored, and the
+    process OOM-killed again at 22:36. Unlimited connections and WebUI
+    sessions were driving the leak-shaped RSS growth (70 torrents / 1.1 TiB on
+    slow NFS; upstream qBittorrent issues #24618 and #24695). Also freed the
+    50 MiB config volume from 100% full by deleting 410 rotated log files
+    (29 MiB) and setting `FileLogger\Enabled=false`; the stale `lockfile` and
+    `ipc-socket` from the OOM kill were removed so the service could start.
+    The container limit drops from 1 GiB to 512 MiB; request stays 256 MiB
+    because the old request understated steady state, and monitor for OOM.
+  - radarr and youtubedl-material get a preferred `nodeAffinity` for node4
+    (soft pin, same pattern as open-webui) to move them off the 4 GiB workers.
+  - measured request trims: radarr 320→256, youtubedl-material 512→256,
+    ytdl-mongo-db 256→128, sonarr/sportarr/jellyseerr 320→256,
+    youtube-proxy 256→128, authentik-outpost 128→96, mexico-postgres 128→96,
+    games-panel 64→32, agent-publisher 128→64. After the moves and trims the
+    request totals are about node1 2484, node2 2504, node3 2080, node4 6772 MiB
+    against allocatable 2625/2631/2625/7132 MiB (~141/121/545/360 MiB headroom).
+  - SigNoz rules `node_not_ready` and `node_memory_pressure` already exist in
+    `homelab-terraform/modules/signoz-alerts`; the relay received webhook
+    deliveries during the outage window, so no new rule was added.
+- Longhorn: `pvc-bd650a22` (signoz zookeeper) rebuilt healthy; the stale
+  detached `pvc-9d566664` (8.6 GiB) disappeared from Longhorn's volume list
+  during recovery; `pvc-9520eb39` (mexico-data, detached) remains
+  detached/unknown, and stale stopped replica records on node3 are left for
+  Longhorn's controller to reap.
 
 Remaining notes:
 

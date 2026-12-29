@@ -23,6 +23,19 @@ spec:
       labels:
         app: radarr
     spec:
+      # 2026-12-28 node3 outage follow-up: prefer the 8 GiB node4. node1 was at
+      # 99% of its 4 GiB worker requests; a soft pin keeps the fallback when
+      # node4 is unavailable.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - node4
       containers:
       - name: radarr
         image: lscr.io/linuxserver/radarr:version-7.0.3.10918@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7
@@ -30,9 +43,10 @@ spec:
           limits:
             memory: "1024Mi"
             cpu: "500m"
-          # Right-sized 2026-12-26: observed 282 MiB / <10m steady state.
+          # Right-sized 2026-12-28: observed 179 MiB steady state (282 MiB at
+          # the 2026-12-26 check); 256 MiB keeps ~1.4x headroom.
           requests:
-            memory: "320Mi"
+            memory: "256Mi"
             cpu: "50m"
         env:
         - name: TZ

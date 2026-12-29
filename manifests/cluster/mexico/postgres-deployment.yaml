@@ -109,9 +109,11 @@ spec:
             capabilities:
               drop: ["ALL"]
           resources:
+            # Right-sized 2026-12-28: observed 46 MiB steady state; 96 MiB
+            # keeps ~2x headroom.
             requests:
               cpu: 50m
-              memory: 128Mi
+              memory: 96Mi
             limits:
               cpu: 500m
               memory: 512Mi

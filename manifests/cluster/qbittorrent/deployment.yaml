@@ -181,10 +181,14 @@ spec:
           value: "1000"
         resources:
           limits:
-            memory: "1Gi"
+            memory: "512Mi"
             cpu: "500m"
-          # Right-sized 2026-12-26: pod (main + tailscale) observed 52 MiB /
-          # ~40m steady state; the sidecar keeps its 64Mi/50m request.
+          # Right-sized 2026-12-28: the 2026-12-26 52 MiB sample was idle; with
+          # 70 torrents steady state is ~250-350 MiB RSS and the 1 GiB limit
+          # was being hit repeatedly. The connection/session limits were
+          # applied directly to qBittorrent's config PVC (not managed by an
+          # initContainer); the limit is halved and the request stays 256 MiB
+          # (the sidecar keeps its 64Mi/50m request).
           requests:
             memory: "256Mi"
             cpu: "100m"

@@ -143,9 +143,11 @@ spec:
             capabilities:
               drop: ["ALL"]
           resources:
+            # Right-sized 2026-12-28: observed 9 MiB steady state; 32 MiB
+            # keeps headroom for probe/burst activity.
             requests:
               cpu: 25m
-              memory: 64Mi
+              memory: 32Mi
             limits:
               cpu: 300m
               memory: 192Mi
