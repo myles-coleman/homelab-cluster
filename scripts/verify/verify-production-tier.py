@@ -35,7 +35,6 @@ LABEL_VALUE = "production"
 # docs/reference/production-tier.md and are not labelled. Do not add a label
 # or this entry without the replicas, spread, PDB, and alert coverage.
 EXPECTED_PRODUCTION = {
-    ("authentik", "authentik-outpost"),
     ("external-proxy", "external-proxy"),
     ("home-remote", "home-remote"),
     ("mexico", "mexico"),

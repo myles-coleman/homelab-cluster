@@ -48,10 +48,10 @@ and coverage from the SigNoz production availability alert. See
 the current labelled set, and the stateful/off-cluster blockers.
 
 Currently labelled: `home-remote/home-remote`, `external-proxy/external-proxy`,
-`mexico/mexico`, and `authentik/authentik-outpost`. The remaining remote-page
-apps (`seerr`, `open-webui`, `copyparty`) and the Authentik
-server/worker/postgres are production-intended but blocked on storage, secret,
-database, or memory prerequisites.
+and `mexico/mexico`. The remaining remote-page apps (`seerr`, `open-webui`,
+`copyparty`), the Authentik outpost (standalone session store is per-pod), and
+the Authentik server/worker/postgres are production-intended but blocked on
+storage, secret, session-store, database, or memory prerequisites.
 
 ## Disabled Services
 
