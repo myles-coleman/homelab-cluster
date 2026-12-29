@@ -90,6 +90,7 @@ data:
             - namespaces:
                 names:
                 - node-exporter
+                - longhorn-system
               role: pod
             relabel_configs:
             - action: keep

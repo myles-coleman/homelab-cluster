@@ -16,6 +16,10 @@ spec:
       app: longhorn-manager
   template:
     metadata:
+      annotations:
+        signoz.io/path: /metrics
+        signoz.io/port: "9500"
+        signoz.io/scrape: "true"
       labels:
         app: longhorn-manager
         app.kubernetes.io/instance: longhorn
