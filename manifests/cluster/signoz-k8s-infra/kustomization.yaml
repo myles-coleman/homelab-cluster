@@ -5,6 +5,17 @@ resources:
   - namespace.yaml
   - helm-chart.yaml
   - agent-heartbeat-cronjob.yaml
+  - cost-exporter-cronjob.yaml
+  - cost-exporter-external-secret.yaml
+  - cost-exporter-networkpolicy.yaml
+
+# The exporter script is mounted from a content-hashed ConfigMap, so editing
+# cost-exporter.py changes the generated name and the next CronJob pod mounts
+# the new script. The CronJob's volume reference is rewritten by kustomize.
+configMapGenerator:
+  - name: cost-exporter-script
+    files:
+      - cost-exporter.py
 
 patches:
   # The chart hardcodes `docker.io/busybox:1.35` in its Helm test-hook Pods, and

@@ -90,6 +90,7 @@ task tools       # compare local kustomize/helm versions with tools.env
 - The agent broker's **source** is `myles-coleman/agent-security`; this repository owns its
   manifests, digest pins, and live verification (`./scripts/verify/verify-agent-broker.sh`).
 - CA and GitHub App key rotation: [runbook](docs/operator-guide/runbooks/agent-mtls-rotation.md), [encryption record](docs/operator-guide/runbooks/agent-secret-encryption.md); rotate on the 90-day cadence or on suspected exposure.
+- Cost tracking (SigNoz Costs dashboard feed + Vaultwarden `Cost exporter` item): [runbook](docs/operator-guide/runbooks/cost-tracking.md).
 - Sandbox workspace seeding: [runbook](docs/operator-guide/runbooks/sandbox-workspace-seed.md).
 - Sandbox hosted model (`opencode-go/deepseek-v4.1-flash`) key and egress: [runbook](docs/operator-guide/runbooks/sandbox-opencode-go.md).
 - Game panel and game servers (spec 14): operations [runbook](docs/operator-guide/runbooks/game-panel.md), credential rotation [runbook](docs/operator-guide/runbooks/game-panel-credentials.md). The panel is the only writer of `games` StatefulSet replicas; `games/games-runtime` is outside Git and never belongs in `manifests/cluster/`.
