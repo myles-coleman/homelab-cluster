@@ -40,6 +40,21 @@ do
   pass "$route routes worker scripts to the guard"
 done
 
+# Homepage's Gateway API discovery constructs a discovered tile's href from
+# rules[0].matches[0].path.value. A guard route puts the exact /sw.js match
+# first, so a discovered route that also uses the guard must pin
+# gethomepage.dev/href explicitly or the portal tile opens /sw.js instead of
+# the app root.
+while IFS= read -r route; do
+  grep -q 'gethomepage.dev/enabled:' "$route" || continue
+  grep -q 'value: /sw.js' "$route" || continue
+  host="$(awk '/^  hostnames:/{getline; gsub(/^[[:space:]]*- /,"",$0); gsub(/"/,"",$0); print; exit}' "$route")"
+  [ -n "$host" ] || fail "$route has no hostnames entry"
+  grep -qF "gethomepage.dev/href: https://${host}/" "$route" \
+    || fail "$route is Homepage-discovered with /sw.js first; pin gethomepage.dev/href: https://${host}/"
+  pass "$route pins its Homepage href to https://${host}/"
+done < <(find manifests/cluster -maxdepth 2 -type f -name 'httproute*.yaml' | sort)
+
 # The offline PWA exception must not be overridden by the guard routes.
 if grep -q 'value: /sw.js\|value: /service-worker.js' manifests/cluster/mexico/httproute.yaml; then
   fail "mexico must keep its own offline auth-aware service worker"
