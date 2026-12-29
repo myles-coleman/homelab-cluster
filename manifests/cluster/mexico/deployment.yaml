@@ -35,11 +35,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mexico
-          # Published arm64 image from mexico-trip commit ce2d92b (PR #12:
-          # hosts’ city guide tab; PR #13: Fahrenheit-only weather; PR #14:
-          # shared suggestions sheet with mobile dictation).
+          # Published arm64 image from mexico-trip commit 7391c13 (removes
+          # interactive map tab; includes city guide, Fahrenheit-only weather,
+          # and shared suggestions sheet).
           # Public GHCR package; manifest list digest from publish-image.yml.
-          image: "ghcr.io/myles-coleman/mexico-trip:ce2d92b9ad6086b6e8828317138e315aeda24125@sha256:22f64e05a19da5d5b1966642378e612d940b61ed0b56249c2055aa51da0926d1"
+          image: "ghcr.io/myles-coleman/mexico-trip:7391c13377bab45d4bda2e113c77096ec18295ed@sha256:aa772dd62b6568a5636b7000bae82968fd80903bdcf1e8564cb964b16c6d387b"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
