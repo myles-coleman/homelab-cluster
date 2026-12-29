@@ -17,6 +17,11 @@ patches:
   # cloudflare-tunnel-remote 0.1.2 accepts `resources` in values.yaml but its
   # Deployment template never renders it, so the pod shipped with no requests.
   # Observed 23 MiB steady state on 2026-12-26.
+  #
+  # The chart liveness probe is timeoutSeconds: 1 / failureThreshold: 1, so a
+  # single slow /ready response under node pressure kills the only connector
+  # and Cloudflare serves Error 1033 until it restarts. Give it a 5s timeout
+  # and 3 failures before restarting, plus CPU bump headroom.
   - target:
       kind: Deployment
       name: cloudflare-tunnel-cloudflare-tunnel-remote
@@ -35,8 +40,18 @@ patches:
                     cpu: 50m
                     memory: 64Mi
                   limits:
-                    cpu: 100m
+                    cpu: 200m
                     memory: 128Mi
+                livenessProbe:
+                  httpGet:
+                    path: /ready
+                    port: 2000
+                    scheme: HTTP
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+                  successThreshold: 1
 
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:
