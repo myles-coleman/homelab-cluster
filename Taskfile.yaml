@@ -42,6 +42,7 @@ tasks:
       - ./scripts/render/render-dist.sh --check
       - ./scripts/verify/verify-dist.py
       - ./scripts/verify/verify-dist.py --check-protected
+      - python3 scripts/verify/verify-production-tier.py
       - ./scripts/verify/verify-sandbox-config.sh
       - ./scripts/verify/verify-service-worker-guard.sh
       - python3 scripts/verify/test-alert-relay.py
@@ -55,6 +56,7 @@ tasks:
     cmds:
       - ./scripts/verify/verify-dist.py --report
       - ./scripts/verify/verify-dist.py --check-protected
+      - python3 scripts/verify/verify-production-tier.py
 
   pins:
     desc: Report every rendered image that is not digest-pinned

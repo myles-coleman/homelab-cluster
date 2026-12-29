@@ -1,0 +1,13 @@
+# Keep one forward-auth outpost replica serving during voluntary disruption
+# (node drain, upgrade). Without this, a drain can evict both replicas before
+# either is ready again and every Authentik-gated host returns an error.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: authentik-outpost
+  namespace: authentik
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: authentik-outpost

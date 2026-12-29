@@ -101,6 +101,7 @@ See [Managing Secrets](../guides/managing-secrets.md) for usage patterns.
 - **Deployment**: Helm chart rendered into `manifests/cluster/authentik/helm-chart.yaml`, with providers and applications configured by the `authentik` unit in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform)
 - **Namespace**: `authentik`
 - **Sync wave**: 10
+- **Production tier**: the forward-auth outpost runs two replicas on separate nodes with a PDB (`manifests/cluster/authentik/outpost-pdb.yaml`). The server and worker remain single-replica until the workers have enough memory request headroom; the bundled PostgreSQL StatefulSet is also a single point of failure. See [`docs/reference/production-tier.md`](../reference/production-tier.md).
 
 ## Cloudflare Tunnel (cloudflared)
 

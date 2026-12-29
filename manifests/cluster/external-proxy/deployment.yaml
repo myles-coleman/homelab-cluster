@@ -11,6 +11,7 @@ metadata:
   namespace: external-proxy
   labels:
     app.kubernetes.io/name: external-proxy
+    cowlab.org/tier: production
 spec:
   replicas: 2
   revisionHistoryLimit: 3
@@ -26,6 +27,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: external-proxy
+        cowlab.org/tier: production
     spec:
       automountServiceAccountToken: false
       # Hard spread: one replica per node. The proxy is stateless, so refusing

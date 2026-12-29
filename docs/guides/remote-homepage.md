@@ -14,6 +14,12 @@ apps that actually work from outside, and it is gated because the internet can r
 Do not gate `portal` and do not add widgets to `home-remote`. Both would undo the reason there are
 two instances.
 
+The launcher and its apps are intended to be in the cluster's production tier: multiple replicas on
+separate nodes, PodDisruptionBudgets, and availability alerts. The current compliant set and the
+stateful/off-cluster blockers are tracked in
+[`docs/reference/production-tier.md`](../reference/production-tier.md). Adding a tile does not by
+itself make the app production-compliant; check that page before promoting one.
+
 ## Adding a tile to the remote page
 
 Tiles are ordered media first — Jellyfin, Seerr — then Chat and Copyparty, because a phone is

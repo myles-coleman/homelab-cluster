@@ -5,6 +5,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-7"
   labels:
     app.kubernetes.io/name: mexico
+    cowlab.org/tier: production
   name: mexico
   namespace: mexico
 spec:
@@ -22,6 +23,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: mexico
+        cowlab.org/tier: production
     spec:
       automountServiceAccountToken: false
       containers:

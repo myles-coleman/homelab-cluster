@@ -3,6 +3,7 @@ kind: Deployment
 metadata:
   labels:
     app.kubernetes.io/name: external-proxy
+    cowlab.org/tier: production
   name: external-proxy
   namespace: external-proxy
 spec:
@@ -20,6 +21,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: external-proxy
+        cowlab.org/tier: production
     spec:
       automountServiceAccountToken: false
       containers:
