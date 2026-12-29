@@ -21,6 +21,7 @@ These values must NEVER appear in any committed file:
 
 - **API tokens**: Authentik, Cloudflare, Tailscale
 - **OAuth client secrets**: Dex OIDC, ArgoCD SSO
+- **ArgoCD GitHub webhook HMAC secret**: `webhook.github.secret` in `argocd-secret` (Vaultwarden)
 - **k3s join token**: Used for node registration
 - **KUBECONFIG contents**: Cluster access credentials
 - **Bitwarden/Vaultwarden credentials**: Master password, API keys
