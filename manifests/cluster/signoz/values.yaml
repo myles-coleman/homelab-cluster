@@ -14,16 +14,27 @@ clickhouse:
   # (200Mi request, no selector) ClickHouse rescheduled to node2 on 2026-12-26
   # and pushed that 4GiB worker into kubelet starvation (load 154, 79Mi
   # available, NodeStatusUnknown -> auth.cowlab.org 503). Requests are measured:
-  # 1.5-1.9GiB RSS and ~750m CPU under load; limits keep the original 6Gi
-  # ceiling. Do not lose this block again.
+  # 1.5-1.9GiB RSS and ~750m CPU under load.
+  #
+  # Node4 is not 8GiB of ClickHouse budget: its other pods already use ~3GiB
+  # (open-webui, argocd, authentik, longhorn) and only 7132Mi is allocatable.
+  # The original 6Gi limit let ClickHouse grow to 3.45GiB RSS on 2026-12-28 and
+  # stall the node into a watchdog reset (see cluster-topology.md). Cap it on
+  # both sides: max_server_memory_usage keeps ClickHouse's allocator at 1.5GiB
+  # and the 2560Mi container limit is the hard cgroup backstop.
   nodeSelector:
     kubernetes.io/hostname: node4
   resources:
     requests:
       cpu: 800m
-      memory: 1536Mi
+      memory: 2Gi
     limits:
-      memory: 6Gi
+      memory: 2560Mi
+  files:
+    config.d/memory.xml: |
+      <clickhouse>
+        <max_server_memory_usage replace="replace">1610612736</max_server_memory_usage>
+      </clickhouse>
   # Digest pins (spec 06 task 2.0). The ClickHouse images reach the cluster
   # through a ClickHouseInstallation CR, so they live in no PodSpec and a
   # PodSpec-only scan cannot see them. The operator reads them from these

@@ -49,6 +49,10 @@ spec:
         <clickhouse>
           <async_load_databases replace="replace">false</async_load_databases>
         </clickhouse>
+      config.d/memory.xml: |
+        <clickhouse>
+          <max_server_memory_usage replace="replace">1610612736</max_server_memory_usage>
+        </clickhouse>
       config.d/system_log.xml: |
         <clickhouse>
           <text_log>
@@ -233,10 +237,10 @@ spec:
             timeoutSeconds: 1
           resources:
             limits:
-              memory: 6Gi
+              memory: 2560Mi
             requests:
               cpu: 800m
-              memory: 1536Mi
+              memory: 2Gi
           startupProbe:
             failureThreshold: 30
             httpGet:
