@@ -519,9 +519,11 @@ data:
           {"content": "Argo CD sync failed: **{{ .app.metadata.name }}** ({{ .app.status.operationState.phase }})\n{{ .context.argocdUrl }}/applications/{{ .app.metadata.name }}"}
   trigger.on-health-degraded: |
     - when: app.status.health.status == 'Degraded'
+      oncePer: app.status.operationState?.syncResult?.revision
       send: [argocd-health-degraded-discord]
   trigger.on-sync-failed: |
-    - when: app.status.operationState.phase in ['Error', 'Failed']
+    - when: app.status.operationState != nil and app.status.operationState.phase in ['Error', 'Failed']
+      oncePer: app.status.operationState?.syncResult?.revision
       send: [argocd-sync-failed-discord]
 ---
 # Source: argo-cd/templates/argocd-configs/argocd-rbac-cm.yaml
