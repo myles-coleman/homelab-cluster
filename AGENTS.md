@@ -90,6 +90,7 @@ task tools       # compare local kustomize/helm versions with tools.env
 - The agent broker's **source** is `myles-coleman/agent-security`; this repository owns its
   manifests, digest pins, and live verification (`./scripts/verify/verify-agent-broker.sh`).
 - CA and GitHub App key rotation: [runbook](docs/operator-guide/runbooks/agent-mtls-rotation.md), [encryption record](docs/operator-guide/runbooks/agent-secret-encryption.md); rotate on the 90-day cadence or on suspected exposure.
+- Cost tracking (SigNoz Costs dashboard feed + Vaultwarden `Cost exporter` item): [runbook](docs/operator-guide/runbooks/cost-tracking.md).
 - Sandbox workspace seeding: [runbook](docs/operator-guide/runbooks/sandbox-workspace-seed.md).
 - Sandbox hosted model (`opencode-go/deepseek-v4.1-flash`) key and egress: [runbook](docs/operator-guide/runbooks/sandbox-opencode-go.md).
 - Sandbox dictation / local Whisper transcription: [runbook](docs/operator-guide/runbooks/sandbox-dictation.md).
