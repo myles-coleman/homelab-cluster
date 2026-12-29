@@ -48,11 +48,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mexico
-          # Published arm64 image from mexico-trip commit 807dddc (removes
-          # packing and info tabs; includes multi-replica Postgres backend,
-          # city guide, and earlier fixes).
+          # Published arm64 image from mexico-trip commit 846f478 (sizes the
+          # bottom tab bar to the four remaining tabs; includes packing/info
+          # tab removal, multi-replica Postgres backend, city guide, and fixes).
           # Public GHCR package; manifest list digest from publish-image.yml.
-          image: "ghcr.io/myles-coleman/mexico-trip:807dddc2a3a2b105e132964d9e19583add4afc2e@sha256:dfbb7c80d9812b2de66e26ffc3f5d4a889882620eb4025b4cece634fab8d0e9b"
+          image: "ghcr.io/myles-coleman/mexico-trip:846f4788353fa4d88c9f8237ddac1ae912072422@sha256:6bdeb3a6008386de9a7e487d7c3f0d6bfea4fb5ab06a97026eea1a87521a1b21"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
