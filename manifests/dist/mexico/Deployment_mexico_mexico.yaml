@@ -1,12 +1,14 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-7"
   labels:
     app.kubernetes.io/name: mexico
   name: mexico
   namespace: mexico
 spec:
-  replicas: 1
+  replicas: 2
   revisionHistoryLimit: 3
   selector:
     matchLabels:
@@ -30,12 +32,13 @@ spec:
           value: "3000"
         - name: HOST
           value: 0.0.0.0
-        - name: DB_PATH
-          value: /data/mexico.sqlite
-        - name: SNAPSHOT_DIR
-          value: /data/snapshots
-        - name: SNAPSHOT_RETAIN
-          value: "5"
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: postgres-password
+              name: mexico-secrets
+        - name: DATABASE_URL
+          value: postgres://mexico:$(POSTGRES_PASSWORD)@mexico-postgres:5432/mexico
         - name: ALLOWED_ORIGIN
           value: https://mexico.cowlab.org
         - name: AUTHENTIK_ISSUER
@@ -55,7 +58,11 @@ spec:
               name: mexico-secrets
         - name: WS_MAX_AGE_MS
           value: "900000"
-        image: ghcr.io/myles-coleman/mexico-trip:7391c13377bab45d4bda2e113c77096ec18295ed@sha256:aa772dd62b6568a5636b7000bae82968fd80903bdcf1e8564cb964b16c6d387b
+        - name: EVENT_POLL_MS
+          value: "500"
+        - name: PRESENCE_TTL_MS
+          value: "60000"
+        image: ghcr.io/myles-coleman/mexico-trip:5298a0c076ba42c0e51ef4c0e3d1a0a1baf5d6a2@sha256:c58cf8feddbd9c12daf4c715fc1ce05316fe4718fb4f83f10fc415896ba0ea1b
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 4
@@ -97,8 +104,6 @@ spec:
           periodSeconds: 5
           timeoutSeconds: 2
         volumeMounts:
-        - mountPath: /data
-          name: data
         - mountPath: /tmp
           name: tmp
       securityContext:
@@ -109,9 +114,13 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+      - labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: mexico
+        maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
       volumes:
-      - name: data
-        persistentVolumeClaim:
-          claimName: mexico-data
       - emptyDir: {}
         name: tmp

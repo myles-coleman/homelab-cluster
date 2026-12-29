@@ -1,0 +1,24 @@
+# Shared Postgres volume for the multi-replica Mexico trip app. The legacy
+# SQLite PVC (mexico-data) is retained for migration/rollback and is no longer
+# mounted by the app Deployment.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mexico-postgres-data
+  namespace: mexico
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+  labels:
+    app.kubernetes.io/name: mexico-postgres
+    # Selected by the dedicated Longhorn recurring job (retain 90 days, covering
+    # trip end plus at least 30 days). Longhorn only syncs recurring-job labels
+    # from a PVC to its volume when the PVC is marked as the recurring-job source.
+    recurring-job.longhorn.io/source: "enabled"
+    recurring-job.longhorn.io/mexico-backup-job: "enabled"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi
