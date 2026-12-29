@@ -37,7 +37,7 @@ spec:
         resources:
           limits:
             cpu: 500m
-            memory: 1Gi
+            memory: 512Mi
           requests:
             cpu: 100m
             memory: 256Mi
@@ -60,6 +60,42 @@ spec:
         - mountPath: /data
           name: data-nfs-volume
       initContainers:
+      - command:
+        - /bin/sh
+        - -c
+        - |
+          set -eu
+          conf=/config/qBittorrent/qBittorrent.conf
+          [ -f "$conf" ] || exit 0
+          tmp=$(mktemp)
+          awk '
+            BEGIN {
+              bt="Session\\MaxConnections=300\nSession\\MaxConnectionsPerTorrent=40\nSession\\MaxUploads=20\nSession\\MaxUploadsPerTorrent=4\nSession\\DiskQueueSize=33554432";
+              web="WebUI\\SessionTimeout=60\nWebUI\\SessionsCountLimit=8";
+            }
+            /^(Session\\(MaxConnections|MaxConnectionsPerTorrent|MaxUploads|MaxUploadsPerTorrent|DiskQueueSize)|WebUI\\(SessionTimeout|SessionsCountLimit))=/ { next }
+            /^\[BitTorrent\]$/ { print; print bt; hasbt=1; next }
+            /^\[WebUI\]$/ { print; print web; hasweb=1; next }
+            { print }
+            END {
+              if (!hasbt) print "\n[BitTorrent]\n" bt;
+              if (!hasweb) print "\n[WebUI]\n" web;
+            }
+          ' "$conf" > "$tmp"
+          cat "$tmp" > "$conf"
+          rm -f "$tmp"
+        image: tailscale/tailscale:stable@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+        name: tune-config
+        resources:
+          limits:
+            cpu: 50m
+            memory: 32Mi
+          requests:
+            cpu: 5m
+            memory: 8Mi
+        volumeMounts:
+        - mountPath: /config
+          name: config-volume
       - command:
         - /bin/sh
         - -c
