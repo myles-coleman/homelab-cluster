@@ -71,16 +71,10 @@ data:
         alerts:
           - type: discord
 
-      - name: Authentik
-        group: Services
-        url: "https://auth.cowlab.org/"
-        interval: 60s
-        conditions:
-          - "[STATUS] < 400"
-          - "[CERTIFICATE_EXPIRATION] > 48h"
-        alerts:
-          - type: discord
-
+      # No direct auth.cowlab.org probe: Cloudflare fronts it and challenges or
+      # stalls the cluster's egress request, so it false-fails and would alert every
+      # minute. The Remote launcher probe below follows the Authentik login redirect
+      # through the tunnel, exercising the same host without the direct bot-challenge path.
       - name: Remote launcher
         group: Services
         url: "https://home.cowlab.org/"
@@ -102,5 +96,5 @@ data:
           - type: discord
 kind: ConfigMap
 metadata:
-  name: gatus-config-dgmb8ddkgk
+  name: gatus-config-98b74hgk7d
   namespace: gatus
