@@ -9,27 +9,41 @@ data:
     * AWS Cost Explorer `GetCostAndUsage` (UnblendedCost, DAILY, grouped by SERVICE),
       queried with a signed AWS API request using the scoped cost-exporter IAM user.
     * OpenCode Console `GET /api/v2/usage/export?range=90d` CSV, which reports
-      actual paid workspace usage per UTC day, provider, and model. Requests covered
-      by a subscription are present with their tokens at zero cost.
+      usage per UTC day, provider, and model. Balance-billed requests (provider
+      `opencode`) carry their actual cost. `opencode-go` rows carry the plan's
+      list-price usage value (what counts against the Go allowance), not money
+      charged to the balance: requests inside the Go plan cost $0 beyond the flat
+      subscription, which is present with tokens and its own cost_usd value.
+    * OpenCode Go `GET /inference/go/v1/usage` reports how much of the Go plan's
+      rolling, weekly, and monthly allowance is in use. The same Console service
+      account key authenticates both endpoints.
     * The flat OpenCode Go subscription (monthly USD) is amortised over the days of
       each UTC month so the dashboard total reflects what is actually billed.
 
     Metrics (OTLP gauges, JSON over HTTP)
     -------------------------------------
     * `cost.daily.usd`
-        daily finished-day cost in USD, timestamped at 00:00 UTC of that day.
+        daily finished-day cost billed in USD, timestamped at 00:00 UTC of that day.
         Attributes: cost.source (aws|opencode), cost.kind
-        (service|usage|subscription), cost.currency=USD, and
+        (service|usage|subscription), cost.basis=paid, cost.currency=USD, and
           - AWS: cost.service
-          - OpenCode: cost.provider, cost.model
+          - OpenCode: cost.provider, cost.model (balance-billed rows only)
+    * `cost.daily.go_usage.usd`
+        daily OpenCode Go allowance usage at list price, not balance cost. Same day
+        timestamp, cost.provider=opencode-go, cost.model, cost.basis=allowance.
+    * `cost.go.allowance.percent`
+        latest OpenCode Go allowance percentage by cost.window
+        (rolling|weekly|monthly), with cost.status and cost.resets_at.
     * `cost.daily.tokens`
-        daily token counts for OpenCode usage, same day timestamp and provider/model
-        attributes plus token.type (input|output|cache_read|cache_write_5m|
-        cache_write_1h).
+        daily token counts for all OpenCode usage, same day timestamp and
+        provider/model attributes plus token.type (input|output|cache_read|
+        cache_write_5m|cache_write_1h).
     * `cost.month_to_date.usd` and `cost.last_month.usd`
-        totals pushed at the exporter run time for the current and previous UTC
-        calendar months, with cost.source and cost.currency. The panel queries take
-        the latest sample, so re-running the job updates the totals.
+        billed totals pushed at the exporter run time for the current and previous
+        UTC calendar months, with cost.source, cost.kind=summary, cost.basis=paid,
+        and cost.currency. OpenCode totals include balance-billed usage plus the Go
+        subscription and exclude Go-covered usage. The panel queries take the
+        latest sample, so re-running the job updates the totals.
 
     The daily metrics are re-published for the last LOOKBACK_DAYS finished days on
     each run. That is deliberate: a day can be revised after first appearing, and
@@ -67,9 +81,12 @@ data:
     AWS_CE_TARGET = "AWSInsightsIndexService.GetCostAndUsage"
 
     DAILY_USD_METRIC = "cost.daily.usd"
+    GO_USAGE_METRIC = "cost.daily.go_usage.usd"
+    GO_ALLOWANCE_PERCENT_METRIC = "cost.go.allowance.percent"
     OPENCODE_TOKENS_METRIC = "cost.daily.tokens"
     OPENCODE_MTD_METRIC = "cost.month_to_date.usd"
     OPENCODE_LAST_MONTH_METRIC = "cost.last_month.usd"
+    OPENCODE_GO_PROVIDER = "opencode-go"
 
     TOKEN_COLUMNS = (
         ("input", "input_tokens"),
@@ -337,6 +354,46 @@ data:
         ]
 
 
+    def fetch_opencode_go_usage(
+        *,
+        api_key: str,
+        base_url: str,
+    ) -> dict[str, dict[str, Any]]:
+        """Return allowance percentages by window from the OpenCode Go API."""
+        raw = http_request(
+            base_url,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Accept": "application/json",
+                "User-Agent": "curl/8.10.1",
+            },
+        )
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ExportError(f"OpenCode Go usage returned non-JSON: {exc}") from exc
+        usage = data.get("usage") if isinstance(data, dict) else None
+        if not isinstance(usage, dict):
+            raise ExportError("OpenCode Go usage response is missing usage windows")
+
+        parsed: dict[str, dict[str, Any]] = {}
+        for window, entry in usage.items():
+            if not isinstance(entry, dict):
+                continue
+            try:
+                percent = float(entry.get("percent", 0))
+            except (TypeError, ValueError):
+                continue
+            parsed[str(window)] = {
+                "percent": percent,
+                "status": str(entry.get("status", "")),
+                "resets_at": str(entry.get("resetsAt", "")),
+            }
+        if not parsed:
+            raise ExportError("OpenCode Go usage response has no valid windows")
+        return parsed
+
+
     def _day_ns(day: dt.date) -> int:
         return int(
             dt.datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp()
@@ -362,6 +419,7 @@ data:
         now_ns: int,
         lookback_days: int = 30,
         go_monthly_usd: float = 10.0,
+        go_usage: dict[str, dict[str, Any]] | None = None,
     ) -> list[dict[str, Any]]:
         """Turn raw source rows into OTLP gauge samples."""
         samples: list[dict[str, Any]] = []
@@ -400,6 +458,7 @@ data:
                 {
                     "cost.source": "aws",
                     "cost.kind": "service",
+                    "cost.basis": "paid",
                     "cost.service": service,
                     "cost.currency": "USD",
                 },
@@ -415,19 +474,36 @@ data:
             provider = row["provider"]
             model = row["model"]
             if abs(row["cost_usd"]) >= 1e-9:
-                add(
-                    DAILY_USD_METRIC,
-                    row["cost_usd"],
-                    {
-                        "cost.source": "opencode",
-                        "cost.kind": "usage",
-                        "cost.provider": provider,
-                        "cost.model": model,
-                        "cost.currency": "USD",
-                    },
-                    _day_ns(day),
-                    description="Daily OpenCode Console paid usage in USD",
-                )
+                if provider == OPENCODE_GO_PROVIDER:
+                    add(
+                        GO_USAGE_METRIC,
+                        row["cost_usd"],
+                        {
+                            "cost.source": "opencode",
+                            "cost.kind": "allowance",
+                            "cost.basis": "allowance",
+                            "cost.provider": provider,
+                            "cost.model": model,
+                            "cost.currency": "USD",
+                        },
+                        _day_ns(day),
+                        description="Daily OpenCode Go allowance usage at list price in USD",
+                    )
+                else:
+                    add(
+                        DAILY_USD_METRIC,
+                        row["cost_usd"],
+                        {
+                            "cost.source": "opencode",
+                            "cost.kind": "usage",
+                            "cost.basis": "paid",
+                            "cost.provider": provider,
+                            "cost.model": model,
+                            "cost.currency": "USD",
+                        },
+                        _day_ns(day),
+                        description="Daily OpenCode Console balance-billed usage in USD",
+                    )
             for token_type, tokens in row["tokens"].items():
                 if tokens <= 0:
                     continue
@@ -445,6 +521,24 @@ data:
                     description="Daily OpenCode token usage by type",
                 )
 
+        # OpenCode Go plan allowance usage from the inference API. This is not
+        # billed USD; it shows how much of the subscription allowance is consumed.
+        for window, entry in sorted((go_usage or {}).items()):
+            add(
+                GO_ALLOWANCE_PERCENT_METRIC,
+                entry.get("percent", 0),
+                {
+                    "cost.source": "opencode",
+                    "cost.provider": OPENCODE_GO_PROVIDER,
+                    "cost.window": window,
+                    "cost.status": str(entry.get("status", "")),
+                    "cost.resets_at": str(entry.get("resets_at", "")),
+                },
+                now_ns,
+                unit="percent",
+                description="OpenCode Go plan allowance used by window",
+            )
+
         # Flat Go subscription amortised over each UTC month's days.
         if go_monthly_usd > 0:
             for offset in range(lookback_days, 0, -1):
@@ -456,7 +550,8 @@ data:
                     {
                         "cost.source": "opencode",
                         "cost.kind": "subscription",
-                        "cost.provider": "opencode-go",
+                        "cost.basis": "paid",
+                        "cost.provider": OPENCODE_GO_PROVIDER,
                         "cost.model": "Go subscription",
                         "cost.currency": "USD",
                     },
@@ -474,6 +569,8 @@ data:
             aws_by_month[_month_key(day)] += amount
         opencode_by_month: dict[tuple[int, int], float] = defaultdict(float)
         for row in opencode_usage:
+            if row["provider"] == OPENCODE_GO_PROVIDER:
+                continue
             day = dt.date.fromisoformat(row["day"])
             opencode_by_month[_month_key(day)] += row["cost_usd"]
 
@@ -498,6 +595,7 @@ data:
                     {
                         "cost.source": source,
                         "cost.kind": "summary",
+                        "cost.basis": "paid",
                         "cost.period": period,
                         "cost.currency": "USD",
                     },
@@ -616,13 +714,27 @@ data:
             start_day=aws_start,
             end_day=aws_end,
         )
+        opencode_api_key = _env("OPENCODE_USAGE_API_KEY")
         opencode_usage = fetch_opencode_usage(
-            api_key=_env("OPENCODE_USAGE_API_KEY"),
+            api_key=opencode_api_key,
             base_url=os.environ.get(
                 "OPENCODE_USAGE_URL", "https://opencode.ai/console/api/v2/usage/export"
             ),
             range_value=os.environ.get("OPENCODE_USAGE_RANGE", "90d"),
         )
+        go_usage: dict[str, dict[str, Any]] = {}
+        try:
+            go_usage = fetch_opencode_go_usage(
+                api_key=opencode_api_key,
+                base_url=os.environ.get(
+                    "OPENCODE_GO_USAGE_URL", "https://opencode.ai/inference/go/v1/usage"
+                ),
+            )
+        except ExportError as exc:
+            print(
+                f"cost-exporter: warning: OpenCode Go allowance source unavailable: {exc}",
+                file=sys.stderr,
+            )
 
         samples = build_samples(
             aws_daily=aws_daily,
@@ -631,6 +743,7 @@ data:
             now_ns=now_ns,
             lookback_days=lookback_days,
             go_monthly_usd=go_monthly_usd,
+            go_usage=go_usage,
         )
         payload = otlp_payload(samples)
 
@@ -645,6 +758,7 @@ data:
                 "opencode_models": sorted(
                     {f"{row['provider']}/{row['model']}" for row in opencode_usage}
                 ),
+                "go_allowance_windows": sorted(go_usage),
                 "today": today.isoformat(),
             }
             print(json.dumps(summary, indent=2, sort_keys=True))
@@ -679,5 +793,5 @@ data:
         raise SystemExit(main(sys.argv[1:]))
 kind: ConfigMap
 metadata:
-  name: cost-exporter-script-22tmf68c7g
+  name: cost-exporter-script-kd5tmttmkt
   namespace: signoz-k8s-infra

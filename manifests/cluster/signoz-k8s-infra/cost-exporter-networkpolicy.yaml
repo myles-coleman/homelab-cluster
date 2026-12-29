@@ -31,8 +31,8 @@ spec:
       ports:
         - protocol: TCP
           port: 4318
-    # AWS Cost Explorer (ce.us-east-1.amazonaws.com) and
-    # opencode.ai/console/api are public endpoints whose addresses rotate.
+    # AWS Cost Explorer (ce.us-east-1.amazonaws.com) and the opencode.ai
+    # Console/Go APIs are public endpoints whose addresses rotate.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
