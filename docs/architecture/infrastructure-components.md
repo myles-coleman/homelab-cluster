@@ -54,6 +54,7 @@ Kubernetes `Ingress` (provider disabled) and never the retired Traefik `IngressR
     - Default StorageClass for the cluster
     - S3 backup bucket provisioned by the `s3-backups` unit in [`myles-coleman/homelab-terraform`](https://github.com/myles-coleman/homelab-terraform); the target is set in `manifests/cluster/longhorn/values.yaml` (`backupTarget`)
     - Requires `open-iscsi` on all nodes (configured in NixOS)
+    - Each `longhorn-manager` DaemonSet pod carries `signoz.io/scrape` annotations and is scraped by the otel-agent Prometheus receiver (`longhorn-system` is in the `signoz-k8s-infra` namespace allowlist), so volume robustness and last-backup ages reach SigNoz for the storage alerts
 
 See [Backup and Restore Runbook](../operator-guide/runbooks/backup-and-restore.md) for Longhorn backup procedures.
 

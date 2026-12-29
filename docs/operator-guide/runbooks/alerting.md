@@ -79,6 +79,13 @@ The old `homelab-alerts-email` channel still exists in SigNoz, but SigNoz email
 delivery is disabled (`SIGNOZ_EMAILING_ENABLED=false`). New rules should use
 `homelab-alerts-discord`.
 
+Longhorn storage metrics (`longhorn_volume_robustness`,
+`longhorn_volume_last_backup_at`, backup state) are scraped from every
+`longhorn-manager` pod through its `signoz.io/scrape` annotations. Each manager
+exports the volumes attached on its node, so all four DaemonSet pods must stay
+annotated and `longhorn-system` must stay in the Prometheus namespace allowlist
+in `manifests/cluster/signoz-k8s-infra/values.yaml`.
+
 ## Gatus checks
 
 The monitor list is `manifests/cluster/gatus/config/config.yaml` and rolls the

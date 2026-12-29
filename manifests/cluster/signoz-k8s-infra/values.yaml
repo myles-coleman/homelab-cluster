@@ -37,12 +37,16 @@ presets:
       pods: []
       containers: []
   # Scrape Prometheus endpoints discovered via pod annotations. Scoped to the
-  # node-exporter namespace so only node_exporter is scraped; ClickHouse,
-  # Zookeeper and the SigNoz collector are intentionally left out.
+  # node-exporter namespace (node_exporter) and longhorn-system
+  # (longhorn-manager); ClickHouse, Zookeeper and the SigNoz collector are
+  # intentionally left out. Longhorn managers export volume/backup metrics per
+  # node, so the longhorn-manager DaemonSet pods carry the signoz.io/scrape
+  # annotations rather than the load-balanced Service.
   prometheus:
     enabled: true
     namespaces:
       - node-exporter
+      - longhorn-system
     scrapeInterval: 60s
     includePodLabel: false
     includeContainerName: false

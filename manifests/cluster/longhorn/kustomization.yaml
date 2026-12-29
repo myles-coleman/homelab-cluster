@@ -48,6 +48,26 @@ patches:
                   requests:
                     cpu: 10m
                     memory: 32Mi
+  # Each longhorn-manager pod exports the volume and backup metrics for the
+  # volumes attached on its node; the load-balanced longhorn-backend Service
+  # would only return one manager's subset per scrape. Annotate every manager
+  # pod for the SigNoz otel-agent Prometheus receiver (longhorn-system was added
+  # to its namespace allowlist in signoz-k8s-infra/values.yaml).
+  - target:
+      kind: DaemonSet
+      name: longhorn-manager
+    patch: |-
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: longhorn-manager
+      spec:
+        template:
+          metadata:
+            annotations:
+              signoz.io/scrape: "true"
+              signoz.io/port: "9500"
+              signoz.io/path: /metrics
 
 # Data-bearing objects cannot be pruned. See _prune-protection/.
 components:
