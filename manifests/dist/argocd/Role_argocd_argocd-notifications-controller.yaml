@@ -42,7 +42,7 @@ rules:
 - apiGroups:
   - ""
   resourceNames:
-  - argocd-notifications-secret
+  - argocd-notifications-webhook
   resources:
   - secrets
   verbs:

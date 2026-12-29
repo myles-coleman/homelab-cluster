@@ -297,23 +297,6 @@ metadata:
     app.kubernetes.io/part-of: argocd
     app.kubernetes.io/version: "v3.5.7-sha256-16df57da6f223808d204cd94c67c929b931fa01670b91b0b3"
 ---
-# Source: argo-cd/templates/argocd-configs/argocd-notifications-secret.yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: argocd-notifications-secret
-  namespace: argocd
-  labels:
-    helm.sh/chart: argo-cd-10.11.7
-    app.kubernetes.io/name: argocd-notifications-controller
-    app.kubernetes.io/instance: argocd
-    app.kubernetes.io/component: notifications-controller
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/part-of: argocd
-    app.kubernetes.io/version: "v3.5.7-sha256-16df57da6f223808d204cd94c67c929b931fa01670b91b0b3"
-type: Opaque
-stringData:
----
 # Source: argo-cd/templates/argocd-configs/argocd-cm.yaml
 apiVersion: v1
 kind: ConfigMap
@@ -510,7 +493,36 @@ metadata:
     app.kubernetes.io/version: "v3.5.7-sha256-16df57da6f223808d204cd94c67c929b931fa01670b91b0b3"
 data:
   context: |
-    argocdUrl: https://argocd.example.com
+    argocdUrl: https://argocd.cowlab.org
+  service.webhook.discord: |
+    url: $discord-webhook-url
+    headers:
+      - name: Content-Type
+        value: application/json
+  subscriptions: |
+    - recipients:
+      - discord
+      triggers:
+      - on-health-degraded
+      - on-sync-failed
+  template.argocd-health-degraded-discord: |
+    webhook:
+      discord:
+        method: POST
+        body: |-
+          {"content": "Argo CD: **{{ .app.metadata.name }}** is degraded (health {{ .app.status.health.status }}, sync {{ .app.status.sync.status }})\n{{ .context.argocdUrl }}/applications/{{ .app.metadata.name }}"}
+  template.argocd-sync-failed-discord: |
+    webhook:
+      discord:
+        method: POST
+        body: |-
+          {"content": "Argo CD sync failed: **{{ .app.metadata.name }}** ({{ .app.status.operationState.phase }})\n{{ .context.argocdUrl }}/applications/{{ .app.metadata.name }}"}
+  trigger.on-health-degraded: |
+    - when: app.status.health.status == 'Degraded'
+      send: [argocd-health-degraded-discord]
+  trigger.on-sync-failed: |
+    - when: app.status.operationState.phase in ['Error', 'Failed']
+      send: [argocd-sync-failed-discord]
 ---
 # Source: argo-cd/templates/argocd-configs/argocd-rbac-cm.yaml
 apiVersion: v1
@@ -31588,7 +31600,7 @@ rules:
   - apiGroups:
     - ""
     resourceNames:
-    - argocd-notifications-secret
+    - argocd-notifications-webhook
     resources:
     - secrets
     verbs:
@@ -31930,7 +31942,7 @@ rules:
 - apiGroups:
   - ""
   resourceNames:
-  - argocd-notifications-secret
+  - argocd-notifications-webhook
   resources:
   - secrets
   verbs:
@@ -32730,7 +32742,7 @@ spec:
             - --metrics-port=9001
             - --namespace=argocd
             - --argocd-repo-server=argocd-repo-server:8081
-            - --secret-name=argocd-notifications-secret
+            - --secret-name=argocd-notifications-webhook
           env:
             - name: ARGOCD_NOTIFICATIONS_CONTROLLER_LOGLEVEL
               valueFrom:
