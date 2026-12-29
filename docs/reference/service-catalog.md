@@ -36,7 +36,7 @@ This catalog lists all services defined in `manifests/cluster/`. The **source of
 | node-exporter | node-exporter | 10 | — | No | Raw | Host thermal and CPU-frequency metrics for the Pi 5 nodes |
 | alert-relay | alert-relay | 10 | — | No | Raw | Internal SigNoz alert webhook → Discord message relay for `#homelab-alerts` |
 | sandbox-telemetry | sandbox-telemetry | 10 | — | No | Raw | Pull-based sandbox pod/guest metrics and Strata `/metrics` for SigNoz |
-| games | games | 10 | NodePorts 30211/udp, 30469/tcp | Yes | Raw | Palworld and Minecraft Java StatefulSets on tainted `games-node`; fresh `local-path-retain` worlds; internal REST/RCON/Query services |
+| games | games | 10 | NodePorts 30211/udp, 30469/tcp | Yes | Raw | Palworld and Minecraft Java StatefulSets on tainted `games-node`; Minecraft runs Cobblemon Fabric 1.21.1 with pinned Modrinth mods; fresh `local-path-retain` worlds; internal REST/RCON/Query services |
 | games-panel | games-panel | 10 | games.cowlab.org (Authentik `games-admins`) | No | Raw | Admin-only panel for game status, logs/metrics, lifecycle and EC2 proxy control |
 
 ## Production tier

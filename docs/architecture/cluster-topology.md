@@ -79,7 +79,7 @@ Still unaccounted after this pass:
 
 - **Game workloads (spec 14).** The tainted `games-node` amd64 guest (`10.0.0.152`,
 tailnet `100.120.188.70`) runs only the `games` namespace StatefulSets (`palworld`,
-`minecraft`) with nodeSelector `games.node/role=game` and toleration
+`minecraft` — Cobblemon Fabric 1.21.1) with nodeSelector `games.node/role=game` and toleration
 `games=game:NoSchedule`. Both default to `replicas: 0` in Git; the `games-panel`
 controls runtime replicas and stores desired state in the non-Git
 `games/games-runtime` ConfigMap. Game PVCs use `local-path-retain` on the guest
