@@ -51,7 +51,7 @@ spec:
         </clickhouse>
       config.d/memory.xml: |
         <clickhouse>
-          <max_server_memory_usage replace="replace">1610612736</max_server_memory_usage>
+          <max_server_memory_usage replace="replace">2684354560</max_server_memory_usage>
         </clickhouse>
       config.d/system_log.xml: |
         <clickhouse>
@@ -237,7 +237,7 @@ spec:
             timeoutSeconds: 1
           resources:
             limits:
-              memory: 2560Mi
+              memory: 3Gi
             requests:
               cpu: 800m
               memory: 2Gi

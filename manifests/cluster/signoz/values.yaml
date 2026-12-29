@@ -20,8 +20,10 @@ clickhouse:
   # (open-webui, argocd, authentik, longhorn) and only 7132Mi is allocatable.
   # The original 6Gi limit let ClickHouse grow to 3.45GiB RSS on 2026-12-28 and
   # stall the node into a watchdog reset (see cluster-topology.md). Cap it on
-  # both sides: max_server_memory_usage keeps ClickHouse's allocator at 1.5GiB
-  # and the 2560Mi container limit is the hard cgroup backstop.
+  # both sides: max_server_memory_usage keeps ClickHouse at 2.5GiB and the 3Gi
+  # container limit is the hard cgroup backstop. Do not drop the server cap to
+  # 1.5GiB: ClickHouse's normal RSS is already 1.5-1.9GiB and that rejected
+  # ordinary inserts/merges during catch-up.
   nodeSelector:
     kubernetes.io/hostname: node4
   resources:
@@ -29,11 +31,11 @@ clickhouse:
       cpu: 800m
       memory: 2Gi
     limits:
-      memory: 2560Mi
+      memory: 3Gi
   files:
     config.d/memory.xml: |
       <clickhouse>
-        <max_server_memory_usage replace="replace">1610612736</max_server_memory_usage>
+        <max_server_memory_usage replace="replace">2684354560</max_server_memory_usage>
       </clickhouse>
   # Digest pins (spec 06 task 2.0). The ClickHouse images reach the cluster
   # through a ClickHouseInstallation CR, so they live in no PodSpec and a
