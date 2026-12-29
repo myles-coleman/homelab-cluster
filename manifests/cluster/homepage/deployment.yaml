@@ -15,9 +15,12 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      # Never drop below the current replica count during a rollout.
-      maxUnavailable: 0
-      maxSurge: 1
+      # With hard hostname spread, maxSurge: 1 needs a third schedulable domain
+      # while the old replicas still count toward the spread. On this memory-tight
+      # cluster that surge pod stays Pending; freeing the outgoing replica first
+      # lets its replacement schedule on the node that is actually free.
+      maxUnavailable: 1
+      maxSurge: 0
   selector:
     matchLabels:
       app.kubernetes.io/name: homepage
@@ -30,13 +33,26 @@ spec:
       automountServiceAccountToken: true
       dnsPolicy: ClusterFirst
       enableServiceLinks: true
-      # Prefer different nodes, but never refuse to schedule: with soft affinity a
-      # cluster already short on nodes still runs the second replica, which is
-      # better than a pod stuck Pending.
+      # Prefer node4 for one replica so the hard spread below places the other
+      # on a worker. Preferred, not required, so a node4 outage still lets both
+      # replicas schedule elsewhere.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - node4
+      # Hard spread: the two replicas must land on different nodes. A soft rule
+      # lets the scheduler co-locate both when capacity is tight, recreating the
+      # single-node failure domain the second replica exists to remove.
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
+          whenUnsatisfiable: DoNotSchedule
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: homepage
@@ -49,8 +65,8 @@ spec:
             # sends is the pod IP, which Homepage's host validation rejects with a
             # 400. A 400 is not a dead process, but liveness cannot tell the
             # difference: it restarted the container every ~2.5 minutes, and
-            # `maxUnavailable: 0` then kept the previous replicas serving — which is
-            # why the dashboard ran on stale config with widget keys missing.
+            # the rollout then kept the previous replicas serving — which is why
+            # the dashboard ran on stale config with widget keys missing.
             #
             # This mirrors the upstream Kubernetes example, which sets
             # `HOMEPAGE_ALLOWED_HOSTS=$(MY_POD_IP):3000,gethomepage.dev` for exactly
@@ -89,14 +105,15 @@ spec:
             periodSeconds: 30
             timeoutSeconds: 3
             failureThreshold: 4
-          # Sized from observed usage: ~100-150Mi resident per replica at idle on
-          # this dashboard, so 192Mi request leaves headroom without reserving a
-          # fifth of a node. The limit is 384Mi — a Next.js render spike fits, and
-          # an OOM kill here is a single stateless replica, not data loss.
+          # Sized from observed usage: ~100Mi resident per replica at idle on
+          # this dashboard, so 128Mi leaves headroom and fits the remaining
+          # allocatable memory on a worker beside the hard node spread. The
+          # limit is 384Mi — a Next.js render spike fits, and an OOM kill here
+          # is a single stateless replica, not data loss.
           resources:
             requests:
               cpu: 25m
-              memory: 192Mi
+              memory: 128Mi
             limits:
               cpu: 500m
               memory: 384Mi

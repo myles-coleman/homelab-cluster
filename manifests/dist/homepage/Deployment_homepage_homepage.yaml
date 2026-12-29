@@ -13,14 +13,24 @@ spec:
       app.kubernetes.io/name: homepage
   strategy:
     rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+      maxSurge: 0
+      maxUnavailable: 1
     type: RollingUpdate
   template:
     metadata:
       labels:
         app.kubernetes.io/name: homepage
     spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - node4
+            weight: 100
       automountServiceAccountToken: true
       containers:
       - env:
@@ -59,7 +69,7 @@ spec:
             memory: 384Mi
           requests:
             cpu: 25m
-            memory: 192Mi
+            memory: 128Mi
         volumeMounts:
         - mountPath: /app/config/custom.js
           name: homepage-config
@@ -102,7 +112,7 @@ spec:
             app.kubernetes.io/name: homepage
         maxSkew: 1
         topologyKey: kubernetes.io/hostname
-        whenUnsatisfiable: ScheduleAnyway
+        whenUnsatisfiable: DoNotSchedule
       volumes:
       - configMap:
           name: homepage-kf58bkm95d
