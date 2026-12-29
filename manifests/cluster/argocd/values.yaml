@@ -67,6 +67,64 @@ applicationSet:
       memory: 64Mi
 
 notifications:
+  argocdUrl: https://argocd.cowlab.org
+
+  # The Discord alerts webhook is a credential and lives in
+  # argocd-notifications-webhook, owned by
+  # manifests/cluster/argocd-secret/notifications-external-secret.yaml. The chart
+  # must not render it: an empty `stringData` from the generated manifest would
+  # fight ESO and wipe the webhook key on every self-sync. The name is separate
+  # from the chart's old argocd-notifications-secret so the first sync prunes
+  # that empty chart-created Secret instead of racing ESO over a Secret carrying
+  # the live webhook.
+  secret:
+    create: false
+    name: argocd-notifications-webhook
+
+  # Discord is not Slack-compatible: its incoming webhook expects `content` and
+  # rejects Slack's `attachments` shape the same way Authentik's transport did.
+  # Use the generic webhook service so the template controls the JSON body.
+  notifiers:
+    service.webhook.discord: |
+      url: $discord-webhook-url
+      headers:
+        - name: Content-Type
+          value: application/json
+
+  templates:
+    template.argocd-health-degraded-discord: |
+      webhook:
+        discord:
+          method: POST
+          body: |-
+            {"content": "Argo CD: **{{ .app.metadata.name }}** is degraded (health {{ .app.status.health.status }}, sync {{ .app.status.sync.status }})\n{{ .context.argocdUrl }}/applications/{{ .app.metadata.name }}"}
+    template.argocd-sync-failed-discord: |
+      webhook:
+        discord:
+          method: POST
+          body: |-
+            {"content": "Argo CD sync failed: **{{ .app.metadata.name }}** ({{ .app.status.operationState.phase }})\n{{ .context.argocdUrl }}/applications/{{ .app.metadata.name }}"}
+
+  # Only health degradation and failed syncs notify. OutOfSync alone is normal
+  # between a Git push and the next sync, and every Application already has
+  # automated sync + self-heal.
+  triggers:
+    trigger.on-health-degraded: |
+      - when: app.status.health.status == 'Degraded'
+        send: [argocd-health-degraded-discord]
+    trigger.on-sync-failed: |
+      - when: app.status.operationState.phase in ['Error', 'Failed']
+        send: [argocd-sync-failed-discord]
+
+  # Global subscription for every Application. The webhook recipient is the
+  # notifier name from `service.webhook.discord` above.
+  subscriptions:
+    - recipients:
+        - discord
+      triggers:
+        - on-health-degraded
+        - on-sync-failed
+
   resources:
     requests:
       cpu: 10m

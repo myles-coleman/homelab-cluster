@@ -10,6 +10,7 @@ cold cluster.
 |--------|-------|-------|
 | ArgoCD namespace, chart, CRDs, RBAC, Deployments/StatefulSet, ConfigMaps | ArgoCD (`argocd` Application) | `manifests/cluster/argocd/` → `manifests/dist/argocd/` |
 | `argocd-secret` (OIDC client secret, `server.secretkey`) | External Secrets Operator | `manifests/cluster/argocd-secret/` |
+| `argocd-notifications-webhook` (Discord alerts webhook URL) | External Secrets Operator | `manifests/cluster/argocd-secret/notifications-external-secret.yaml` |
 | Root `bootstrap` AppProject and Application | Terraform | `modules/argocd-configure/` |
 | Cold-cluster seed | Terraform (hand-applied) | `modules/argocd-install/` |
 
@@ -37,6 +38,34 @@ Expect one retried sync on a chart change. The sync rolls the controller and
 repo-server that execute it, so the operation can be interrupted; the
 Application's 5-attempt backoff resumes it. This is why the `argocd` Application
 is sync wave 90.
+
+## Discord alerts
+
+The notifications controller is subscribed for every Application to two
+triggers defined in `manifests/cluster/argocd/values.yaml`:
+
+- `on-health-degraded`: `app.status.health.status == 'Degraded'`
+- `on-sync-failed`: `app.status.operationState.phase` is `Error` or `Failed`
+
+Both post to the `#homelab-alerts` Discord channel through a generic `webhook`
+service. Discord needs a `{"content": ...}` body, not Slack's `attachments`
+shape, so the template sends JSON directly.
+
+The webhook URL is a credential in the Vaultwarden secure note
+`Homelab alerts Discord webhook`, item UUID
+`78c01be9-c30b-4d16-b980-1cadf5449a39`, stored in its Notes field. ESO syncs it
+into `argocd-notifications-webhook` as `discord-webhook-url`; the chart's own
+Secret rendering is disabled (`notifications.secret.create: false`) and the
+ExternalSecret carries `Prune=false`. The Secret name differs from the chart's
+old `argocd-notifications-secret` so the first sync can prune that empty
+chart-rendered Secret without racing ESO over the live webhook.
+
+To rotate the Discord webhook, create the new incoming webhook in the channel,
+replace the note body in Vaultwarden, then wait for ESO (up to 1h) and restart
+`argocd-notifications-controller` so it re-reads the secret. To verify the
+plumbing without breaking anything, point the note at a scratch webhook or
+force a test Reconciliation error, then check the controller logs and
+`#homelab-alerts`.
 
 ## First adoption (one-time, already done on this cluster)
 
@@ -95,4 +124,4 @@ plan). ArgoCD adopts the seed's objects on its next sync.
 - Remove `Prune=false` from the ArgoCD CRDs or the `argocd-secret` template.
   Pruning a CRD cascades to every `Application`; pruning the Secret takes SSO
   and server tokens down with it.
-- Put `argocd-secret` data in `values.yaml`. ESO owns it.
+- Put `argocd-secret` or `argocd-notifications-webhook` data in `values.yaml`. ESO owns both.
