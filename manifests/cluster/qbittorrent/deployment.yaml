@@ -181,14 +181,15 @@ spec:
           value: "1000"
         resources:
           limits:
-            memory: "512Mi"
+            memory: "768Mi"
             cpu: "500m"
           # Right-sized 2026-12-28: the 2026-12-26 52 MiB sample was idle; with
-          # 70 torrents steady state is ~250-350 MiB RSS and the 1 GiB limit
-          # was being hit repeatedly. The connection/session limits were
-          # applied directly to qBittorrent's config PVC (not managed by an
-          # initContainer); the limit is halved and the request stays 256 MiB
-          # (the sidecar keeps its 64Mi/50m request).
+          # 70 torrents, capped connections and `SessionsCountLimit=3` on the
+          # config PVC, anon RSS settles ~130-140 MiB, but NFS page cache keeps
+          # cgroup usage around 400-500 MiB. A 512Mi limit caused constant
+          # cgroup max events and OOM-killed the container on node4; 768Mi
+          # leaves page-cache headroom while still below the old 1 GiB limit.
+          # Request stays 256 MiB (sidecar keeps its 64Mi/50m request).
           requests:
             memory: "256Mi"
             cpu: "100m"
