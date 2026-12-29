@@ -210,12 +210,17 @@ The follow-up changes are split across two repositories:
 2026-12-29 qBittorrent OOM recurrence: the 768 MiB limit from #365 still
 OOM-killed the container every 4–6 min during active downloads (exit 137;
 `anon` rose from ~200 MiB to >650 MiB while `memory.current` sat at the
-ceiling). A live `Session\GlobalDLSpeedLimit=32768` (32 MiB/s) on the config
-PVC kept anon at ~180–270 MiB for 9 min, but the pod was then evicted from
-node3 under node memory pressure (`available < 300 MiB`). The container limit
-is now 1 GiB and qBittorrent has a preferred `nodeAffinity` for node4, the
-8 GiB worker (same soft-pin pattern as radarr/open-webui/youtubedl-material).
-The 256 MiB request is unchanged so node4 request headroom still fits it.
+ceiling). Adding `Session\GlobalDLSpeedLimit=32768` (32 MiB/s) on the config
+PVC did not prevent it: a 1 GiB container on node4 still reached 858 MiB anon
+after ~6 min. The leak was libtorrent's default mmap disk IO on the NFS mount;
+setting `Session\DiskIOType=SimplePreadPwrite` (upstream qBittorrent #24618
+workaround) stabilized anon at ~190–210 MiB and `memory.current` at
+~400–550 MiB for 8+ min. Both settings live on the config PVC (manual, mixed
+with credentials/session state). The container limit is 1 GiB and qBittorrent
+has a preferred `nodeAffinity` for node4, the 8 GiB worker (same soft-pin
+pattern as radarr/open-webui/youtubedl-material); the pod had been evicted
+from node3 under node memory pressure (`available < 300 MiB`). The 256 MiB
+request is unchanged so node4 request headroom still fits it.
 
 Remaining notes:
 
