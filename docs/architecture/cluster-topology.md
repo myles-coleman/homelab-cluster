@@ -140,9 +140,12 @@ kernel 6.18.65). On boot ClickHouse warmed back to 2-3.4GiB during the Longhorn
 replica-rebuild storm and node4 stalled a second time; that marked the single
 `restored-ch` replica `ERR`, but Longhorn auto-salvaged the replica once node3's
 disk became schedulable and the 80Gi volume returned healthy. Fix: request 2Gi,
-container limit 2560Mi (cgroup backstop) and `config.d/memory.xml` setting
-`max_server_memory_usage` to 1.5GiB. Never size ClickHouse against all 8GiB of
-node4: only 7132Mi is allocatable and the co-located pods need ~3GiB.
+container limit 3Gi (cgroup backstop) and `config.d/memory.xml` setting
+`max_server_memory_usage` to 2.5GiB. An initial 1.5GiB server cap rejected normal
+inserts/merges because ClickHouse's steady RSS is already 1.5-1.9GiB; 2.5GiB
+leaves room while staying below the 3.45GiB that stalled the node. Never size
+ClickHouse against all 8GiB of node4: only 7132Mi is allocatable and the
+co-located pods need ~3GiB.
 
 Remaining notes:
 
