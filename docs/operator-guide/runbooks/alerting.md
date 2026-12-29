@@ -68,8 +68,9 @@ curl -i -X POST http://127.0.0.1:18080/webhook \
   --data '{"status":"firing","alerts":[{"status":"firing","labels":{"alertname":"Relay test","severity":"info"},"annotations":{"summary":"relay test from operator"}}]}'
 ```
 
-A message should appear in `#homelab-alerts`. A `204` with no message means the
-relay could not reach Discord; check its logs for `discord delivery failed`.
+A message should appear in `#homelab-alerts` and the relay returns `204` on a
+successful Discord delivery. A `502` means it could not reach Discord; check its
+logs for `discord delivery failed`.
 
 ## SigNoz rule notifications
 
