@@ -32,13 +32,15 @@ spec:
       automountServiceAccountToken: false
       dnsPolicy: ClusterFirst
       enableServiceLinks: true
-      # Soft spread: prefer separate nodes, never refuse to schedule. On a
-      # cluster short of nodes the second replica still runs, which beats a pod
-      # stuck Pending on a page that is supposed to be reachable from anywhere.
+      # Hard spread: the two replicas must land on different nodes. A soft rule
+      # lets the scheduler co-locate both when capacity is tight, which puts the
+      # remote page back inside one node's failure domain. With five schedulable
+      # nodes the rolling-update surge pod still has room; only a node-poor
+      # cluster would leave a replica Pending instead of collapsing the spread.
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
+          whenUnsatisfiable: DoNotSchedule
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: home-remote
