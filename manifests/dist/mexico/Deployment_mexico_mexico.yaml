@@ -62,7 +62,7 @@ spec:
           value: "500"
         - name: PRESENCE_TTL_MS
           value: "60000"
-        image: ghcr.io/myles-coleman/mexico-trip:5298a0c076ba42c0e51ef4c0e3d1a0a1baf5d6a2@sha256:c58cf8feddbd9c12daf4c715fc1ce05316fe4718fb4f83f10fc415896ba0ea1b
+        image: ghcr.io/myles-coleman/mexico-trip:807dddc2a3a2b105e132964d9e19583add4afc2e@sha256:dfbb7c80d9812b2de66e26ffc3f5d4a889882620eb4025b4cece634fab8d0e9b
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 4

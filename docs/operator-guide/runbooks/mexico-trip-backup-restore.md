@@ -81,8 +81,9 @@ operator recovery action, not a GitOps implementation; the Git manifest remains 
    kubectl -n mexico exec deploy/mexico-postgres -- pg_isready -U mexico -d mexico
    ```
 
-   Sign in as a `mexico-trip` member and confirm trip settings, stay, items, ideas, budget, packing,
-   and feedback match the backup; exercise add/edit/undo once.
+   Sign in as a `mexico-trip` member and confirm trip settings, stay, items, ideas, budget, and
+   feedback match the backup; packing data can be checked through the JSON export. Exercise
+   add/edit/undo once.
 
 6. **Re-enable ArgoCD auto-sync** only after the restored data is verified, and confirm the
    Application reports `Synced`/`Healthy`. If the restored PVC differs structurally from Git
