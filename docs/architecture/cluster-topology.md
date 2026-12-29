@@ -129,7 +129,20 @@ the chart defaults (200Mi request, no nodeSelector, 20Gi claim) were live. Durin
 the rollout ClickHouse rescheduled to node2 and its 1.7-1.9GiB RSS pushed that
 4GiB worker into kubelet starvation (load 154, 79Mi available, NodeStatusUnknown,
 `auth.cowlab.org` 503). Restored the block with measured requests 1536Mi / 800m,
-the 6Gi memory ceiling, the 80Gi claim and `nodeSelector` node4.
+the 6Gi memory ceiling, the 80Gi claim and `nodeSelector` node4. (The 6Gi ceiling
+was still unsafe and was replaced by the 2026-12-28 cap below.)
+
+2026-12-28 node4 memory stall: with the 6Gi ceiling, ClickHouse grew to ~3.45GiB
+RSS while node4's other pods already used ~3GiB anon, plus page cache. At 18:58
+the node stopped answering, kubelet execs and Longhorn iSCSI timed out, and the
+`bcm2835_wdt` hardware watchdog reset it at 19:03:48 (booting generation 5,
+kernel 6.18.65). On boot ClickHouse warmed back to 2-3.4GiB during the Longhorn
+replica-rebuild storm and node4 stalled a second time; that marked the single
+`restored-ch` replica `ERR`, but Longhorn auto-salvaged the replica once node3's
+disk became schedulable and the 80Gi volume returned healthy. Fix: request 2Gi,
+container limit 2560Mi (cgroup backstop) and `config.d/memory.xml` setting
+`max_server_memory_usage` to 1.5GiB. Never size ClickHouse against all 8GiB of
+node4: only 7132Mi is allocatable and the co-located pods need ~3GiB.
 
 Remaining notes:
 
