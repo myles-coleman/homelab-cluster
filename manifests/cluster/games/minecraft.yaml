@@ -44,10 +44,11 @@ spec:
         fsGroup: 1000
       containers:
         - name: minecraft
-          # itzg/minecraft-server:latest, manifest-list digest read from Docker
-          # Hub on 2026-12-27 (linux/amd64 verified for games-node). Renovate
+          # itzg/minecraft-server:java21, manifest-list digest read from Docker
+          # Hub on 2026-12-30 (linux/amd64 verified for games-node). Cobblemon
+          # 1.8.4 requires Java 21, while :latest moved to Java 25. Renovate
           # bumps the pin.
-          image: "itzg/minecraft-server:latest@sha256:4f89881b79a977bd64c1eb1a432bdd709a6218c024c4d89a1c9251018bab948e"
+          image: "itzg/minecraft-server:java21@sha256:978dcbc90cec8a86035d04d5905ce5d1a5eb38969da1a38e04f721b35f2e96f9"
           imagePullPolicy: IfNotPresent
           ports:
             - name: game
@@ -114,6 +115,7 @@ spec:
                 accessories:YZ9RWTNl
                 architectury-api:WklfM1A0
                 asymmetric-battles-api:Nv17Awzr
+                athena:JfyYsWKP
                 c2me-fabric:KxcgERSN
                 chipped:6h2mVZcb
                 chunky:RVFHfo1D

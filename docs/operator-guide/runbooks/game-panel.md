@@ -64,10 +64,13 @@ Modrinth version ID in `manifests/cluster/games/minecraft.yaml` under
 `MODRINTH_PROJECTS` and downloaded by itzg on startup; the matching client
 pack is the `.mrpack` kept at `~/modpacks/cobblemon-fabric-1.21.1/` (not in
 Git). The whitelist is pinned to `BeeBecomeBigBee` via `WHITELIST` in the same
-manifest. `LEVEL=cobblemon` starts a fresh world in its own directory and leaves
-the previous vanilla 1.21.11 `world` directory on the `minecraft` PVC untouched
-for rollback. The first start after a mod-list change downloads the pinned jars
-and can take a few minutes before Query/RCON answer.
+manifest. The image is pinned to the `itzg/minecraft-server:java21` digest
+because Cobblemon 1.8.4 requires Java 21 (the `latest` tag moved to Java 25).
+Chipped requires Athena, so `athena` is included in the server
+`MODRINTH_PROJECTS` list. `LEVEL=cobblemon` starts a fresh world in its own
+directory and leaves the previous vanilla 1.21.11 `world` directory on the
+`minecraft` PVC untouched for rollback. The first start after a mod-list change
+downloads the pinned jars and can take a few minutes before Query/RCON answer.
 
 ## Old host Docker Compose games
 
