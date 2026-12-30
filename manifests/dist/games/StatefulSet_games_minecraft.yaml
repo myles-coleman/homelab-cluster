@@ -73,6 +73,7 @@ spec:
             accessories:YZ9RWTNl
             architectury-api:WklfM1A0
             asymmetric-battles-api:Nv17Awzr
+            athena:JfyYsWKP
             c2me-fabric:KxcgERSN
             chipped:6h2mVZcb
             chunky:RVFHfo1D
@@ -121,7 +122,7 @@ spec:
           value: "true"
         - name: QUERY_PORT
           value: "25565"
-        image: itzg/minecraft-server:latest@sha256:4f89881b79a977bd64c1eb1a432bdd709a6218c024c4d89a1c9251018bab948e
+        image: itzg/minecraft-server:java21@sha256:978dcbc90cec8a86035d04d5905ce5d1a5eb38969da1a38e04f721b35f2e96f9
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 6
