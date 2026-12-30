@@ -35,7 +35,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: games-panel
-          image: "ghcr.io/myles-coleman/game-panel:main@sha256:d34ae93ce3af26a168106d83f0bbe95e876ced130c95163f15db7ef15011e516"
+          image: "ghcr.io/myles-coleman/game-panel:main@sha256:2b574d55343a8c8cba49c1dbe092be4c811bf0c89a2593bb90c953fe0af96c88"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
