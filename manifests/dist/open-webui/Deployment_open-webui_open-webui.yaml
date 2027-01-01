@@ -41,7 +41,7 @@ spec:
         - name: OPENAI_API_BASE_URLS
           value: http://100.127.170.8:8080/v1;https://opencode.ai/zen/go/v1
         - name: OPENAI_API_CONFIGS
-          value: '{"0":{"enable":true},"1":{"enable":true,"model_ids":["deepseek-v4.1-flash"]}}'
+          value: '{"0":{"enable":true},"1":{"enable":true,"model_ids":["deepseek-v4.1-flash"],"headers":{"User-Agent":"open-webui/0.12.3","x-opencode-session":"openwebui-{{CHAT_ID}}"}}}'
         - name: OPENAI_API_KEYS
           valueFrom:
             secretKeyRef:

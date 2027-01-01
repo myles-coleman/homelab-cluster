@@ -82,8 +82,12 @@ spec:
           value: "http://100.127.170.8:8080/v1;https://opencode.ai/zen/go/v1"
         # Index 1 pins the single model ID so Open WebUI never calls OpenCode Go's
         # /models and cannot list or route to any other hosted model under this key.
+        # OpenCode Go requires an identifying User-Agent and a stable per-conversation
+        # x-opencode-session header on chat requests (a generic HTTP-library agent is
+        # rejected and a missing session header is 400 MissingSessionID). Open WebUI
+        # substitutes {{CHAT_ID}} per chat when building upstream headers.
         - name: OPENAI_API_CONFIGS
-          value: '{"0":{"enable":true},"1":{"enable":true,"model_ids":["deepseek-v4.1-flash"]}}'
+          value: '{"0":{"enable":true},"1":{"enable":true,"model_ids":["deepseek-v4.1-flash"],"headers":{"User-Agent":"open-webui/0.12.3","x-opencode-session":"openwebui-{{CHAT_ID}}"}}}'
         # Real keys, semicolon-separated in base-URL order, combined by the
         # open-webui-openai-keys ExternalSecret (Strata note + OpenCode Go note,
         # both shared with the agent sandbox so one Vaultwarden rotation covers

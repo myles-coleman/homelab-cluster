@@ -246,6 +246,21 @@ if opencode_cfg.get("model_ids") != ["deepseek-v4.1-flash"]:
         "OPENAI_API_CONFIGS[1].model_ids must be exactly ['deepseek-v4.1-flash'], "
         f"got {opencode_cfg.get('model_ids')!r}"
     )
+headers = opencode_cfg.get("headers", {})
+if not isinstance(headers, dict):
+    fail("OPENAI_API_CONFIGS[1].headers must be an object")
+user_agent = headers.get("User-Agent", "")
+if not user_agent or user_agent.lower().startswith(("python", "aiohttp", "httpx")):
+    fail(
+        "OPENAI_API_CONFIGS[1].headers.User-Agent must identify Open WebUI, "
+        f"got {user_agent!r} (OpenCode Go rejects generic HTTP-library agents)"
+    )
+session_header = headers.get("x-opencode-session", "")
+if "{{CHAT_ID}}" not in session_header:
+    fail(
+        "OPENAI_API_CONFIGS[1].headers.x-opencode-session must include "
+        f"{{{{CHAT_ID}}}} for per-chat routing, got {session_header!r}"
+    )
 
 eso_docs = load_docs(ROOT / "manifests/cluster/open-webui/external-secret.yaml")
 keys_eso = next(

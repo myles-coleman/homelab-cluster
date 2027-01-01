@@ -91,6 +91,13 @@ disabled. Keep it that way; do not add a tunnel record or expose it publicly.
 - `open-webui-openai-keys` joins the Strata and OpenCode Go notes into one
   `api-keys` value. If either note body contains a trailing newline the template
   strips it; keep the note body as exactly the key anyway.
+- **Protocol headers:** OpenCode Go rejects generic HTTP-library user agents and
+  requires a stable `x-opencode-session` header on chat requests (otherwise
+  `403`/`400 MissingSessionID`). `OPENAI_API_CONFIGS` index 1 sets
+  `User-Agent: open-webui/0.12.3` and
+  `x-opencode-session: openwebui-{{CHAT_ID}}` through Open WebUI's per-connection
+  custom headers; `{{CHAT_ID}}` is substituted per conversation so routing and
+  prompt caching stay stable within a chat.
 - **Data flow:** Strata is local; DeepSeek is `opencode.ai`'s hosted gateway.
   Choosing the DeepSeek model sends the prompt and whatever web-search context
   or fetched page text was gathered into that request off-network. It uses
@@ -316,8 +323,12 @@ Expected:
 - `openai.api_base_urls` is exactly
   `["http://100.127.170.8:8080/v1", "https://opencode.ai/zen/go/v1"]`;
   `openai.api_configs` enables index 1 with
-  `model_ids: ["deepseek-v4.1-flash"]`; `openai.api_keys entries => 2` with two
-  non-zero lengths (do not print the values).
+  `model_ids: ["deepseek-v4.1-flash"]` and headers
+  `User-Agent: open-webui/0.12.3` and
+  `x-opencode-session: openwebui-{{CHAT_ID}}`; `openai.api_keys entries => 2`
+  with two non-zero lengths (do not print the values). If only the headers are
+  being added to an already re-seeded volume, delete just `openai.api_configs`
+  and restart instead of running the full list.
 
 Test the in-cluster SearXNG path from the pod:
 
