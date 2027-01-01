@@ -11,7 +11,7 @@ spec:
     - Ingress
     - Egress
   ingress:
-    # Traefik ingress
+    # Traefik ingress (Authentik forward-auth gate)
     - from:
         - namespaceSelector:
             matchLabels:
@@ -20,8 +20,12 @@ spec:
         - protocol: TCP
           port: 8080
   egress:
-    # DNS resolution
-    - ports:
+    # DNS resolution — cluster resolver only, not arbitrary port 53 destinations.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
         - protocol: UDP
           port: 53
         - protocol: TCP
@@ -43,10 +47,31 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
-    # HTTPS for external resources (model info, updates, etc.)
+    # SearXNG web search. The Service port is 80 and targets container port 8080;
+    # NetworkPolicy evaluates the pod port after Service DNAT, and this peer is a
+    # namespace selector rather than a ClusterIP.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: searxng
+      ports:
+        - protocol: TCP
+          port: 8080
+    # Public web for the search loader and fetch_url (result pages). Private,
+    # LAN, link-local and tailnet ranges are excluded so a fetched URL cannot be
+    # turned into an internal SSRF path even if the app-level URL shield is
+    # bypassed. Strata remains reachable through its own narrow rule above.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
       ports:
+        - protocol: TCP
+          port: 80
         - protocol: TCP
           port: 443

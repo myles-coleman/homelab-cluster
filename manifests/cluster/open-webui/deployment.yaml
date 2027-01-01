@@ -72,16 +72,113 @@ spec:
         # ConfigVars, semicolon-separated when there is more than one backend. They
         # are only the SEED: Open WebUI persists the first values it sees into its
         # database and reads the database from then on, so editing this alone does
-        # not change an existing volume - the runbook clears the stale openai.* rows.
+        # not change an existing volume - the runbook re-seeds the openai.* rows.
+        #
+        # Order is significant: index 0 is local Strata, index 1 is the hosted
+        # OpenCode Go gateway (DeepSeek V4.1 Flash, same model/key as the agent
+        # sandbox's opt-in provider). Selecting DeepSeek sends chat and web-search
+        # context to opencode.ai; Strata remains the default local model.
         - name: OPENAI_API_BASE_URLS
-          value: "http://100.127.170.8:8080/v1"
-        # The real key, from the shared Vaultwarden note (spec 24). Never a literal:
-        # the agent sandbox consumes the same note, so one rotation covers both.
+          value: "http://100.127.170.8:8080/v1;https://opencode.ai/zen/go/v1"
+        # Index 1 pins the single model ID so Open WebUI never calls OpenCode Go's
+        # /models and cannot list or route to any other hosted model under this key.
+        - name: OPENAI_API_CONFIGS
+          value: '{"0":{"enable":true},"1":{"enable":true,"model_ids":["deepseek-v4.1-flash"]}}'
+        # Real keys, semicolon-separated in base-URL order, combined by the
+        # open-webui-openai-keys ExternalSecret (Strata note + OpenCode Go note,
+        # both shared with the agent sandbox so one Vaultwarden rotation covers
+        # every consumer). Never literals.
         - name: OPENAI_API_KEYS
           valueFrom:
             secretKeyRef:
-              name: open-webui-secrets
-              key: strata-api-key
+              name: open-webui-openai-keys
+              key: api-keys
+        # ── Phone research surface (search only, no code/write tools) ────────
+        # Open WebUI is the tool-less research chat; the agent sandbox keeps its
+        # closed egress. These are ConfigVars: the first start seeds them into
+        # webui.db and later starts read the database, so an existing volume
+        # needs the one-time row re-seed in
+        # docs/operator-guide/runbooks/open-webui-research.md.
+        - name: ENABLE_WEB_SEARCH
+          value: "True"
+        - name: WEB_SEARCH_ENGINE
+          value: "searxng"
+        # In-cluster Service (port 80 -> container 8080), not searxng.cowlab.org:
+        # the route is LAN-only and the pod has no reason to leave the cluster
+        # for search requests.
+        - name: SEARXNG_QUERY_URL
+          value: "http://searxng.searxng.svc.cluster.local/search?q=<query>"
+        - name: SEARXNG_LANGUAGE
+          value: "en"
+        - name: WEB_SEARCH_RESULT_COUNT
+          value: "5"
+        # Sequential engine requests: SearXNG's upstreams rate-limit parallel
+        # scrapers and bench a CAPTCHA'd engine.
+        - name: WEB_SEARCH_CONCURRENT_REQUESTS
+          value: "1"
+        - name: WEB_LOADER_ENGINE
+          value: "safe_web"
+        - name: WEB_LOADER_CONCURRENT_REQUESTS
+          value: "2"
+        - name: WEB_LOADER_TIMEOUT
+          value: "15"
+        - name: WEB_FETCH_MAX_CONTENT_LENGTH
+          value: "20000"
+        # ENABLE_PLUGINS=False switches off workspace Tools, Functions, OpenAPI/MCP
+        # tool servers, Open Terminal and Tether. It does not switch off built-in
+        # tools or code execution, so the rest of this block and the model
+        # metadata below turn those off explicitly.
+        - name: ENABLE_PLUGINS
+          value: "False"
+        - name: ENABLE_CODE_INTERPRETER
+          value: "False"
+        - name: ENABLE_CODE_EXECUTION
+          value: "False"
+        - name: ENABLE_SUBAGENTS
+          value: "False"
+        - name: ENABLE_MEMORIES
+          value: "False"
+        - name: ENABLE_AUTOMATIONS
+          value: "False"
+        - name: ENABLE_CALENDAR
+          value: "False"
+        - name: ENABLE_NOTES
+          value: "False"
+        - name: ENABLE_CHANNELS
+          value: "False"
+        - name: ENABLE_USER_WEBHOOKS
+          value: "False"
+        - name: ENABLE_COMMUNITY_SHARING
+          value: "False"
+        - name: ENABLE_VERSION_UPDATE_CHECK
+          value: "False"
+        # Non-admin permission defaults (stored together at config key
+        # user.permissions; see the runbook for syncing the existing row).
+        - name: USER_PERMISSIONS_FEATURES_WEB_SEARCH
+          value: "True"
+        - name: USER_PERMISSIONS_FEATURES_CODE_INTERPRETER
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_IMAGE_GENERATION
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_MEMORIES
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_AUTOMATIONS
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_CALENDAR
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_USER_WEBHOOKS
+          value: "False"
+        - name: USER_PERMISSIONS_WORKSPACE_TOOLS_ACCESS
+          value: "False"
+        - name: USER_PERMISSIONS_WORKSPACE_SKILLS_ACCESS
+          value: "False"
+        # Default metadata applied to every model (ConfigVar at
+        # models.default_metadata, stored as JSON). Built-in tool categories
+        # default to enabled, so every write/code/agent category is listed as
+        # false and only time/ask_user/web_search remain. New chats start with
+        # web search on; users can still toggle it per chat.
+        - name: DEFAULT_MODEL_METADATA
+          value: '{"capabilities":{"builtin_tools":true,"web_search":true,"citations":true,"status_updates":true,"code_interpreter":false,"image_generation":false,"memory":false,"terminal":false},"defaultFeatureIds":["web_search"],"builtinTools":{"time":true,"user_input":true,"web_search":true,"memory":false,"chats":false,"notes":false,"knowledge":false,"files":false,"channels":false,"notifications":false,"image_generation":false,"code_interpreter":false,"tasks":false,"automations":false,"calendar":false,"subagents":false,"skills":false}}'
         # Auth - first registered user becomes admin
         - name: WEBUI_AUTH
           value: "True"

@@ -1,0 +1,75 @@
+# SearXNG is the one workload allowed to reach the public web for Open WebUI's
+# phone research surface. It is unauthenticated and runs with limiter disabled
+# (agent-tuned), so fence it: only Open WebUI (cluster Service) and Traefik (the
+# LAN-only searxng.cowlab.org UI route, never tunnelled) may reach it, and its
+# egress is DNS plus public HTTP(S) — never cluster, LAN or tailnet addresses.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: searxng
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: searxng
+  namespace: searxng
+spec:
+  podSelector:
+    matchLabels:
+      app: searxng
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Open WebUI's web search tool.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: open-webui
+          podSelector:
+            matchLabels:
+              app: open-webui
+      ports:
+        - protocol: TCP
+          port: 8080
+    # The LAN-only SearXNG UI through Traefik.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # DNS for the upstream search engines.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Upstream engines and image proxy targets. Private, LAN, link-local and
+    # tailnet ranges are excluded so SearXNG cannot be used as an internal pivot.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443

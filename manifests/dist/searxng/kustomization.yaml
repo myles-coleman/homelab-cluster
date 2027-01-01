@@ -6,5 +6,7 @@ resources:
 - ExternalSecret_searxng_searxng-secrets.yaml
 - HTTPRoute_searxng_searxng.yaml
 - Namespace_cluster_searxng.yaml
+- NetworkPolicy_searxng_default-deny.yaml
+- NetworkPolicy_searxng_searxng.yaml
 - PersistentVolumeClaim_searxng_searxng-data.yaml
 - Service_searxng_searxng.yaml
