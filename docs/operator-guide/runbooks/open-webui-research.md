@@ -48,10 +48,12 @@ research.
 - `DEFAULT_MODEL_METADATA` applies to every model: Builtin Tools + web search
   capabilities are on, code interpreter/image generation/memory/terminal are
   off, and only `time`, `user_input` and `web_search` built-in tool categories
-  stay enabled. All write/code/agent categories (`code_interpreter`, `memory`,
-  `chats`, `notes`, `knowledge`, `files`, `channels`, `notifications`,
-  `image_generation`, `tasks`, `automations`, `calendar`, `subagents`, `skills`)
-  are explicitly false.
+  stay enabled. `skills` is also false so no `create_skill`/`update_skill_files`
+  write tools appear; selected workspace skills are still injected into the
+  system prompt (see "Skills (instruction-only)"). All write/code/agent
+  categories (`code_interpreter`, `memory`, `chats`, `notes`, `knowledge`,
+  `files`, `channels`, `notifications`, `image_generation`, `tasks`,
+  `automations`, `calendar`, `subagents`, `skills`) are explicitly false.
 - **Non-admin permissions**: web search allowed; code interpreter, image
   generation, memories, automations, calendar, webhooks, Tools workspace and
   Skills workspace denied.
@@ -98,6 +100,44 @@ disabled. Keep it that way; do not add a tunnel record or expose it publicly.
   time/ask_user, no code/write/plugin tools. `open-webui`'s NetworkPolicy lets
   it reach `https://opencode.ai` only through the same public-443 egress rule
   used for web page fetching.
+
+## Skills (instruction-only)
+
+Two curated skills ship in this repo for import into Open WebUI:
+
+- `manifests/cluster/open-webui/skills/research/SKILL.md` — chat-adapted
+  primary-source research: `search_web` + `fetch_url`, cite each claim, answer
+  in chat, no shell/vault/background agents.
+- `manifests/cluster/open-webui/skills/grilling/SKILL.md` — pure conversation
+  design-tree interview, adapted to look up public facts with web search rather
+  than spawning sub-agents.
+
+The model's Skills built-in category stays **off** (`builtinTools.skills:false`
+in `DEFAULT_MODEL_METADATA`). That is deliberate: enabling the category would
+also expose `create_skill` to admins and `update_skill_files` for selected
+workspace skills, i.e. write tools, and the automatic skill list/view tools.
+Instead Open WebUI's injection path is used: a selected skill is appended to the
+system prompt when the model's skill tools are off. There is no automatic skill
+list; the user picks skills per chat.
+
+### Import (admin, one-time per skill or after edits)
+
+Open <https://chat.cowlab.org> as an admin, go to **Workspace > Skills**, and
+choose **Import folder** with the checked-out
+`homelab-cluster/manifests/cluster/open-webui/skills` directory (or import each
+`research/` and `grilling/` folder separately). Preview should show skill name
+`research` and `grilling`; create them. Files in Git are the source of truth;
+re-import/replace a skill after editing its `SKILL.md`. Scripts are never
+executed by Open WebUI; these skills have no scripts.
+
+### Use from the phone
+
+In a chat, open the **+** menu → **Skills** and switch on `research` or
+`grilling`, or type `$research` / `$grilling` in the composer. The selected
+skill's instructions load into that chat's system prompt for the next answers.
+Skills are private to the admin by default; to let a household member use one,
+share it with read access (their workspace creation permission stays off, so
+only the admin authors/imports). Binding a skill to a model is not required.
 
 ## Why a re-seed is required
 
@@ -338,6 +378,10 @@ unaffected.
   use `~/agent-websearch`'s sanitizer. Keep secrets and private identifiers out
   of research chats. The `agent-websearch` tool remains available outside this
   cluster for redacted searches.
+- Skills are instruction-only text and selected skills are appended to the
+  system prompt. They do not execute scripts and cannot read files or environment
+  variables. Import only skills you have reviewed; a skill can still steer the
+  model's answers or search queries, so treat it like any other prompt.
 - `searxng.cowlab.org` is LAN-only and unauthenticated by design. Never add a
   Cloudflare tunnel CNAME for it; the namespace NetworkPolicy is what keeps other
   cluster pods from reaching it.
