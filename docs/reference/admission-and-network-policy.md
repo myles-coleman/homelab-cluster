@@ -88,9 +88,12 @@ components:
 `qbittorrent`. `qbittorrent` also carries `networkpolicy-api-clients.yaml`,
 which admits sonarr, radarr and sportarr to its WebUI on port 8080: they live in
 their own namespaces, and the allow-list is the measured set of callers from
-qBittorrent's own login log. `copyparty` and `open-webui` keep hand-written
-policies because their inbound path is a narrow, single-caller one. The
-remaining namespaces are not migrated yet: each needs its cross-namespace
+qBittorrent's own login log. `copyparty`, `open-webui` and `searxng` keep
+hand-written policies because their inbound path is a narrow, single-caller one;
+`searxng` is also default-deny on egress with only DNS and public HTTP(S), and
+only `open-webui` and `traefik` can reach it (see
+[`open-webui-research.md`](../operator-guide/runbooks/open-webui-research.md)).
+The remaining namespaces are not migrated yet: each needs its cross-namespace
 callers enumerated, and a wrong deny is an outage.
 
 The `agent-*` namespaces keep hand-written policies on purpose. The sandbox

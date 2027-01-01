@@ -45,6 +45,70 @@ spec:
             secretKeyRef:
               key: strata-api-key
               name: open-webui-secrets
+        - name: ENABLE_WEB_SEARCH
+          value: "True"
+        - name: WEB_SEARCH_ENGINE
+          value: searxng
+        - name: SEARXNG_QUERY_URL
+          value: http://searxng.searxng.svc.cluster.local/search?q=<query>
+        - name: SEARXNG_LANGUAGE
+          value: en
+        - name: WEB_SEARCH_RESULT_COUNT
+          value: "5"
+        - name: WEB_SEARCH_CONCURRENT_REQUESTS
+          value: "1"
+        - name: WEB_LOADER_ENGINE
+          value: safe_web
+        - name: WEB_LOADER_CONCURRENT_REQUESTS
+          value: "2"
+        - name: WEB_LOADER_TIMEOUT
+          value: "15"
+        - name: WEB_FETCH_MAX_CONTENT_LENGTH
+          value: "20000"
+        - name: ENABLE_PLUGINS
+          value: "False"
+        - name: ENABLE_CODE_INTERPRETER
+          value: "False"
+        - name: ENABLE_CODE_EXECUTION
+          value: "False"
+        - name: ENABLE_SUBAGENTS
+          value: "False"
+        - name: ENABLE_MEMORIES
+          value: "False"
+        - name: ENABLE_AUTOMATIONS
+          value: "False"
+        - name: ENABLE_CALENDAR
+          value: "False"
+        - name: ENABLE_NOTES
+          value: "False"
+        - name: ENABLE_CHANNELS
+          value: "False"
+        - name: ENABLE_USER_WEBHOOKS
+          value: "False"
+        - name: ENABLE_COMMUNITY_SHARING
+          value: "False"
+        - name: ENABLE_VERSION_UPDATE_CHECK
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_WEB_SEARCH
+          value: "True"
+        - name: USER_PERMISSIONS_FEATURES_CODE_INTERPRETER
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_IMAGE_GENERATION
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_MEMORIES
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_AUTOMATIONS
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_CALENDAR
+          value: "False"
+        - name: USER_PERMISSIONS_FEATURES_USER_WEBHOOKS
+          value: "False"
+        - name: USER_PERMISSIONS_WORKSPACE_TOOLS_ACCESS
+          value: "False"
+        - name: USER_PERMISSIONS_WORKSPACE_SKILLS_ACCESS
+          value: "False"
+        - name: DEFAULT_MODEL_METADATA
+          value: '{"capabilities":{"builtin_tools":true,"web_search":true,"citations":true,"status_updates":true,"code_interpreter":false,"image_generation":false,"memory":false,"terminal":false},"defaultFeatureIds":["web_search"],"builtinTools":{"time":true,"user_input":true,"web_search":true,"memory":false,"chats":false,"notes":false,"knowledge":false,"files":false,"channels":false,"notifications":false,"image_generation":false,"code_interpreter":false,"tasks":false,"automations":false,"calendar":false,"subagents":false,"skills":false}}'
         - name: WEBUI_AUTH
           value: "True"
         - name: ENABLE_LOGIN_FORM

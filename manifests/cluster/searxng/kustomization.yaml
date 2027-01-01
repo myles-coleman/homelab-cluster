@@ -5,6 +5,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - httproute.yaml
+  - network-policy.yaml
   - configmap.yaml
   - pvc.yaml
   - external-secret.yaml
