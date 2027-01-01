@@ -26,7 +26,10 @@ data:
       idp-gsep: |,
       xff-hdr: cf-connecting-ip
       xff-src: 10.42.0.0/16
-      u2sz: 1,64,96
+      # Copyparty 1.20 takes target,max (the old min,default,max form is
+      # rejected at startup). 64,96 matches the previous browser default and
+      # keeps every request under Cloudflare's 96 MiB cap.
+      u2sz: 64,96
       # One extra <link rel="stylesheet"> on the file browser, served from the
       # read-only [/theme] volume below. This is copyparty's own --css-browser
       # hook; remove this line to get the unmodified UI back.
@@ -54,6 +57,9 @@ data:
       accs:
         r: @homelab
 
+    # Simplified upload view (copyparty >= 1.19.17): hide the chrome that is
+    # noise when the destination is a drop folder. `?fullui` on the URL restores
+    # the stock browser for that visit.
     [/uploads]
       /w/uploads
       accs:
@@ -62,3 +68,10 @@ data:
       flags:
         e2d
         nodupe
+        ui_nombar
+        ui_noacci
+        ui_nosrvi
+        ui_nonav
+        ui_nolbar
+        ui_noctxb
+        ui_norepl

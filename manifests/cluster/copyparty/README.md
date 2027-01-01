@@ -1,68 +1,53 @@
-# CopyParty Kubernetes Deployment
+# copyparty
 
-This directory contains Kubernetes manifests for deploying CopyParty, a file sharing and management web application.
+Self-hosted file server for moving files between the fleet and peers.
 
-## Overview
+| Item | Value |
+|------|-------|
+| Host | https://copyparty.cowlab.org |
+| Image | `copyparty/ac:1.20.29` pinned by digest (multi-arch) |
+| Namespace | `copyparty` |
+| Config | `copyparty-config` ConfigMap (`copyparty.conf`) |
+| UI stylesheet | `copyparty-ui` ConfigMap, served read-only at `/theme/theme.css` |
+| Storage | `copyparty-data` (50Gi Longhorn RWO at `/w`), `copyparty-media` (1Ti NFS at `/w/media`), `copyparty-hists` (1Gi Longhorn RWO at `/cfg/hists`) |
 
-- **Application**: CopyParty
-- **Image**: `copyparty/ac:1.18.6`
-- **URL**: `https://copyparty.cowlab.org`
-- **Port**: 3923
+## Authentication and access
 
-## Features
+Copyparty has no `[accounts]` block. Traefik's Authentik forward-auth gate
+authenticates the browser and injects `X-Authentik-Username` /
+`X-Authentik-Groups`; copyparty trusts those headers only with `X-Idp-Key`.
+Volumes:
 
-- File sharing and upload capabilities
-- Web-based file management interface
-- Multimedia indexing and thumbnails
-- User authentication system
-- Configurable permissions per folder
+- `/` → `/w`: read/write for `@homelab`
+- `/media` → `/w/media`: read/write for `@copyparty-admins`
+- `/uploads` → `/w/uploads`: read/write for `@homelab`, with the simplified upload UI (see below)
+- `/theme` → `/cfg/ui`: read-only stylesheet assets for `@homelab`
 
-## Storage
+## Simplified upload UI
 
-- **Data Volume**: 50Gi Longhorn PVC for shared files
-- **Config Volume**: 1Gi Longhorn PVC for configuration and metadata
+`/uploads` sets copyparty's built-in UI-hiding volflags (`ui_nombar`,
+`ui_noacci`, `ui_nosrvi`, `ui_nonav`, `ui_nolbar`, `ui_noctxb`, `ui_norepl`),
+which need copyparty >= 1.19.17. Append `?fullui` to a `/uploads` URL to get the
+stock browser back for that visit. The stylesheet in `ui-configmap.yaml` is only
+cosmetic and remains loaded.
 
-## Default Configuration
+`u2sz` is `64,96` (target,max MiB). Copyparty 1.20 rejects the old
+`1,64,96` min/default/max form at startup; 64/96 preserves the previous default
+chunking and stays under Cloudflare's 96 MiB request cap.
 
-The deployment includes a basic configuration with:
-- Admin user: `admin` / `changeme123` (⚠️ **Change this password!**)
-- Public read access to main folder
-- Upload folder for anonymous uploads
-- File indexing and multimedia scanning enabled
+## CLI and non-browser access
+
+- WebDAV is served on the same port; `rclone` can list, sync, and mount the
+  server read/write. The in-instance `/?hc` connect page prints copy-paste
+  setup commands.
+- `u2c.py` (from `/.cpr/a/u2c.py`) uploads, searches, and one-way syncs with
+  resumable chunked uploads; it is the safest option for large files through
+  Cloudflare.
+- All of these still pass through the Authentik forward-auth gate; there is no
+  password path around it in the current config.
 
 ## Deployment
 
-```bash
-# Deploy using kubectl
-kubectl apply -k .
-
-# Or using kustomize
-kustomize build . | kubectl apply -f -
-```
-
-## Post-Deployment
-
-1. **Change the default admin password** by editing the ConfigMap:
-   ```bash
-   kubectl edit configmap copyparty-config -n copyparty
-   ```
-
-2. **Access the application** at: https://copyparty.cowlab.org
-
-3. **Upload files** to the `/uploads` folder or manage files through the web interface
-
-## Configuration
-
-The main configuration is stored in the `copyparty-config` ConfigMap. You can customize:
-- User accounts and passwords
-- Volume permissions
-- File indexing options
-- Upload restrictions
-
-Refer to the [CopyParty documentation](https://github.com/9001/copyparty) for advanced configuration options.
-
-## Security Notes
-
-- Default admin password should be changed immediately
-- Consider restricting upload permissions in production
-- Review user access controls based on your requirements
+ArgoCD applies `manifests/dist/copyparty/` from this directory. Do not
+`kubectl apply` or edit generated manifests; edit `manifests/cluster/copyparty/`
+and run `task render`.
