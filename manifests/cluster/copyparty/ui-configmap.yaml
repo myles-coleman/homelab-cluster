@@ -1,17 +1,20 @@
-# The stylesheet copyparty loads on top of its own UI.
+# Files copyparty loads through its own UI hooks:
 #
-# Loaded through the official hook --css-browser (`css-browser` in the [global]
-# block of copyparty-config), which appends one <link rel="stylesheet"> after
-# copyparty's own ui.css/browser.css. Nothing here replaces a copyparty file, so
-# deleting the `css-browser:` line in the main ConfigMap restores the stock UI
-# exactly.
+# - theme.css: --css-browser stylesheet for the full browser (the ?fullui view).
+#   Nothing here replaces a copyparty file, so deleting `css-browser:` in the
+#   main ConfigMap restores the stock full UI exactly.
+# - simple.js: --js-browser script that redirects folder views to copyparty's
+#   built-in basic browser (?b=u): a plain HTML table with parent-folder link,
+#   file names, sizes, dates, and a file-picker upload form. Append ?fullui to
+#   keep the full browser for a visit (needed for the chunked up2k uploader);
+#   deleting `js-browser:` restores the full UI everywhere.
 #
 # Deliberately self-authored rather than a vendored third-party theme: the
 # community overlays that exist today (e.g. copyparty-ng) ship no licence, and
 # this repository is public. Upstream's own UI rework is an unmerged PR, so the
 # stock UI is what this has to theme.
 #
-# Everything below is limited to what copyparty 1.20.x actually emits, and it
+# The stylesheet is limited to what copyparty 1.20.x actually emits, and it
 # only restyles - no layout changes, no hidden controls, no behaviour. Colours
 # come from copyparty's own custom properties, so the built-in light/dark switch
 # keeps working.
@@ -80,3 +83,12 @@ data:
         padding-bottom: 0.8em;
       }
     }
+  simple.js: |
+    /* Default copyparty folder views to its built-in basic browser. */
+    (function () {
+      var q = new URLSearchParams(location.search);
+      // ?fullui keeps the full browser for this visit (large uploads, mkdir).
+      if (q.has("fullui")) return;
+      q.set("b", "u");
+      location.replace(location.pathname + "?" + q.toString() + location.hash);
+    })();

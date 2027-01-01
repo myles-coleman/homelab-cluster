@@ -26,10 +26,14 @@ data:
       # rejected at startup). 64,96 matches the previous browser default and
       # keeps every request under Cloudflare's 96 MiB cap.
       u2sz: 64,96
-      # One extra <link rel="stylesheet"> on the file browser, served from the
-      # read-only [/theme] volume below. This is copyparty's own --css-browser
-      # hook; remove this line to get the unmodified UI back.
+      # One extra <link rel="stylesheet"> on the full file browser, served from
+      # the read-only [/theme] volume below. This is copyparty's own
+      # --css-browser hook; remove this line to get the unmodified full UI back.
       css-browser: /theme/theme.css
+      # Redirect folder views to copyparty's plain basic browser (?b=u); see
+      # simple.js in the copyparty-ui ConfigMap and README. Remove this line to
+      # make the full browser the default again.
+      js-browser: /theme/simple.js
 
     [/]
       /w
@@ -53,9 +57,6 @@ data:
       accs:
         r: @homelab
 
-    # Simplified upload view (copyparty >= 1.19.17): hide the chrome that is
-    # noise when the destination is a drop folder. `?fullui` on the URL restores
-    # the stock browser for that visit.
     [/uploads]
       /w/uploads
       accs:
@@ -64,13 +65,6 @@ data:
       flags:
         e2d
         nodupe
-        ui_nombar
-        ui_noacci
-        ui_nosrvi
-        ui_nonav
-        ui_nolbar
-        ui_noctxb
-        ui_norepl
 kind: ConfigMap
 metadata:
   name: copyparty-config
