@@ -11,7 +11,7 @@
 # this repository is public. Upstream's own UI rework is an unmerged PR, so the
 # stock UI is what this has to theme.
 #
-# Everything below is limited to what copyparty 1.18.x actually emits, and it
+# Everything below is limited to what copyparty 1.20.x actually emits, and it
 # only restyles - no layout changes, no hidden controls, no behaviour. Colours
 # come from copyparty's own custom properties, so the built-in light/dark switch
 # keeps working.

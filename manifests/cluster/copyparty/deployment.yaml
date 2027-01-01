@@ -31,7 +31,7 @@ spec:
         fsGroup: 1000
       containers:
       - name: copyparty
-        image: copyparty/ac:1.18.6@sha256:6a925c50732959921262eb795eabfba2a6b3bf705c7a7115f01edf72a201d065
+        image: copyparty/ac:1.20.29@sha256:49ce86721f5506dbc4338c565a9a078c93d3ea5d582bfce6b2f0575cffa7b9b1
         ports:
         - containerPort: 3923
         resources:
