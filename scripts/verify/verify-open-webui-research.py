@@ -278,8 +278,50 @@ if eso_data.get("STRATA_KEY") != "d7fae6eb-9ce4-46f5-a0bf-3585692fe49d":
 if eso_data.get("OPENCODE_KEY") != "69c92627-426a-4f02-8051-8abbf5fa01ee":
     fail("OPENCODE_KEY must read the shared OpenCode Go Vaultwarden note")
 
+# Importable skills: instruction-only, selected per chat and injected when the
+# model's Skills built-in category stays off (no create_skill/update_skill_files).
+skills_root = ROOT / "manifests/cluster/open-webui/skills"
+
+
+def frontmatter(path: Path) -> tuple[str, str, str]:
+    text = path.read_text()
+    if not text.startswith("---\n"):
+        fail(f"{path.relative_to(ROOT)} must start with YAML frontmatter")
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        fail(f"{path.relative_to(ROOT)} frontmatter is not closed")
+    meta: dict[str, str] = {}
+    for line in text[4:end].splitlines():
+        if ":" in line:
+            key, value = line.split(":", 1)
+            meta[key.strip()] = value.strip()
+    return meta.get("name", ""), meta.get("description", ""), text[end + 5 :]
+
+
+for skill_id in ("research", "grilling"):
+    skill_path = skills_root / skill_id / "SKILL.md"
+    if not skill_path.is_file():
+        fail(f"missing importable skill {skill_path.relative_to(ROOT)}")
+    name, description, body = frontmatter(skill_path)
+    if name != skill_id or not description:
+        fail(f"{skill_path.relative_to(ROOT)} must declare name: {skill_id} and a description")
+    if len(description) > 1024:
+        fail(f"{skill_path.relative_to(ROOT)} description exceeds 1024 characters")
+
+research_body = (skills_root / "research/SKILL.md").read_text()
+if "search_web" not in research_body or "fetch_url" not in research_body:
+    fail("research skill must use the built-in search_web and fetch_url tools")
+for forbidden in ("vault-write", "vault-path", "~/ai-skills", "background agent"):
+    if forbidden in research_body:
+        fail(f"research skill still assumes agent-harness capability: {forbidden!r}")
+
+grilling_body = (skills_root / "grilling/SKILL.md").read_text()
+if "sub-agent" in grilling_body or "subagent" in grilling_body:
+    fail("grilling skill must not ask the chat model to spawn sub-agents")
+
 pass_("Open WebUI enables SearXNG search only; plugins, code, write and agent tools are off")
 pass_("Open WebUI exposes DeepSeek via OpenCode Go with key sourced from the shared note")
+pass_("importable research and grilling skills are chat-only and fit the no-write-tool boundary")
 
 # ── Open WebUI NetworkPolicy ─────────────────────────────────────────────────
 
