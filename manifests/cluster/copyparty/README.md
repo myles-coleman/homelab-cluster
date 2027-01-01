@@ -23,13 +23,21 @@ Volumes:
 - `/uploads` → `/w/uploads`: read/write for `@homelab`, with the simplified upload UI (see below)
 - `/theme` → `/cfg/ui`: read-only stylesheet assets for `@homelab`
 
-## Simplified upload UI
+## Simplified UI
 
-`/uploads` sets copyparty's built-in UI-hiding volflags (`ui_nombar`,
-`ui_noacci`, `ui_nosrvi`, `ui_nonav`, `ui_nolbar`, `ui_noctxb`, `ui_norepl`),
-which need copyparty >= 1.19.17. Append `?fullui` to a `/uploads` URL to get the
-stock browser back for that visit. The stylesheet in `ui-configmap.yaml` is only
-cosmetic and remains loaded.
+By default every folder view is redirected by `/theme/simple.js` (the
+`js-browser` hook) to copyparty's built-in **basic browser** (`?b=u`): a plain
+HTML table with a parent-folder link, file names, sizes, dates, and a
+file-picker upload form on folders where the user can write. It has no
+previews, search, tags, player, or folder creation.
+
+- Append `?fullui` to any URL to keep the **full browser** for that visit
+  (folder creation, search, previews, and the chunked up2k uploader).
+- The basic uploader is one non-resumable POST, so files over Cloudflare's
+  96 MiB request cap need `?fullui`, `u2c.py`, or WebDAV/rclone instead.
+- Remove `js-browser` from `copyparty-config` to make the full browser the
+  default again; `theme.css` only styles the full browser and is ignored by the
+  basic browser.
 
 `u2sz` is `64,96` (target,max MiB). Copyparty 1.20 rejects the old
 `1,64,96` min/default/max form at startup; 64/96 preserves the previous default

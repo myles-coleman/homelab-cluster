@@ -1,5 +1,14 @@
 apiVersion: v1
 data:
+  simple.js: |
+    /* Default copyparty folder views to its built-in basic browser. */
+    (function () {
+      var q = new URLSearchParams(location.search);
+      // ?fullui keeps the full browser for this visit (large uploads, mkdir).
+      if (q.has("fullui")) return;
+      q.set("b", "u");
+      location.replace(location.pathname + "?" + q.toString() + location.hash);
+    })();
   theme.css: |
     /* System font stack instead of the stock face; no size change, so nothing
        reflows beyond what a different typeface implies. */
