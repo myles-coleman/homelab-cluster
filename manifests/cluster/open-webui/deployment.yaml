@@ -72,16 +72,27 @@ spec:
         # ConfigVars, semicolon-separated when there is more than one backend. They
         # are only the SEED: Open WebUI persists the first values it sees into its
         # database and reads the database from then on, so editing this alone does
-        # not change an existing volume - the runbook clears the stale openai.* rows.
+        # not change an existing volume - the runbook re-seeds the openai.* rows.
+        #
+        # Order is significant: index 0 is local Strata, index 1 is the hosted
+        # OpenCode Go gateway (DeepSeek V4.1 Flash, same model/key as the agent
+        # sandbox's opt-in provider). Selecting DeepSeek sends chat and web-search
+        # context to opencode.ai; Strata remains the default local model.
         - name: OPENAI_API_BASE_URLS
-          value: "http://100.127.170.8:8080/v1"
-        # The real key, from the shared Vaultwarden note (spec 24). Never a literal:
-        # the agent sandbox consumes the same note, so one rotation covers both.
+          value: "http://100.127.170.8:8080/v1;https://opencode.ai/zen/go/v1"
+        # Index 1 pins the single model ID so Open WebUI never calls OpenCode Go's
+        # /models and cannot list or route to any other hosted model under this key.
+        - name: OPENAI_API_CONFIGS
+          value: '{"0":{"enable":true},"1":{"enable":true,"model_ids":["deepseek-v4.1-flash"]}}'
+        # Real keys, semicolon-separated in base-URL order, combined by the
+        # open-webui-openai-keys ExternalSecret (Strata note + OpenCode Go note,
+        # both shared with the agent sandbox so one Vaultwarden rotation covers
+        # every consumer). Never literals.
         - name: OPENAI_API_KEYS
           valueFrom:
             secretKeyRef:
-              name: open-webui-secrets
-              key: strata-api-key
+              name: open-webui-openai-keys
+              key: api-keys
         # ── Phone research surface (search only, no code/write tools) ────────
         # Open WebUI is the tool-less research chat; the agent sandbox keeps its
         # closed egress. These are ConfigVars: the first start seeds them into

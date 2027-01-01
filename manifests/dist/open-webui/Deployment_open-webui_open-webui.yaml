@@ -39,12 +39,14 @@ spec:
         - name: ENABLE_OPENAI_API
           value: "True"
         - name: OPENAI_API_BASE_URLS
-          value: http://100.127.170.8:8080/v1
+          value: http://100.127.170.8:8080/v1;https://opencode.ai/zen/go/v1
+        - name: OPENAI_API_CONFIGS
+          value: '{"0":{"enable":true},"1":{"enable":true,"model_ids":["deepseek-v4.1-flash"]}}'
         - name: OPENAI_API_KEYS
           valueFrom:
             secretKeyRef:
-              key: strata-api-key
-              name: open-webui-secrets
+              key: api-keys
+              name: open-webui-openai-keys
         - name: ENABLE_WEB_SEARCH
           value: "True"
         - name: WEB_SEARCH_ENGINE

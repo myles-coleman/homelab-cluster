@@ -51,11 +51,15 @@ def load_docs(path: Path) -> list[dict]:
     return docs
 
 
-def env_map(deployment: dict) -> dict[str, str]:
+def env_entries(deployment: dict) -> list[dict]:
     containers = deployment["spec"]["template"]["spec"]["containers"]
     container = next(c for c in containers if c["name"] == "open-webui")
+    return container.get("env", [])
+
+
+def env_map(deployment: dict) -> dict[str, str]:
     out: dict[str, str] = {}
-    for item in container.get("env", []):
+    for item in env_entries(deployment):
         if "value" in item:
             out[item["name"]] = str(item["value"])
     return out
@@ -205,7 +209,77 @@ for key in ("time", "user_input", "web_search"):
     if builtin.get(key) is not True:
         fail(f"DEFAULT_MODEL_METADATA builtinTools.{key} must be true")
 
+# ── Second OpenAI-compatible provider: DeepSeek via OpenCode Go ─────────────
+
+urls = [u.strip() for u in env.get("OPENAI_API_BASE_URLS", "").split(";") if u.strip()]
+expected_urls = [
+    "http://100.127.170.8:8080/v1",
+    "https://opencode.ai/zen/go/v1",
+]
+if urls != expected_urls:
+    fail(f"OPENAI_API_BASE_URLS must be {expected_urls!r}, got {urls!r}")
+
+keys_entry = next(
+    (item for item in env_entries(deployment) if item["name"] == "OPENAI_API_KEYS"),
+    None,
+)
+if not keys_entry:
+    fail("OPENAI_API_KEYS env entry is missing")
+ref = keys_entry.get("valueFrom", {}).get("secretKeyRef", {})
+if ref.get("name") != "open-webui-openai-keys" or ref.get("key") != "api-keys":
+    fail(
+        "OPENAI_API_KEYS must come from secret open-webui-openai-keys key api-keys, "
+        f"got {ref!r}"
+    )
+
+try:
+    api_configs = json.loads(env.get("OPENAI_API_CONFIGS", "{}"))
+except json.JSONDecodeError as exc:
+    fail(f"OPENAI_API_CONFIGS is not valid JSON: {exc}")
+if api_configs.get("0", {}).get("enable", True) is not True:
+    fail("OPENAI_API_CONFIGS[0] must keep the Strata connection enabled")
+opencode_cfg = api_configs.get("1", {})
+if opencode_cfg.get("enable") is not True:
+    fail("OPENAI_API_CONFIGS[1] must enable the OpenCode Go connection")
+if opencode_cfg.get("model_ids") != ["deepseek-v4.1-flash"]:
+    fail(
+        "OPENAI_API_CONFIGS[1].model_ids must be exactly ['deepseek-v4.1-flash'], "
+        f"got {opencode_cfg.get('model_ids')!r}"
+    )
+
+eso_docs = load_docs(ROOT / "manifests/cluster/open-webui/external-secret.yaml")
+keys_eso = next(
+    (
+        doc
+        for doc in eso_docs
+        if doc.get("metadata", {}).get("name") == "open-webui-openai-keys"
+    ),
+    None,
+)
+if not keys_eso:
+    fail("external-secret.yaml must define ExternalSecret open-webui-openai-keys")
+target = keys_eso.get("spec", {}).get("target", {})
+if target.get("name") != "open-webui-openai-keys":
+    fail("open-webui-openai-keys target name must match")
+template_data = target.get("template", {}).get("data", {})
+template = template_data.get("api-keys", "")
+if not (
+    ".STRATA_KEY" in template
+    and ".OPENCODE_KEY" in template
+    and ";" in template
+):
+    fail("open-webui-openai-keys template must join STRATA_KEY and OPENCODE_KEY with ';'")
+eso_data = {
+    item["secretKey"]: item["remoteRef"]["key"]
+    for item in keys_eso.get("spec", {}).get("data", [])
+}
+if eso_data.get("STRATA_KEY") != "d7fae6eb-9ce4-46f5-a0bf-3585692fe49d":
+    fail("STRATA_KEY must read the shared Strata Vaultwarden note")
+if eso_data.get("OPENCODE_KEY") != "69c92627-426a-4f02-8051-8abbf5fa01ee":
+    fail("OPENCODE_KEY must read the shared OpenCode Go Vaultwarden note")
+
 pass_("Open WebUI enables SearXNG search only; plugins, code, write and agent tools are off")
+pass_("Open WebUI exposes DeepSeek via OpenCode Go with key sourced from the shared note")
 
 # ── Open WebUI NetworkPolicy ─────────────────────────────────────────────────
 

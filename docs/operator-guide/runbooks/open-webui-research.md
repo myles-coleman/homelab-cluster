@@ -1,11 +1,12 @@
 # Open WebUI phone research
 
 Open WebUI at `chat.cowlab.org` is the authenticated, PWA-installable research
-surface for phone use: a plain chat backed by the local Strata model with
-web search through the self-hosted SearXNG. It has no workspace tools,
-functions, tool servers, code interpreter, shell, filesystem writes, git
-credentials or repo access; the agent sandbox keeps its closed egress and is
-not used for web research.
+surface for phone use: a plain chat backed by the local Strata model (default)
+or the hosted DeepSeek V4.1 Flash model through OpenCode Go, with web search
+through the self-hosted SearXNG. It has no workspace tools, functions, tool
+servers, code interpreter, shell, filesystem writes, git credentials or repo
+access; the agent sandbox keeps its closed egress and is not used for web
+research.
 
 ## What is enabled
 
@@ -17,8 +18,23 @@ not used for web research.
   page). Result count 5, search concurrency 1, page-load concurrency 2, 15 s
   loader timeout, 20,000-character fetched-page cap. New chats start with web
   search on; it can still be toggled per chat.
-- **Local model**: Strata on `bee-gpu-server`; chat prompts do not go to a
-  hosted API. Queries do leave the network through SearXNG's upstream engines.
+- **Models** (`OPENAI_API_BASE_URLS`, `OPENAI_API_KEYS`, `OPENAI_API_CONFIGS`):
+  - **Index 0 — Strata (default, local)**: `http://100.127.170.8:8080/v1`,
+    `qwen3.8-flash-next` on `bee-gpu-server`; chat prompts stay on your hardware.
+  - **Index 1 — DeepSeek V4.1 Flash via OpenCode Go (hosted, opt-in)**:
+    `https://opencode.ai/zen/go/v1`, model ID pinned to
+    `deepseek-v4.1-flash` through `model_ids` (Open WebUI never calls the
+    provider's `/models`, so no other hosted model can appear under this key).
+    **Selecting DeepSeek sends the conversation and any web-search snippets or
+    fetched pages in context to `opencode.ai`/DeepSeek.** Strata remains the
+    default; see "DeepSeek key and data flow" below.
+  - **Keys**: `open-webui-openai-keys` ExternalSecret templates
+    `STRATA_KEY;OPENCODE_KEY` (semicolon-separated, same order as the URLs)
+    from Vaultwarden notes `d7fae6eb-9ce4-46f5-a0bf-3585692fe49d` (Strata) and
+    `69c92627-426a-4f02-8051-8abbf5fa01ee` (`opencode-go-api-key`, the same
+    spend-limited OpenCode Go key the agent sandbox uses).
+- Queries do leave the network through SearXNG's upstream engines, and the
+  web loader fetches result pages from the public internet.
 
 ## What is disabled
 
@@ -62,20 +78,59 @@ function, server, Open Terminal or another model, review this boundary first.
 Cloudflare CNAME) and SearXNG has no authentication and runs with the limiter
 disabled. Keep it that way; do not add a tunnel record or expose it publicly.
 
+## DeepSeek key and data flow
+
+- The Open WebUI deployment consumes the **same Vaultwarden note** as the
+  agent sandbox's opt-in `opencode-go/deepseek-v4.1-flash` model:
+  `opencode-go-api-key`, note UUID
+  `69c92627-426a-4f02-8051-8abbf5fa01ee`. Create/rotate it with a spend cap;
+  rotating that one note updates both consumers after ESO's hourly refresh and
+  a pod restart (the sandbox pod must also be recreated to pick up its env).
+- `open-webui-openai-keys` joins the Strata and OpenCode Go notes into one
+  `api-keys` value. If either note body contains a trailing newline the template
+  strips it; keep the note body as exactly the key anyway.
+- **Data flow:** Strata is local; DeepSeek is `opencode.ai`'s hosted gateway.
+  Choosing the DeepSeek model sends the prompt and whatever web-search context
+  or fetched page text was gathered into that request off-network. It uses
+  OpenCode Go plan allowance and is attributed to the shared limited key.
+- The tool fence applies to DeepSeek too: `DEFAULT_MODEL_METADATA` is the
+  default for every model, so it only gets `search_web`/`fetch_url` plus
+  time/ask_user, no code/write/plugin tools. `open-webui`'s NetworkPolicy lets
+  it reach `https://opencode.ai` only through the same public-443 egress rule
+  used for web page fetching.
+
 ## Why a re-seed is required
 
 Every setting above is a `ConfigVar`: Open WebUI writes it to the `config` table
 of `/app/backend/data/webui.db` on first start and reads the database after
 that. Editing the Deployment's environment alone changes nothing on the existing
 volume. Deleting only the affected rows and restarting lets the new environment
-re-seed them; all other rows (`openai.*`, `ui.*`, chats, users) are untouched.
+re-seed them; all other rows (`ui.*` signup/branding, chats, users) are
+untouched. The provider rows (`openai.api_base_urls`, `openai.api_keys`,
+`openai.api_configs`) are included because the existing volume currently has
+only the single Strata connection; re-seeding adds index 1 and the pinned
+DeepSeek model list.
 
 ## Preconditions
 
 - The PR is merged and ArgoCD has synced the `open-webui` and `searxng`
   Applications.
 - The pod is Running with the new environment:
-  `kubectl -n open-webui get deploy open-webui -o jsonpath='{range .spec.template.spec.containers[0].env[*]}{.name}={.value}{"\n"}{end}' | grep -E 'ENABLE_WEB_SEARCH|SEARXNG_QUERY_URL|ENABLE_PLUGINS'`
+  `kubectl -n open-webui get deploy open-webui -o jsonpath='{range .spec.template.spec.containers[0].env[*]}{.name}={.value}{"\n"}{end}' | grep -E 'ENABLE_WEB_SEARCH|SEARXNG_QUERY_URL|OPENAI_API_BASE_URLS|OPENAI_API_CONFIGS|ENABLE_PLUGINS'`
+- The combined key Secret synced from **both** Vaultwarden notes before you
+  delete `openai.api_keys` (a missing second note would make both providers
+  fail after re-seed). Check Ready and value count/lengths only, never print
+  the values:
+
+  ```bash
+  kubectl -n open-webui get externalsecret open-webui-openai-keys \
+    -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}{"\n"}'
+  kubectl -n open-webui get secret open-webui-openai-keys \
+    -o jsonpath='{.data.api-keys}' | base64 -d | tr ';' '\n' | \
+    awk '{print NR": chars="length($0)}'
+  ```
+
+  Expected: `True`, two lines, both non-zero (line 1 Strata, line 2 OpenCode Go).
 - You can `exec` into the pod (LAN or tailnet `kubectl` access).
 
 ## Procedure
@@ -84,23 +139,26 @@ re-seed them; all other rows (`openai.*`, `ui.*`, chats, users) are untouched.
 
 ```bash
 kubectl -n open-webui exec deploy/open-webui -- python3 -c '
-import sqlite3
+import json, sqlite3
 db = sqlite3.connect("/app/backend/data/webui.db")
 keys = (
     "web.search.enable", "web.search.engine", "web.search.searxng_query_url",
     "models.default_metadata", "code_interpreter.enable",
     "code_execution.enable", "memories.enable", "user.permissions",
-    "ui.enable_signup",
+    "openai.api_base_urls", "openai.api_configs", "ui.enable_signup",
 )
 for k in keys:
     row = db.execute("select value from config where key = ?", (k,)).fetchone()
     print(k, "=>", row[0] if row else "(unset)")
+row = db.execute("select value from config where key = ?", ("openai.api_keys",)).fetchone()
+print("openai.api_keys entries =>", len(json.loads(row[0])) if row else "(unset)")
 '
 ```
 
 Expected before: web search disabled/empty, `models.default_metadata` `{}`,
-`code_interpreter.enable`/`code_execution.enable`/`memories.enable` true, and
-`ui.enable_signup` `false`.
+`code_interpreter.enable`/`code_execution.enable`/`memories.enable` true,
+`openai.api_base_urls` contains only the Strata URL, `openai.api_keys` entries
+`1`, and `ui.enable_signup` `false`.
 
 ### 2. Back up the database (SQLite backup API, not `cp`)
 
@@ -154,6 +212,9 @@ keys = (
     "calendar.enable",
     "notes.enable",
     "ui.enable_community_sharing",
+    "openai.api_base_urls",
+    "openai.api_keys",
+    "openai.api_configs",
     "user.permissions",
 )
 db = sqlite3.connect("/app/backend/data/webui.db")
@@ -184,17 +245,21 @@ starting the replacement).
 
 ```bash
 kubectl -n open-webui exec deploy/open-webui -- python3 -c '
-import sqlite3
+import json, sqlite3
 db = sqlite3.connect("/app/backend/data/webui.db")
 for k in (
     "web.search.enable", "web.search.engine", "web.search.searxng_query_url",
     "web.search.result_count", "web.search.concurrent_requests",
     "models.default_metadata", "code_interpreter.enable",
     "code_execution.enable", "memories.enable", "notes.enable",
-    "ui.enable_community_sharing", "user.permissions",
+    "ui.enable_community_sharing", "openai.api_base_urls",
+    "openai.api_configs", "user.permissions",
 ):
     row = db.execute("select value from config where key = ?", (k,)).fetchone()
     print(k, "=>", row[0] if row else "(unset)")
+row = db.execute("select value from config where key = ?", ("openai.api_keys",)).fetchone()
+keys = json.loads(row[0]) if row else []
+print("openai.api_keys entries =>", len(keys), "lengths =>", [len(k) for k in keys])
 '
 ```
 
@@ -208,6 +273,11 @@ Expected:
 - `code_interpreter.enable`, `code_execution.enable`, `memories.enable`,
   `notes.enable` all false; `user.permissions` features show code interpreter
   and memories false with web search true.
+- `openai.api_base_urls` is exactly
+  `["http://100.127.170.8:8080/v1", "https://opencode.ai/zen/go/v1"]`;
+  `openai.api_configs` enables index 1 with
+  `model_ids: ["deepseek-v4.1-flash"]`; `openai.api_keys entries => 2` with two
+  non-zero lengths (do not print the values).
 
 Test the in-cluster SearXNG path from the pod:
 
@@ -234,6 +304,13 @@ the composer; the answer should carry citations, and `kubectl -n open-webui logs
 deploy/open-webui` should show no search errors. Confirm the model cannot run
 code (no code interpreter toggle) and that the Tools/workspace pages are gone.
 
+Select **DeepSeek V4.1 Flash** from the model picker (it should appear beside
+the existing Strata model), send a short prompt, and confirm a reply arrives
+with no provider error in the pod logs (and usage shows against OpenCode Go).
+If it fails, check the OpenCode Go key/allowance first, then the
+`open-webui-openai-keys` Secret Ready state; the Strata connection should be
+unaffected.
+
 ## Rollback
 
 - **NetworkPolicy / env revert**: `git revert <merge-commit>` and let ArgoCD
@@ -248,9 +325,14 @@ code (no code interpreter toggle) and that the Tools/workspace pages are gone.
 
 - This is a research chat, not an agent. Web results and fetched pages are
   untrusted content: prompt injection can produce misleading answers or put text
-  in a later search query. There is no shell, filesystem write or credential for
-  an injection to use, and the model's search/fetch tools are the only outbound
-  path.
+  in a later search query. There is no shell or file read/write tool for an
+  injection to use; the pod holds provider keys in its environment, but the
+  model has no enabled tool that can read them, so search/fetch are the only
+  model-driven outbound path.
+- DeepSeek is hosted: selecting it sends the chat and any web-search context to
+  `opencode.ai`/DeepSeek, unlike Strata which stays local. Keep the OpenCode Go
+  key spend-limited and shared (sandbox + Open WebUI) so usage is attributable
+  and capped.
 - Open WebUI's native SearXNG integration sends the query as typed (plus the
   model's generated tool query) to SearXNG and its upstream engines; it does not
   use `~/agent-websearch`'s sanitizer. Keep secrets and private identifiers out

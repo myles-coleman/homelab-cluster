@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - Deployment_open-webui_open-webui.yaml
+- ExternalSecret_open-webui_open-webui-openai-keys.yaml
 - ExternalSecret_open-webui_open-webui-secrets.yaml
 - HTTPRoute_open-webui_openwebui-legacy-host.yaml
 - HTTPRoute_open-webui_openwebui-outpost.yaml
