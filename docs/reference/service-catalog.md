@@ -28,7 +28,8 @@ This catalog lists all services defined in `manifests/cluster/`. The **source of
 | mexico | mexico | 10 | mexico.cowlab.org (Authentik `mexico-trip`) | Yes | Raw | Authentik-gated collaborative Mexico City family trip planner: dashboard, day cards, hosts’ city guide, editable budget, shared ideas and seeded itinerary (Postgres on Longhorn, 2 replicas with PDB and node spread, live sync, PWA) |
 | website | website | 10 | www.cowlab.org | No | Raw | Public homepage, privacy policy, and terms; the one intentionally ungated remote host (Google OAuth review must fetch it) |
 | copyparty | copyparty | 10 | copyparty.cowlab.org | Yes | Raw | File sharing and upload server |
-| open-webui | open-webui | 10 | chat.cowlab.org | Yes | Raw | AI chat interface backed by local Strata (default) or DeepSeek via OpenCode Go, with SearXNG web search (no code/write tools) |
+| open-webui | open-webui | 10 | chat.cowlab.org | Yes | Raw | AI chat interface backed by local Strata (default) or DeepSeek via OpenCode Go, with SearXNG web search (no code/write tools); admin chat access/export off, public egress via web-egress |
+| web-egress | web-egress | 10 | — | Yes | Raw | Squid forward proxy for Open WebUI/SearXNG ONLY; exits public web through the Vault tailnet exit node and Mullvad; no access log, private destinations denied |
 | cloudflared | cloudflared | 10 | — | No | Helm | Cloudflare Zero Trust Tunnel agent |
 | argocd-secret | argocd-secret | 10 | — | No | Raw | ArgoCD secret configuration |
 | node-exporter | node-exporter | 10 | — | No | Raw | Host thermal and CPU-frequency metrics for the Pi 5 nodes |

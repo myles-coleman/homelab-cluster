@@ -1,0 +1,39 @@
+# Public-web egress proxy for Open WebUI and SearXNG.
+#
+# Only the two research workloads may call it (see networkpolicy-clients.yaml).
+# HTTP(S) leaves the pod through the Tailscale sidecar -> protecli-vault exit
+# node -> Mullvad, so the home ISP sees only WireGuard to the Mullvad relay.
+# No TLS interception (plain CONNECT/HTTP proxy), no cache, and no access log:
+# query strings and requested URLs must never reach container logs or SigNoz.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-egress-config
+  namespace: web-egress
+data:
+  squid.conf: |
+    acl allowed_src src 10.42.0.0/16
+    acl SSL_ports port 443
+    acl Safe_ports port 80 443
+    acl CONNECT method CONNECT
+
+    # Block cluster, LAN, link-local and tailnet destinations even if the app
+    # layer's SSRF shield is bypassed: proxied requests skip Open WebUI's
+    # connect-time IP check, because squid resolves the hostname.
+    acl private_dst dst 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 192.168.0.0/16 224.0.0.0/4 240.0.0.0/4
+
+    http_access deny !Safe_ports
+    http_access deny CONNECT !SSL_ports
+    http_access deny !allowed_src
+    http_access deny private_dst
+    http_access allow allowed_src
+    http_access deny all
+
+    http_port 3128
+    cache deny all
+    access_log none
+    cache_log /dev/null
+    cache_store_log none
+    forwarded_for delete
+    httpd_suppress_version_string on
+    visible_hostname web-egress

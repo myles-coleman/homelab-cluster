@@ -38,6 +38,10 @@ spec:
           value: "False"
         - name: ENABLE_OPENAI_API
           value: "True"
+        - name: ENABLE_ADMIN_CHAT_ACCESS
+          value: "False"
+        - name: ENABLE_ADMIN_EXPORT
+          value: "False"
         - name: OPENAI_API_BASE_URLS
           value: http://100.127.170.8:8080/v1;https://opencode.ai/zen/go/v1
         - name: OPENAI_API_CONFIGS
@@ -67,6 +71,14 @@ spec:
           value: "15"
         - name: WEB_FETCH_MAX_CONTENT_LENGTH
           value: "20000"
+        - name: HTTP_PROXY
+          value: http://web-egress.web-egress.svc.cluster.local:3128
+        - name: HTTPS_PROXY
+          value: http://web-egress.web-egress.svc.cluster.local:3128
+        - name: NO_PROXY
+          value: localhost,127.0.0.1,.svc,.cluster.local,searxng.searxng.svc.cluster.local,100.127.170.8
+        - name: WEB_SEARCH_TRUST_ENV
+          value: "True"
         - name: ENABLE_PLUGINS
           value: "False"
         - name: ENABLE_CODE_INTERPRETER

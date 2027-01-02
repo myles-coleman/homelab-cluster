@@ -95,7 +95,7 @@ task tools       # compare local kustomize/helm versions with tools.env
 - Sandbox workspace seeding: [runbook](docs/operator-guide/runbooks/sandbox-workspace-seed.md).
 - Sandbox hosted model (`opencode-go/deepseek-v4.1-flash`) key and egress: [runbook](docs/operator-guide/runbooks/sandbox-opencode-go.md).
 - Sandbox dictation / local Whisper transcription: [runbook](docs/operator-guide/runbooks/sandbox-dictation.md).
-- Open WebUI phone research (SearXNG web search, no code/write tools, config re-seed): [runbook](docs/operator-guide/runbooks/open-webui-research.md).
+- Open WebUI phone research (SearXNG web search, no code/write tools, admin chat access off, Mullvad `web-egress` proxy, log redaction, config re-seed): [runbook](docs/operator-guide/runbooks/open-webui-research.md).
 - Game panel and game servers (spec 14): operations [runbook](docs/operator-guide/runbooks/game-panel.md), credential rotation [runbook](docs/operator-guide/runbooks/game-panel-credentials.md). The panel is the only writer of `games` StatefulSet replicas; `games/games-runtime` is outside Git and never belongs in `manifests/cluster/`.
 - The agent sandbox is untrusted. Do not add egress, credentials, or writable mounts to it without
   a spec and a security review.

@@ -1,0 +1,167 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-egress
+  namespace: web-egress
+spec:
+  replicas: 1
+  # The Longhorn sidecar-state volume is ReadWriteOnce: maxSurge 0 terminates
+  # the old pod before starting the replacement (same shape as qBittorrent and
+  # Prowlarr, whose Tailscale sidecars this one mirrors).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: web-egress
+  template:
+    metadata:
+      labels:
+        app: web-egress
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+      # Pod-level kill switch. Only root (tailscaled) may use the pod network
+      # directly. Squid (the `proxy` user) may reach tailscale0, loopback, and
+      # replies to cluster clients (conntrack-established) only; all new
+      # outbound connections to the cluster, LAN or WAN are dropped here. If the
+      # sidecar dies, squid cannot fall back to eth0 and leak to the ISP.
+      - name: killswitch
+        image: tailscale/tailscale:stable@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+        command:
+        - /bin/sh
+        - -c
+        - |
+          set -eu
+          # The image's `iptables` symlink points at the legacy backend, which
+          # the nodes' nftables-only kernel rejects. Use the nft backend.
+          IPT=iptables-nft
+          IP6T=ip6tables-nft
+          command -v "$IPT" >/dev/null 2>&1 || IPT=iptables
+          command -v "$IP6T" >/dev/null 2>&1 || IP6T=ip6tables
+          "$IPT" -A OUTPUT -o lo -j ACCEPT
+          "$IPT" -A OUTPUT -o tailscale0 -j ACCEPT
+          "$IPT" -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+          "$IPT" -A OUTPUT -m owner --uid-owner 0 -j ACCEPT
+          "$IPT" -A OUTPUT -j DROP
+          if [ -d /proc/sys/net/ipv6 ]; then
+            "$IP6T" -A OUTPUT -o lo -j ACCEPT
+            "$IP6T" -A OUTPUT -o tailscale0 -j ACCEPT
+            "$IP6T" -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+            "$IP6T" -A OUTPUT -m owner --uid-owner 0 -j ACCEPT
+            "$IP6T" -A OUTPUT -j DROP
+          fi
+
+          # Keep cluster traffic off the exit node: with `--exit-node` set,
+          # tailscaled installs `5270: from all lookup 52` (default dev
+          # tailscale0). Send cluster destinations to the main table first so
+          # replies to the Open WebUI/SearXNG pods on other nodes still arrive.
+          ip rule add to 10.42.0.0/16 lookup main priority 5255 || true
+          ip rule add to 10.43.0.0/16 lookup main priority 5256 || true
+        securityContext:
+          capabilities:
+            add: ["NET_ADMIN"]
+        resources:
+          limits:
+            memory: "64Mi"
+            cpu: "100m"
+          requests:
+            memory: "16Mi"
+            cpu: "25m"
+      # Native sidecar. Same egress path as qBittorrent/Prowlarr: pod -> tailnet
+      # -> protecli-vault exit node -> Mullvad. TS_ACCEPT_DNS uses the tailnet
+      # global resolver (Pi-hole), which is allowed for tag:media-egress.
+      - name: tailscale
+        image: tailscale/tailscale:stable@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+        restartPolicy: Always
+        env:
+        - name: TS_AUTHKEY
+          valueFrom:
+            secretKeyRef:
+              name: tailscale-auth
+              key: authkey
+        # Use the PVC for state. Without this, containerboot defaults to a
+        # Kubernetes Secret and needs the service-account namespace file, which
+        # automountServiceAccountToken=false removes.
+        - name: TS_KUBE_SECRET
+          value: ""
+        - name: TS_STATE_DIR
+          value: /var/lib/tailscale
+        - name: TS_USERSPACE
+          value: "false"
+        - name: TS_ACCEPT_DNS
+          value: "true"
+        - name: TS_HOSTNAME
+          value: web-egress
+        - name: TS_EXTRA_ARGS
+          value: "--exit-node=100.112.185.27"
+        securityContext:
+          capabilities:
+            add: ["NET_ADMIN"]
+        resources:
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+        startupProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - tailscale status --json --peers=false | grep -Eq '"BackendState":[[:space:]]*"Running"'
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - tailscale status --json --peers=false | grep -Eq '"BackendState":[[:space:]]*"Running"'
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        volumeMounts:
+        - name: tailscale-state
+          mountPath: /var/lib/tailscale
+        - name: dev-net-tun
+          mountPath: /dev/net/tun
+      containers:
+      - name: squid
+        # Ubuntu's OpenSSL squid build (images/squid in the nixos repo), same
+        # digest as the sandbox allowlisting proxy. Multi-arch for the arm64 nodes.
+        image: ghcr.io/myles-coleman/squid@sha256:5ac591be080c24672fed88c02cee31c3bec0625c94a302c4d9fbcd28f30c9e21
+        ports:
+        - name: proxy
+          containerPort: 3128
+        volumeMounts:
+        - name: config
+          mountPath: /etc/squid/squid.conf
+          subPath: squid.conf
+        readinessProbe:
+          tcpSocket:
+            port: 3128
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 100m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+      volumes:
+      - name: config
+        configMap:
+          name: web-egress-config
+      - name: tailscale-state
+        persistentVolumeClaim:
+          claimName: web-egress-tailscale-state
+      - name: dev-net-tun
+        hostPath:
+          path: /dev/net/tun
+          type: CharDevice

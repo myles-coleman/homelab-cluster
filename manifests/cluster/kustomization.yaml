@@ -67,6 +67,8 @@ resources:
 # - llama-cpp
 - searxng
 - open-webui
+# Mullvad-exit forward proxy for Open WebUI/SearXNG public web egress.
+- web-egress
 - signoz
 - signoz-k8s-infra
 # Internal SigNoz alert webhook -> Discord translator for #homelab-alerts.

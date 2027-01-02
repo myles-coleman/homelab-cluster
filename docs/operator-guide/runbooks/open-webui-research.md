@@ -34,7 +34,16 @@ research.
     `69c92627-426a-4f02-8051-8abbf5fa01ee` (`opencode-go-api-key`, the same
     spend-limited OpenCode Go key the agent sandbox uses).
 - Queries do leave the network through SearXNG's upstream engines, and the
-  web loader fetches result pages from the public internet.
+  web loader fetches result pages from the public internet, but both paths now
+  egress through the Mullvad-backed `web-egress` proxy (see "Privacy boundary"
+  below).
+- **Admin chat access off**: `ENABLE_ADMIN_CHAT_ACCESS=False` and
+  `ENABLE_ADMIN_EXPORT=False` (both required — the all-chats and raw-DB
+  download endpoints check `ENABLE_ADMIN_EXPORT`). Admins keep user/settings
+  management; other users' chats are hidden in the app. Both are read from the
+  environment at startup, not persisted in `webui.db`, so changing the
+  Deployment and restarting the pod is enough (no config re-seed). Cluster
+  admins with `kubectl`/PVC access can still read the database directly.
 
 ## What is disabled
 
@@ -63,18 +72,40 @@ enforcement is the instance-wide switches above, the disabled plugins master
 switch, and `DEFAULT_MODEL_METADATA`. If you later add a workspace tool,
 function, server, Open Terminal or another model, review this boundary first.
 
-## Network fence
+## Network fence and privacy boundary
 
-- `open-webui` pod egress: DNS to `kube-system` only, Strata
-  `100.127.170.8:8080`, `searxng` namespace on TCP/8080 (Service port 80
-  targets container 8080), llama.cpp namespace TCP/8080, and public `80`/`443`
-  with `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` and
-  `100.64.0.0/10` excluded. Page fetching therefore cannot reach cluster, LAN
-  or tailnet addresses even if the app-level SSRF shield is bypassed.
+- `open-webui` pod egress: DNS to `kube-system`, Strata `100.127.170.8:8080`,
+  `searxng` namespace on TCP/8080 (Service port 80 targets container 8080),
+  llama.cpp namespace TCP/8080, and the `web-egress` namespace on TCP/3128.
+  There is **no direct public egress**; the pod's `HTTP_PROXY`/`HTTPS_PROXY`
+  point at `http://web-egress.web-egress.svc.cluster.local:3128`, with
+  `NO_PROXY` keeping `searxng.searxng.svc.cluster.local` and Strata
+  `100.127.170.8` direct. `WEB_SEARCH_TRUST_ENV=True` makes the safe-web loader
+  honor the proxy. This covers page fetches, `fetch_url`, and the hosted
+  OpenCode Go model.
 - `searxng` is default-deny ingress and egress. Ingress only from the
   `open-webui` namespace (TCP/8080) and `traefik` (the LAN-only
-  `searxng.cowlab.org` UI). Egress only DNS to `kube-system` and public
-  `80`/`443` with the same private-range exclusions.
+  `searxng.cowlab.org` UI). Egress only DNS to `kube-system` and the
+  `web-egress` namespace on TCP/3128; `outgoing.proxies` in the ConfigMap sends
+  every upstream engine scrape through the proxy. No direct public egress.
+- `web-egress` runs Squid plus the same native Tailscale sidecar/killswitch
+  pattern as qBittorrent and Prowlarr (`tag:media-egress`, Vaultwarden
+  `tailscale-auth` note `5b6cea36-2a29-4d7c-971d-c3e98f845c08`). Its public egress
+  is pod -> tailnet -> `protecli-vault` exit node (`100.112.185.27`) -> Mullvad,
+  so the home ISP sees only WireGuard to the Mullvad relay and upstream search
+  engines see the Mullvad IP. Only `open-webui` and `searxng` pods may reach
+  port 3128 (NetworkPolicy). Squid denies cluster/LAN/link-local/tailnet
+  destinations itself (proxied requests skip Open WebUI's connect-time SSRF
+  check), allows only TCP 80/443, disables caching, and **disables access
+  logging** so query strings and URLs never reach container logs or SigNoz.
+- **SigNoz redaction**: the `searxng` namespace is excluded from container-log
+  collection (engine warnings quote upstream URLs with `?q=`), and the OTel
+  transform processor redacts `q=`/`query=` values in `open-webui` log bodies
+  before ClickHouse. SearXNG pod logs (`kubectl -n searxng logs`) can still
+  contain a query on engine warnings; treat node/pod logs as sensitive.
+- The killswitch init container drops non-root egress to everything except
+  loopback, `tailscale0`, and established replies, so if the sidecar dies the
+  proxy cannot fall back to the home ISP.
 
 `searxng.cowlab.org` is deliberately **not** tunnelled to the internet (no
 Cloudflare CNAME) and SearXNG has no authentication and runs with the limiter
@@ -104,9 +135,9 @@ disabled. Keep it that way; do not add a tunnel record or expose it publicly.
   OpenCode Go plan allowance and is attributed to the shared limited key.
 - The tool fence applies to DeepSeek too: `DEFAULT_MODEL_METADATA` is the
   default for every model, so it only gets `search_web`/`fetch_url` plus
-  time/ask_user, no code/write/plugin tools. `open-webui`'s NetworkPolicy lets
-  it reach `https://opencode.ai` only through the same public-443 egress rule
-  used for web page fetching.
+  time/ask_user, no code/write/plugin tools. `open-webui` reaches
+  `https://opencode.ai` only through the `web-egress` proxy (the same path used
+  for web page fetching), exiting via the Vault's Mullvad tunnel.
 
 ## Skills (instruction-only)
 
@@ -362,6 +393,27 @@ If it fails, check the OpenCode Go key/allowance first, then the
 `open-webui-openai-keys` Secret Ready state; the Strata connection should be
 unaffected.
 
+## Web-egress proxy rollout
+
+The proxy lives in `manifests/cluster/web-egress/` and is registered in
+`manifests/cluster/kustomization.yaml`; its ArgoCD Application is generated by
+`task bootstrap`. On the first sync:
+
+1. Confirm the `web-egress` ExternalSecret is Ready (same Vaultwarden note as
+   qBittorrent/Prowlarr) and the pod is Running:
+   `kubectl -n web-egress get pods,externalsecret`.
+2. Confirm the sidecar is on the exit node:
+   `kubectl -n web-egress logs deploy/web-egress -c tailscale | tail -20`.
+3. Restart SearXNG so it reloads the ConfigMap (`outgoing.proxies`) — ArgoCD
+   updates the ConfigMap but does not restart the single-replica Deployment:
+   `kubectl -n searxng rollout restart deploy/searxng`.
+4. Open WebUI's Deployment env changes trigger its own rollout. From the pod,
+   verify the proxy reaches the web and that cluster names bypass it:
+   `kubectl -n open-webui exec deploy/open-webui -- python3 -c` with a request
+   to `https://example.com` and to `http://searxng.searxng.svc.cluster.local/search?format=json&q=test`.
+5. Run a chat with web search and confirm citations work and the
+   `open-webui`/`searxng` logs show no proxy errors.
+
 ## Rollback
 
 - **NetworkPolicy / env revert**: `git revert <merge-commit>` and let ArgoCD
@@ -371,6 +423,27 @@ unaffected.
   the same key set again and restart so defaults are re-seeded from the reverted
   environment. `ENABLE_PERSISTENT_CONFIG=False` is still not the fix — it would
   also make `ui.enable_signup` and other UI-saved settings revert on restart.
+
+## Per-model metadata overrides
+
+`models.default_metadata` is not a hard floor. In `utils/models.py` the global
+defaults are applied to each model by filling missing/`null` keys and merging
+`capabilities` key-by-key with per-model wins. A custom model row that stores
+its own `meta.builtinTools` (even a partial dict) replaces the entire global
+`builtinTools` object, and omitted builtin-tool categories default to **true**
+in `utils/tools.py`.
+
+Observed 2026-12-21 on the visible Strata model
+(`orcarouter-qwen3.8-flash-next-uncensored-iq3_xxs`): its stored meta had
+`capabilities.web_search=false` and `builtinTools={"web_search": false}`. Open
+WebUI therefore omitted `search_web`/`fetch_url` and injected the knowledge-base
+tools (omitted categories default true), so chats searched knowledge bases
+instead of the web. Fix by resetting the model's meta in Workspace -> Models (or
+setting `capabilities.web_search=true` and `builtinTools`/`knowledge` to `null`
+so the global `DEFAULT_MODEL_METADATA` applies), then reload the UI / restart
+the pod so `app.state.MODELS` is rebuilt. Confirm the merged model has
+`builtinTools.web_search` and `capabilities.web_search` true and
+`builtinTools.knowledge` false before testing web search.
 
 ## Notes and limits
 
@@ -388,7 +461,14 @@ unaffected.
   model's generated tool query) to SearXNG and its upstream engines; it does not
   use `~/agent-websearch`'s sanitizer. Keep secrets and private identifiers out
   of research chats. The `agent-websearch` tool remains available outside this
-  cluster for redacted searches.
+  cluster for redacted searches. Upstream engines see the query and the Mullvad
+  exit IP; the home ISP sees only WireGuard.
+- Admin chat visibility is off in the app (`ENABLE_ADMIN_CHAT_ACCESS=False`,
+  `ENABLE_ADMIN_EXPORT=False`), but cluster/root access to `webui.db` and its
+  Longhorn backups still exposes chats; this is not end-to-end encryption.
+- Chat traffic still transits the Cloudflare Tunnel (Cloudflare terminates TLS)
+  until the public path is changed; the proxy only hides server-side search and
+  page-fetch egress from the home ISP.
 - Skills are instruction-only text and selected skills are appended to the
   system prompt. They do not execute scripts and cannot read files or environment
   variables. Import only skills you have reviewed; a skill can still steer the

@@ -62,6 +62,10 @@ data:
         recaptcha_SearxEngineCaptcha: 86400  # default 604800 (7 d)
 
     outgoing:
+      # Upstream engine scrapes leave through the in-cluster web-egress proxy,
+      # which exits via the Vault's Mullvad tunnel. The home ISP sees only
+      # WireGuard to the Mullvad relay, not which engines were queried.
+      proxies: "http://web-egress.web-egress.svc.cluster.local:3128"
       # The slowest enabled engine sets the worst-case tail latency.
       request_timeout: 3.0
       max_request_timeout: 8.0

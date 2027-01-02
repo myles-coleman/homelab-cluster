@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-egress-clients
+  namespace: web-egress
+spec:
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: open-webui
+      podSelector:
+        matchLabels:
+          app: open-webui
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: searxng
+      podSelector:
+        matchLabels:
+          app: searxng
+    ports:
+    - port: 3128
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app: web-egress
+  policyTypes:
+  - Ingress

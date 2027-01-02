@@ -77,6 +77,9 @@ data:
           - delete_matching_keys(attributes, "(?i)^(authorization|proxy-authorization|api[_-]?key|apikey|access[_-]?token|token|secret|password|passwd|bearer)$")
             where resource.attributes["deployment.environment"] == "agent-sandbox" or
             resource.attributes["k8s.namespace.name"] == "agent-sandbox"
+          - replace_pattern(body, "(?i)([?&](q|query)=)[^&[:space:]"]+", "$$1<redacted>")
+            where resource.attributes["k8s.namespace.name"] == "open-webui" or resource.attributes["k8s.namespace.name"]
+            == "searxng"
         trace_statements:
         - context: span
           statements:
@@ -95,6 +98,7 @@ data:
         - /var/log/pods/longhorn-system_*/*/*.log
         - /var/log/pods/cert-manager_*/*/*.log
         - /var/log/pods/sandbox-telemetry_*/*/*.log
+        - /var/log/pods/searxng_*/*/*.log
         include:
         - /var/log/pods/*/*/*.log
         include_file_name: false

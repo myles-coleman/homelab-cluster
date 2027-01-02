@@ -20,7 +20,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 8be1a5bb832af218c3516418ac17e41bc9259d1524def24613bc5df300386604
+        checksum/config: 59025f8a24d466c37a3b448c452ef253a5e746fa0f7038f5efacd763e3c158a6
       labels:
         app.kubernetes.io/component: otel-agent
         app.kubernetes.io/instance: k8s-infra

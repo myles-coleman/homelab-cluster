@@ -34,6 +34,10 @@ presets:
         # workload anyone alerts on; `kubectl logs` is the debugging path and
         # this avoids a self-ingestion series that only grows with retries.
         - sandbox-telemetry
+        # SearXNG engine warnings quote the full upstream URL including `?q=`,
+        # which would persist exact web-search queries in ClickHouse. Its logs
+        # stay on the pod (`kubectl -n searxng logs`) and never reach SigNoz.
+        - searxng
       pods: []
       containers: []
   # Scrape Prometheus endpoints discovered via pod annotations. Scoped to the
@@ -143,6 +147,12 @@ otelAgent:
             statements:
               - truncate_all(attributes, 2048) where resource.attributes["deployment.environment"] == "agent-sandbox" or resource.attributes["k8s.namespace.name"] == "agent-sandbox"
               - delete_matching_keys(attributes, "(?i)^(authorization|proxy-authorization|api[_-]?key|apikey|access[_-]?token|token|secret|password|passwd|bearer)$") where resource.attributes["deployment.environment"] == "agent-sandbox" or resource.attributes["k8s.namespace.name"] == "agent-sandbox"
+              # Open WebUI request logs can carry search-ish query parameters
+              # (e.g. knowledge search autocomplete). Redact the value, keeping
+              # the field name, before it lands in ClickHouse. SearXNG itself is
+              # excluded from collection above; the searxng branch is kept so a
+              # future re-enable cannot reintroduce `?q=` in plaintext.
+              - 'replace_pattern(body, "(?i)([?&](q|query)=)[^&[:space:]"]+", "$$1<redacted>") where resource.attributes["k8s.namespace.name"] == "open-webui" or resource.attributes["k8s.namespace.name"] == "searxng"'
     # `processors` under a pipeline is a replacing key: setting it drops the
     # chart's preset defaults, so the two preset processors and `batch` are
     # re-listed in order. The rendered chart is the source of truth for what
