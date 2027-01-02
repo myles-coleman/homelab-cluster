@@ -88,10 +88,12 @@ components:
 `qbittorrent`. `qbittorrent` also carries `networkpolicy-api-clients.yaml`,
 which admits sonarr, radarr and sportarr to its WebUI on port 8080: they live in
 their own namespaces, and the allow-list is the measured set of callers from
-qBittorrent's own login log. `copyparty`, `open-webui` and `searxng` keep
-hand-written policies because their inbound path is a narrow, single-caller one;
-`searxng` is also default-deny on egress with only DNS and public HTTP(S), and
-only `open-webui` and `traefik` can reach it (see
+qBittorrent's own login log. `copyparty`, `open-webui`, `searxng` and
+`web-egress` keep hand-written policies because their inbound/egress path is a
+narrow, single-caller one: `open-webui` and `searxng` have no direct public
+egress and reach only the Mullvad-backed `web-egress` proxy (plus in-cluster
+Strata/SearXNG/DNS), and only those two workloads may reach the proxy; `searxng`
+is default-deny on egress and only `open-webui` and `traefik` can reach it (see
 [`open-webui-research.md`](../operator-guide/runbooks/open-webui-research.md)).
 The remaining namespaces are not migrated yet: each needs its cross-namespace
 callers enumerated, and a wrong deny is an outage.
@@ -124,7 +126,7 @@ label, when a baseline-clean namespace is labelled `privileged`, or when a
 `restricted` label is not satisfied — the latent case where the cluster looks
 healthy until the next pod restart.
 
-The eight `privileged` namespaces and their measured reasons:
+The nine `privileged` namespaces and their measured reasons:
 
 | Namespace | Why |
 |---|---|
@@ -134,6 +136,7 @@ The eight `privileged` namespaces and their measured reasons:
 | `node-exporter` | `hostPID` plus `/`, `/proc`, `/sys` host mounts |
 | `prowlarr` | Tailscale sidecar adds `NET_ADMIN` and `/dev/net/tun` |
 | `qbittorrent` | Same Tailscale sidecar shape |
+| `web-egress` | Same Tailscale sidecar shape (Open WebUI/SearXNG Mullvad egress proxy) |
 | `sandbox-telemetry` | `hostNetwork` to reach the sandbox node's tailnet route |
 | `signoz-k8s-infra` | OTel agent mounts `/`, `/var/log`, `/var/lib/docker/containers` |
 

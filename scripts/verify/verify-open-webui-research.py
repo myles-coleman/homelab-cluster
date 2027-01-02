@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Verify the phone-research guard: Open WebUI chat + SearXNG web search, no
-code/write tooling, and egress fenced to public web + in-cluster SearXNG.
+code/write tooling, admins cannot read other users' chats, and all public web
+egress leaves through the Mullvad-backed web-egress proxy.
 
 The feature is deliberately narrow: the chat UI may search the web through the
 self-hosted SearXNG and fetch result pages from the public internet, but it
 must not expose workspace tools, functions, tool servers, code execution,
 sub-agents, memories, notes, automations, channels or webhooks. NetworkPolicy
-keeps both pods from reaching cluster-private or tailnet addresses.
+keeps both pods from reaching the public internet directly, cluster-private, or
+tailnet addresses; the web-egress proxy alone exits via the Vault Mullvad tunnel
+and denies private/tailnet destinations itself.
 
 Requires PyYAML (pinned by scripts/tools.env for task check). Run directly or
 through `task check`.
@@ -23,7 +26,11 @@ DEPLOY = ROOT / "manifests/cluster/open-webui/deployment.yaml"
 OW_NETPOL = ROOT / "manifests/cluster/open-webui/network-policy.yaml"
 SEARX_NETPOL = ROOT / "manifests/cluster/searxng/network-policy.yaml"
 SEARX_KUST = ROOT / "manifests/cluster/searxng/kustomization.yaml"
+SEARX_CONFIG = ROOT / "manifests/cluster/searxng/configmap.yaml"
+WEB_EGRESS = ROOT / "manifests/cluster/web-egress"
+SIGNOZ_VALUES = ROOT / "manifests/cluster/signoz-k8s-infra/values.yaml"
 SEARX_QUERY_URL = "http://searxng.searxng.svc.cluster.local/search"
+WEB_EGRESS_PROXY = "http://web-egress.web-egress.svc.cluster.local:3128"
 PRIVATE_CIDRS = {
     "10.0.0.0/8",
     "172.16.0.0/12",
@@ -140,6 +147,24 @@ for name, expected in truthy.items():
 for name in falsy_names:
     if env.get(name) != "False":
         fail(f"Deployment {name} must be 'False', got {env.get(name)!r}")
+
+# Admins must not read other users' chats. Both flags are required: the chat
+# listing/download endpoints check ENABLE_ADMIN_EXPORT, the in-app chat routes
+# check ENABLE_ADMIN_CHAT_ACCESS. Both are env-only (startup), not DB ConfigVars.
+for name in ("ENABLE_ADMIN_CHAT_ACCESS", "ENABLE_ADMIN_EXPORT"):
+    if env.get(name) != "False":
+        fail(f"Deployment {name} must be 'False' to hide other users' chats, got {env.get(name)!r}")
+
+# All public HTTP(S) must go through the Mullvad-backed egress proxy.
+for name in ("HTTP_PROXY", "HTTPS_PROXY"):
+    if env.get(name) != WEB_EGRESS_PROXY:
+        fail(f"Deployment {name} must be {WEB_EGRESS_PROXY!r}, got {env.get(name)!r}")
+no_proxy = {part.strip() for part in env.get("NO_PROXY", "").split(",") if part.strip()}
+for required in ("searxng.searxng.svc.cluster.local", "100.127.170.8", ".cluster.local"):
+    if required not in no_proxy:
+        fail(f"Deployment NO_PROXY must exclude {required!r}, got {sorted(no_proxy)!r}")
+if env.get("WEB_SEARCH_TRUST_ENV") != "True":
+    fail("Deployment WEB_SEARCH_TRUST_ENV must be 'True' so the safe-web loader honors HTTP(S)_PROXY")
 
 for name in (
     "USER_PERMISSIONS_FEATURES_CODE_INTERPRETER",
@@ -337,6 +362,7 @@ if "sub-agent" in grilling_body or "subagent" in grilling_body:
 pass_("Open WebUI enables SearXNG search only; plugins, code, write and agent tools are off")
 pass_("Open WebUI exposes DeepSeek via OpenCode Go with key sourced from the shared note")
 pass_("importable research and grilling skills are chat-only and fit the no-write-tool boundary")
+pass_("Open WebUI hides admin chat access and admin export; public traffic uses the web-egress proxy")
 
 # ── Open WebUI NetworkPolicy ─────────────────────────────────────────────────
 
@@ -355,17 +381,23 @@ if not any(
     for rule in egress
 ):
     fail("open-webui egress must keep the Strata tailnet rule on TCP/8080")
-if not has_public_egress(egress, {80, 443}):
-    fail("open-webui public egress must be 80/443 only with private ranges excluded")
+if not namespace_rule(egress, "egress", "web-egress", 3128):
+    fail("open-webui egress must allow the web-egress namespace on TCP/3128")
 for rule in egress:
     for peer in rule.get("to", []):
         block = peer.get("ipBlock") if isinstance(peer, dict) else None
         if block and block.get("cidr") in ("0.0.0.0/0", "::/0"):
-            if not PRIVATE_CIDRS.issubset(set(block.get("except", []))):
-                fail("open-webui broad egress is missing the private-range exclusions")
-            for p in rule.get("ports", []):
-                if (p.get("protocol"), p.get("port")) not in {("TCP", 80), ("TCP", 443), ("UDP", 53), ("TCP", 53)}:
-                    fail(f"open-webui broad egress allows unexpected port {p}")
+            fail("open-webui must not have direct public egress; route it through web-egress")
+if not any(
+    any(
+        peer.get("namespaceSelector", {}).get("matchLabels", {}).get("kubernetes.io/metadata.name")
+        == "kube-system"
+        for peer in rule.get("to", [])
+        if isinstance(peer, dict)
+    )
+    for rule in egress
+):
+    fail("open-webui egress must allow DNS to kube-system")
 if len(ingress) != 1 or not any(
     any(
         peer.get("namespaceSelector", {}).get("matchLabels", {}).get("kubernetes.io/metadata.name")
@@ -377,7 +409,7 @@ if len(ingress) != 1 or not any(
     for rule in ingress
 ):
     fail("open-webui ingress must remain Traefik-only on 8080")
-pass_("open-webui NetworkPolicy allows SearXNG + public web, not private/tailnet hosts")
+pass_("open-webui NetworkPolicy allows SearXNG, Strata and web-egress only; no direct public egress")
 
 # ── SearXNG NetworkPolicy ────────────────────────────────────────────────────
 
@@ -424,14 +456,99 @@ if not any(
     for rule in searx_egress
 ):
     fail("searxng egress must allow DNS to kube-system")
-if not has_public_egress(searx_egress, {80, 443}):
-    fail("searxng public egress must be 80/443 only with private ranges excluded")
+if not namespace_rule(searx_egress, "egress", "web-egress", 3128):
+    fail("searxng egress must allow the web-egress namespace on TCP/3128")
 for rule in searx_egress:
     for peer in rule.get("to", []):
         block = peer.get("ipBlock") if isinstance(peer, dict) else None
         if block and block.get("cidr") in ("0.0.0.0/0", "::/0"):
-            if not PRIVATE_CIDRS.issubset(set(block.get("except", []))):
-                fail("searxng broad egress is missing the private-range exclusions")
-pass_("searxng is default-deny; only open-webui/Traefik reach it, and only public web leaves it")
+            fail("searxng must not have direct public egress; route it through web-egress")
+
+# SearXNG's upstream scraps must use the proxy; no query-bearing direct fetch.
+searx_config = load_docs(SEARX_CONFIG)[0]
+searx_settings = searx_config.get("data", {}).get("settings.yml", "")
+if f'proxies: "{WEB_EGRESS_PROXY}"' not in searx_settings:
+    fail(f"searxng settings.yml must set outgoing proxies to {WEB_EGRESS_PROXY!r}")
+pass_("searxng is default-deny; only open-webui/Traefik reach it, and its upstreams go through web-egress")
+
+# ── web-egress proxy: Tailscale exit node, killswitch, no logs, private deny ─
+
+egress_deploy = load_docs(WEB_EGRESS / "deployment.yaml")[0]
+pod_spec = egress_deploy["spec"]["template"]["spec"]
+sidecar = next(
+    (
+        c
+        for c in pod_spec.get("containers", []) + pod_spec.get("initContainers", [])
+        if c.get("name") == "tailscale"
+    ),
+    None,
+)
+if not sidecar:
+    fail("web-egress deployment must include the tailscale sidecar")
+sidecar_env = {item["name"]: item.get("value") for item in sidecar.get("env", []) if "value" in item}
+if sidecar_env.get("TS_HOSTNAME") != "web-egress":
+    fail("web-egress sidecar TS_HOSTNAME must be 'web-egress'")
+if "--exit-node=100.112.185.27" not in sidecar_env.get("TS_EXTRA_ARGS", ""):
+    fail("web-egress sidecar must use the Vault exit node (100.112.185.27)")
+killswitch = next((c for c in pod_spec.get("initContainers", []) if c.get("name") == "killswitch"), None)
+if not killswitch:
+    fail("web-egress deployment must include the killswitch init container")
+killswitch_cmd = "\n".join(killswitch.get("command", []))
+if "-j DROP" not in killswitch_cmd or "--uid-owner 0" not in killswitch_cmd:
+    fail("web-egress killswitch must drop non-root egress")
+egress_cfg = load_docs(WEB_EGRESS / "configmap.yaml")[0].get("data", {}).get("squid.conf", "")
+if "access_log none" not in egress_cfg:
+    fail("web-egress squid config must disable access logging (no query strings in logs)")
+if "private_dst dst" not in egress_cfg or "http_access deny private_dst" not in egress_cfg:
+    fail("web-egress squid config must deny cluster/LAN/tailnet destinations")
+if "cache deny all" not in egress_cfg:
+    fail("web-egress squid config must disable caching")
+clients_policy = next(
+    (
+        doc
+        for doc in load_docs(WEB_EGRESS / "network-policy.yaml")
+        if doc.get("metadata", {}).get("name") == "web-egress-clients"
+    ),
+    None,
+)
+if not clients_policy:
+    fail("web-egress network-policy.yaml must define web-egress-clients")
+callers = set()
+for rule in clients_policy["spec"].get("ingress", []):
+    for peer in rule.get("from", []):
+        ns = (peer.get("namespaceSelector", {}) or {}).get("matchLabels", {}).get("kubernetes.io/metadata.name")
+        app = (peer.get("podSelector", {}) or {}).get("matchLabels", {}).get("app")
+        if ns and app:
+            callers.add((ns, app))
+if callers != {("open-webui", "open-webui"), ("searxng", "searxng")}:
+    fail(f"web-egress ingress must allow only Open WebUI and SearXNG, got {sorted(callers)!r}")
+pass_("web-egress exits via the Vault Mullvad tunnel, has a killswitch, denies private targets, and logs nothing")
+
+# ── SigNoz: never persist web-search query text ──────────────────────────────
+
+signoz_values = yaml.safe_load(SIGNOZ_VALUES.read_text())
+blacklisted = (
+    signoz_values.get("presets", {})
+    .get("logsCollection", {})
+    .get("blacklist", {})
+    .get("namespaces", [])
+)
+if "searxng" not in blacklisted:
+    fail("signoz-k8s-infra must exclude the searxng namespace from log collection")
+log_statements = (
+    signoz_values.get("otelAgent", {})
+    .get("config", {})
+    .get("processors", {})
+    .get("transform/agent_telemetry", {})
+    .get("log_statements", [])
+)
+redacts_query = any(
+    "replace_pattern(body" in statement and "query" in statement and "<redacted>" in statement
+    for entry in log_statements
+    for statement in entry.get("statements", [])
+)
+if not redacts_query:
+    fail("signoz-k8s-infra must redact `q=`/`query=` values from Open WebUI log bodies")
+pass_("SigNoz excludes searxng logs and redacts query parameters in Open WebUI logs")
 
 print("OK: open-webui research verification passed")

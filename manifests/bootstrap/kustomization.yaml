@@ -35,6 +35,7 @@ resources:
 - cloudflared-app.yaml
 - searxng-app.yaml
 - open-webui-app.yaml
+- web-egress-app.yaml
 - signoz-app.yaml
 - signoz-k8s-infra-app.yaml
 - alert-relay-app.yaml

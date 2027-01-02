@@ -1,0 +1,153 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-egress
+  namespace: web-egress
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web-egress
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: web-egress
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - image: ghcr.io/myles-coleman/squid@sha256:5ac591be080c24672fed88c02cee31c3bec0625c94a302c4d9fbcd28f30c9e21
+        name: squid
+        ports:
+        - containerPort: 3128
+          name: proxy
+        readinessProbe:
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          tcpSocket:
+            port: 3128
+        resources:
+          limits:
+            cpu: 500m
+            memory: 256Mi
+          requests:
+            cpu: 100m
+            memory: 64Mi
+        volumeMounts:
+        - mountPath: /etc/squid/squid.conf
+          name: config
+          subPath: squid.conf
+      initContainers:
+      - command:
+        - /bin/sh
+        - -c
+        - |
+          set -eu
+          # The image's `iptables` symlink points at the legacy backend, which
+          # the nodes' nftables-only kernel rejects. Use the nft backend.
+          IPT=iptables-nft
+          IP6T=ip6tables-nft
+          command -v "$IPT" >/dev/null 2>&1 || IPT=iptables
+          command -v "$IP6T" >/dev/null 2>&1 || IP6T=ip6tables
+          "$IPT" -A OUTPUT -o lo -j ACCEPT
+          "$IPT" -A OUTPUT -o tailscale0 -j ACCEPT
+          "$IPT" -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+          "$IPT" -A OUTPUT -m owner --uid-owner 0 -j ACCEPT
+          "$IPT" -A OUTPUT -j DROP
+          if [ -d /proc/sys/net/ipv6 ]; then
+            "$IP6T" -A OUTPUT -o lo -j ACCEPT
+            "$IP6T" -A OUTPUT -o tailscale0 -j ACCEPT
+            "$IP6T" -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+            "$IP6T" -A OUTPUT -m owner --uid-owner 0 -j ACCEPT
+            "$IP6T" -A OUTPUT -j DROP
+          fi
+
+          # Keep cluster traffic off the exit node: with `--exit-node` set,
+          # tailscaled installs `5270: from all lookup 52` (default dev
+          # tailscale0). Send cluster destinations to the main table first so
+          # replies to the Open WebUI/SearXNG pods on other nodes still arrive.
+          ip rule add to 10.42.0.0/16 lookup main priority 5255 || true
+          ip rule add to 10.43.0.0/16 lookup main priority 5256 || true
+        image: tailscale/tailscale:stable@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+        name: killswitch
+        resources:
+          limits:
+            cpu: 100m
+            memory: 64Mi
+          requests:
+            cpu: 25m
+            memory: 16Mi
+        securityContext:
+          capabilities:
+            add:
+            - NET_ADMIN
+      - env:
+        - name: TS_AUTHKEY
+          valueFrom:
+            secretKeyRef:
+              key: authkey
+              name: tailscale-auth
+        - name: TS_KUBE_SECRET
+          value: ""
+        - name: TS_STATE_DIR
+          value: /var/lib/tailscale
+        - name: TS_USERSPACE
+          value: "false"
+        - name: TS_ACCEPT_DNS
+          value: "true"
+        - name: TS_HOSTNAME
+          value: web-egress
+        - name: TS_EXTRA_ARGS
+          value: --exit-node=100.112.185.27
+        image: tailscale/tailscale:stable@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+        name: tailscale
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - tailscale status --json --peers=false | grep -Eq '"BackendState":[[:space:]]*"Running"'
+          failureThreshold: 3
+          periodSeconds: 10
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 256Mi
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        restartPolicy: Always
+        securityContext:
+          capabilities:
+            add:
+            - NET_ADMIN
+        startupProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - tailscale status --json --peers=false | grep -Eq '"BackendState":[[:space:]]*"Running"'
+          failureThreshold: 60
+          periodSeconds: 5
+          timeoutSeconds: 5
+        volumeMounts:
+        - mountPath: /var/lib/tailscale
+          name: tailscale-state
+        - mountPath: /dev/net/tun
+          name: dev-net-tun
+      volumes:
+      - configMap:
+          name: web-egress-config
+        name: config
+      - name: tailscale-state
+        persistentVolumeClaim:
+          claimName: web-egress-tailscale-state
+      - hostPath:
+          path: /dev/net/tun
+          type: CharDevice
+        name: dev-net-tun

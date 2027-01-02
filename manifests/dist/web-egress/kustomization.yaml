@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ConfigMap_web-egress_web-egress-config.yaml
+- Deployment_web-egress_web-egress.yaml
+- ExternalSecret_web-egress_tailscale-auth.yaml
+- Namespace_cluster_web-egress.yaml
+- NetworkPolicy_web-egress_web-egress-clients.yaml
+- NetworkPolicy_web-egress_web-egress-default-deny.yaml
+- PersistentVolumeClaim_web-egress_web-egress-tailscale-state.yaml
+- Service_web-egress_web-egress.yaml

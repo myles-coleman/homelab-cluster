@@ -57,21 +57,19 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
-    # Public web for the search loader and fetch_url (result pages). Private,
-    # LAN, link-local and tailnet ranges are excluded so a fetched URL cannot be
-    # turned into an internal SSRF path even if the app-level URL shield is
-    # bypassed. Strata remains reachable through its own narrow rule above.
+    # Public web for the search loader and fetch_url (result pages), plus the
+    # hosted OpenCode Go model. Only the web-egress proxy is reachable; it exits
+    # via the Vault's Mullvad tunnel, so the pod has no direct public egress and
+    # the home ISP sees no search/fetch destinations. The proxy denies
+    # cluster/LAN/tailnet destinations itself (proxied requests skip the app's
+    # connect-time SSRF check); Strata remains reachable through its own rule.
     - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 10.0.0.0/8
-              - 172.16.0.0/12
-              - 192.168.0.0/16
-              - 169.254.0.0/16
-              - 100.64.0.0/10
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: web-egress
+          podSelector:
+            matchLabels:
+              app: web-egress
       ports:
         - protocol: TCP
-          port: 80
-        - protocol: TCP
-          port: 443
+          port: 3128

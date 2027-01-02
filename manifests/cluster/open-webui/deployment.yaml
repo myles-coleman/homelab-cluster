@@ -62,6 +62,15 @@ spec:
           value: "False"
         - name: ENABLE_OPENAI_API
           value: "True"
+        # Admins can read/manage users and settings but must not read other
+        # users' chats. BOTH flags are required: /api/v1/chats/all/db and the
+        # raw database download /api/v1/utils/db/download are gated by
+        # ENABLE_ADMIN_EXPORT, not ENABLE_ADMIN_CHAT_ACCESS. Read from the
+        # environment at startup, so no webui.db config re-seed is needed.
+        - name: ENABLE_ADMIN_CHAT_ACCESS
+          value: "False"
+        - name: ENABLE_ADMIN_EXPORT
+          value: "False"
         # Strata's tailnet address, reached by IP literal (spec 20, Unit 3). Every
         # node runs Tailscale, so this is a route, not a proxy. Deliberately NOT a
         # Kubernetes Service: the cluster's ArgoCD config excludes EndpointSlice
@@ -128,6 +137,21 @@ spec:
           value: "15"
         - name: WEB_FETCH_MAX_CONTENT_LENGTH
           value: "20000"
+        # All public HTTP(S) (SearXNG result-page fetches, fetch_url, and the
+        # hosted OpenCode Go model) leaves through the in-cluster web-egress
+        # proxy, which exits via the Vault's Mullvad tunnel. Cluster and Strata
+        # calls bypass the proxy. WEB_SEARCH_TRUST_ENV lets the safe-web loader
+        # honor these env vars (matching web.search.trust_env=true); the
+        # NetworkPolicy removes direct public egress so the proxy is the only
+        # path.
+        - name: HTTP_PROXY
+          value: "http://web-egress.web-egress.svc.cluster.local:3128"
+        - name: HTTPS_PROXY
+          value: "http://web-egress.web-egress.svc.cluster.local:3128"
+        - name: NO_PROXY
+          value: "localhost,127.0.0.1,.svc,.cluster.local,searxng.searxng.svc.cluster.local,100.127.170.8"
+        - name: WEB_SEARCH_TRUST_ENV
+          value: "True"
         # ENABLE_PLUGINS=False switches off workspace Tools, Functions, OpenAPI/MCP
         # tool servers, Open Terminal and Tether. It does not switch off built-in
         # tools or code execution, so the rest of this block and the model

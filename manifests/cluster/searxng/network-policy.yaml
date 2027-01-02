@@ -57,19 +57,16 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
-    # Upstream engines and image proxy targets. Private, LAN, link-local and
-    # tailnet ranges are excluded so SearXNG cannot be used as an internal pivot.
+    # Upstream engines and image proxy targets go through web-egress only
+    # (Mullvad exit). No direct public egress; the proxy denies cluster/LAN/
+    # tailnet destinations so SearXNG cannot be used as an internal pivot.
     - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 10.0.0.0/8
-              - 172.16.0.0/12
-              - 192.168.0.0/16
-              - 169.254.0.0/16
-              - 100.64.0.0/10
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: web-egress
+          podSelector:
+            matchLabels:
+              app: web-egress
       ports:
         - protocol: TCP
-          port: 80
-        - protocol: TCP
-          port: 443
+          port: 3128
