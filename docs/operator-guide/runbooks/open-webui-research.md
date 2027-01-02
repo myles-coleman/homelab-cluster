@@ -424,6 +424,27 @@ The proxy lives in `manifests/cluster/web-egress/` and is registered in
   environment. `ENABLE_PERSISTENT_CONFIG=False` is still not the fix — it would
   also make `ui.enable_signup` and other UI-saved settings revert on restart.
 
+## Per-model metadata overrides
+
+`models.default_metadata` is not a hard floor. In `utils/models.py` the global
+defaults are applied to each model by filling missing/`null` keys and merging
+`capabilities` key-by-key with per-model wins. A custom model row that stores
+its own `meta.builtinTools` (even a partial dict) replaces the entire global
+`builtinTools` object, and omitted builtin-tool categories default to **true**
+in `utils/tools.py`.
+
+Observed 2026-12-21 on the visible Strata model
+(`orcarouter-qwen3.8-flash-next-uncensored-iq3_xxs`): its stored meta had
+`capabilities.web_search=false` and `builtinTools={"web_search": false}`. Open
+WebUI therefore omitted `search_web`/`fetch_url` and injected the knowledge-base
+tools (omitted categories default true), so chats searched knowledge bases
+instead of the web. Fix by resetting the model's meta in Workspace -> Models (or
+setting `capabilities.web_search=true` and `builtinTools`/`knowledge` to `null`
+so the global `DEFAULT_MODEL_METADATA` applies), then reload the UI / restart
+the pod so `app.state.MODELS` is rebuilt. Confirm the merged model has
+`builtinTools.web_search` and `capabilities.web_search` true and
+`builtinTools.knowledge` false before testing web search.
+
 ## Notes and limits
 
 - This is a research chat, not an agent. Web results and fetched pages are
